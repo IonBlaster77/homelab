@@ -17,6 +17,8 @@ spec:
         app: mikrotik-exporter
         app.kubernetes.io/name: mikrotik-exporter
     spec:
+      serviceAccountName: mikrotik-exporter
+      automountServiceAccountToken: false
       containers:
         - name: mikrotik-exporter
           image: nshttpd/mikrotik-exporter:1.0.11

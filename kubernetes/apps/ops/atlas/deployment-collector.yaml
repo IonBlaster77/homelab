@@ -23,6 +23,7 @@ spec:
       labels:
         app: atlas-collector
     spec:
+      automountServiceAccountToken: true
       serviceAccountName: atlas-collector
       securityContext:
         runAsNonRoot: true

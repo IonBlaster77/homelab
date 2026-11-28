@@ -30,6 +30,8 @@ kind: Service
 metadata:
   name: home-assistant-lan
   namespace: home-assistant
+  annotations:
+    homelab/exposure: "Stable LAN IP for ESPHome callbacks and the companion app; client IP must be kept"
 spec:
   type: LoadBalancer
   loadBalancerIP: 10.77.20.65

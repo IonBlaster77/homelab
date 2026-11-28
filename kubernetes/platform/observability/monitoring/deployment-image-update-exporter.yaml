@@ -22,6 +22,7 @@ spec:
         # changes so the pod rolls.
         monitoring/image-update-exporter-rev: "2026-11-21"
     spec:
+      serviceAccountName: image-update-exporter
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

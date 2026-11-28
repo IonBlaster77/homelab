@@ -26,6 +26,7 @@ any workload is touched. Nothing blocks. CI (step 3) waits for the Forgejo move.
   checks it over rendered manifests once CI runs.
 - The baseline numbers below are from 2026-11-07 (4 nodes). The first
   background scan replaces them.
+**Remediation backlog:** [`policy-remediation.md`](policy-remediation.md) (what is fixed, what is ready, what needs design).
 **Related:** [`oom-protection.md`](oom-protection.md) (plan step 2 becomes the
 first backfill batch here), [`vulnerability-scanning.md`](vulnerability-scanning.md)
 (roadmap step 8, "Admission policy: Kyverno", is folded into this project).

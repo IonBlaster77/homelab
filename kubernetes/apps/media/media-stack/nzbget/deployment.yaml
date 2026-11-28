@@ -18,6 +18,8 @@ spec:
         app: nzbget
         app.kubernetes.io/name: nzbget
     spec:
+      serviceAccountName: nzbget
+      automountServiceAccountToken: false
       containers:
         - name: nzbget
           image: ghcr.io/linuxserver/nzbget:v26.3-ls274

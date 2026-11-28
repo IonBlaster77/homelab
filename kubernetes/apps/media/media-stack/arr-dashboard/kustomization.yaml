@@ -13,6 +13,7 @@ resources:
   - objectstore-arr-dashboard-db-pg17.yaml
   - scheduledbackup-arr-dashboard-pg17.yaml
   - pvc.yaml
+  - serviceaccount-arr-dashboard.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml

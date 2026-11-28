@@ -21,6 +21,7 @@ resources:
   - secret-nextcloud-db-backup.sops.yaml
   - objectstore-nextcloud-db.yaml
   - scheduledbackup-nextcloud-db.yaml
+  - serviceaccount-nextcloud-redis.yaml
   - deployment-redis.yaml
   - service-redis.yaml
   - httproute.yaml

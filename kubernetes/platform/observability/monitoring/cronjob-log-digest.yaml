@@ -21,6 +21,7 @@ spec:
           labels:
             app: log-digest
         spec:
+          serviceAccountName: log-digest
           restartPolicy: OnFailure
           automountServiceAccountToken: false
           securityContext:

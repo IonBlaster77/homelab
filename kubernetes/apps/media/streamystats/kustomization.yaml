@@ -15,12 +15,15 @@ resources:
   # Embedding server
   - pvc-ollama.yaml
   - service-ollama.yaml
+  - serviceaccount-ollama.yaml
   - deployment-ollama.yaml
   # Job server
   - service-job-server.yaml
+  - serviceaccount-job-server.yaml
   - deployment-job-server.yaml
   # Web UI
   - service.yaml
+  - serviceaccount-streamystats.yaml
   - deployment.yaml
   - httproute.yaml
   - referencegrant.yaml

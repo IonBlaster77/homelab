@@ -4,6 +4,7 @@ resources:
   - secret.sops.yaml
   - configmap.yaml
   - pvc.yaml
+  - serviceaccount-recyclarr.yaml
   - deployment.yaml
   - service.yaml
   - servicemonitor.yaml

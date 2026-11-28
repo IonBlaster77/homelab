@@ -17,6 +17,7 @@ spec:
       labels:
         app: playwright-mcp
     spec:
+      automountServiceAccountToken: false
       serviceAccountName: playwright-mcp-sa
       restartPolicy: Always
       # Lets both the initContainer and main container write into the shared

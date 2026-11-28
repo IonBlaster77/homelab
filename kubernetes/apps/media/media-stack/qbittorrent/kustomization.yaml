@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - secret-gluetun.sops.yaml
   - pvc.yaml
+  - serviceaccount-qbittorrent.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml

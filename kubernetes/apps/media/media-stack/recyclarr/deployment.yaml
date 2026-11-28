@@ -35,6 +35,8 @@ spec:
         app: recyclarr
         app.kubernetes.io/name: recyclarr
     spec:
+      serviceAccountName: recyclarr
+      automountServiceAccountToken: false
       # A Service named "recyclarr" would otherwise inject RECYCLARR_PORT,
       # RECYCLARR_SERVICE_HOST, ... into the pod, colliding with Recyclarr's own
       # RECYCLARR_* settings variables.

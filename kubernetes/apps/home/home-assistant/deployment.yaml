@@ -19,6 +19,8 @@ spec:
       labels:
         app: home-assistant
     spec:
+      serviceAccountName: home-assistant
+      automountServiceAccountToken: false
       securityContext:
         # HA manages ownership inside /config itself; fsGroup ensures the
         # Longhorn volume is group-writable on first attach.

@@ -17,6 +17,7 @@ spec:
       labels:
         app: crawl4ai
     spec:
+      automountServiceAccountToken: false
       serviceAccountName: crawl4ai-sa
       restartPolicy: Always
       # entrypoint.sh reads $CRAWL4AI_PORT for its bind port. Kubernetes

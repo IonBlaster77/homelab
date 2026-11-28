@@ -18,6 +18,8 @@ spec:
         app: bazarr
         app.kubernetes.io/name: bazarr
     spec:
+      serviceAccountName: bazarr
+      automountServiceAccountToken: false
       containers:
         - name: bazarr
           image: ghcr.io/linuxserver/bazarr:v1.6.2-ls374

@@ -28,6 +28,7 @@ spec:
       labels:
         app.kubernetes.io/name: nextcloud-redis
     spec:
+      serviceAccountName: nextcloud-redis
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

@@ -2,3 +2,9 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: streamystats
+  # Pod Security Admission (MS-11). `baseline` is the strictest level every pod
+  # here meets today (checked with a server-side dry run, 2026-11-29).
+  # warn=restricted flags what is left to fix on each apply.
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted

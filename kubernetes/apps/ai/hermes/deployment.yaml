@@ -25,6 +25,7 @@ spec:
         # mounts, which never update in a running pod.
         hermes/skills-rev: "2026-11-21-alert-triage-1.4.0"
     spec:
+      automountServiceAccountToken: false
       serviceAccountName: hermes-sa
       restartPolicy: Always
       # Pin to nodes with sufficient memory headroom (avoid talos1 at ~90%).

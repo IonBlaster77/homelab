@@ -26,6 +26,7 @@ spec:
           labels:
             app: trace-retention
         spec:
+          serviceAccountName: trace-retention
           restartPolicy: OnFailure
           automountServiceAccountToken: false
           securityContext:

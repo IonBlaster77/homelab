@@ -18,6 +18,8 @@ spec:
       backoffLimit: 2
       template:
         spec:
+          serviceAccountName: recyclarr
+          automountServiceAccountToken: false
           restartPolicy: OnFailure
           # See deployment.yaml: keep service env vars out of RECYCLARR_*.
           enableServiceLinks: false

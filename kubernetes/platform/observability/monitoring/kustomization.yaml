@@ -27,18 +27,22 @@ resources:
   - configmap-dashboard-resource-drift.yaml
   # Newer-tag checks for scanned images (feeds the Homepage vulnerability cards)
   - configmap-image-update-exporter.yaml
+  - serviceaccount-image-update-exporter.yaml
   - deployment-image-update-exporter.yaml
   # Trivy Operator vulnerability alerts + the weekly outstanding digest
   - prometheusrule-trivy.yaml
   - configmap-vulnerability-digest.yaml
+  - serviceaccount-vulnerability-digest.yaml
   - cronjob-vulnerability-digest.yaml
   # blackbox exporter: active probes (DNS, Kea API, NAS NFS, Gateway)
   - configmap-blackbox-exporter.yaml
+  - serviceaccount-blackbox-exporter.yaml
   - deployment-blackbox-exporter.yaml
   - service-blackbox-exporter.yaml
   - probe-blackbox-exporter.yaml
   # MikroTik router exporter
   - secret-mikrotik-exporter.sops.yaml
+  - serviceaccount-mikrotik-exporter.yaml
   - deployment-mikrotik-exporter.yaml
   - service-mikrotik-exporter.yaml
   - servicemonitor-mikrotik-exporter.yaml
@@ -46,12 +50,14 @@ resources:
   - routeros-patch-check
   # UniFi poller
   - secret-unifi-poller.sops.yaml
+  - serviceaccount-unifi-poller.yaml
   - deployment-unifi-poller.yaml
   - service-unifi-poller.yaml
   - servicemonitor-unifi-poller.yaml
   # Fallback daily log digest (posts only if Hermes' daily review is missing)
   - secret-alertmanager-matrix.sops.yaml
   - secret-log-digest-matrix.sops.yaml
+  - serviceaccount-log-digest.yaml
   - cronjob-log-digest.yaml
   - httproute-grafana.yaml
   - referencegrant-grafana.yaml

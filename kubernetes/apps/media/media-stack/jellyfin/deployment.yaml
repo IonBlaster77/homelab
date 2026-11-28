@@ -18,6 +18,8 @@ spec:
         app: jellyfin
         app.kubernetes.io/name: jellyfin
     spec:
+      serviceAccountName: jellyfin
+      automountServiceAccountToken: false
       containers:
         - name: jellyfin
           # Our Copacetic-patched copy of jellyfin/jellyfin:10.11.11 (OS packages;

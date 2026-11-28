@@ -17,6 +17,7 @@ spec:
       labels:
         app: infra-mcp
     spec:
+      automountServiceAccountToken: true
       serviceAccountName: infra-mcp-sa
       restartPolicy: Always
       # fsGroup lets the non-root container write into the mounted-volume

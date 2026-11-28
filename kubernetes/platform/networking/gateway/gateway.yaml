@@ -23,6 +23,7 @@ metadata:
   name: homelab-gateway
   namespace: networking
   annotations:
+    homelab/exposure: "The Gateway itself: the single HTTP/HTTPS entry point for the LAN and tunnel"
     lbipam.cilium.io/ips: "10.77.20.60"
 spec:
   gatewayClassName: cilium

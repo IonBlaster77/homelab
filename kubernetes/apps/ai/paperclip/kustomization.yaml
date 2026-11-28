@@ -19,6 +19,7 @@ resources:
   # Pi's cron tools: crawl4ai and searxng-mcp bearer tokens
   - secret-pi-tools.sops.yaml
   - pvc.yaml
+  - serviceaccount-paperclip.yaml
   - deployment.yaml
   - service.yaml
   # LAN access through the Gateway (Cloudflare Access + Authentik come later)

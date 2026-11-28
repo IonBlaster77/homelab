@@ -34,6 +34,13 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # PSA level for the namespace Argo CD creates (MS-11): `baseline` is the
+    # strictest level every pod here meets today (server-side dry run,
+    # 2026-11-29).
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: baseline
+        pod-security.kubernetes.io/warn: restricted
     syncOptions:
       - ServerSideApply=true
       - CreateNamespace=true

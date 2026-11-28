@@ -21,6 +21,7 @@ resources:
   - httproute-chat.yaml
   - referencegrant.yaml
   - configmap-alertmanager-receiver.yaml
+  - serviceaccount-alertmanager-receiver.yaml
   - deployment-alertmanager-receiver.yaml
   - service-alertmanager-receiver.yaml
   - podmonitor-alertmanager-receiver.yaml

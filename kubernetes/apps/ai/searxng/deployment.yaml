@@ -17,6 +17,7 @@ spec:
       labels:
         app: searxng
     spec:
+      automountServiceAccountToken: false
       serviceAccountName: searxng-sa
       restartPolicy: Always
       # SearXNG's entrypoint reads $SEARXNG_PORT to set its listen port.

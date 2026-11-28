@@ -21,6 +21,7 @@ resources:
   # ClickHouse: traces and observations
   - secret-clickhouse.sops.yaml
   - configmap-clickhouse.yaml
+  - serviceaccount-clickhouse.yaml
   - statefulset-clickhouse.yaml
   - service-clickhouse.yaml
   # Postgres (CloudNativePG) with point-in-time recovery to RustFS
@@ -35,6 +36,7 @@ resources:
   # The app's own secrets (salt, encryption key, NextAuth, first admin, API keys)
   - secret-langfuse-app.sops.yaml
   # Nightly deletion of traces older than 30 days (retention is Enterprise-only)
+  - serviceaccount-trace-retention.yaml
   - cronjob-trace-retention.yaml
   # LAN access through the Gateway (Cloudflare Access + Authentik come later)
   - httproute.yaml

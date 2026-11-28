@@ -50,6 +50,7 @@ spec:
       labels:
         k8s-app: kube-dns
     spec:
+      automountServiceAccountToken: true
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:

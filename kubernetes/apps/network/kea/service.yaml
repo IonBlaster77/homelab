@@ -4,6 +4,7 @@ metadata:
   name: kea-dhcp4
   namespace: kea
   annotations:
+    homelab/exposure: "DHCPv4 server for the LAN on 67 UDP; not HTTP"
     lbipam.cilium.io/ips: "10.77.20.63"
 spec:
   type: LoadBalancer

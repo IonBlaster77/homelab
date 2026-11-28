@@ -18,6 +18,8 @@ spec:
         app: prowlarr
         app.kubernetes.io/name: prowlarr
     spec:
+      serviceAccountName: prowlarr
+      automountServiceAccountToken: false
       containers:
         - name: prowlarr
           image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls170

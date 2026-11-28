@@ -8,6 +8,7 @@ resources:
   - objectstore-bazarr-db.yaml
   - scheduledbackup-bazarr-db.yaml
   - pvc.yaml
+  - serviceaccount-bazarr.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml

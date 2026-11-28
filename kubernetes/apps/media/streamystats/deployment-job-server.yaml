@@ -19,6 +19,8 @@ spec:
         app: job-server
         app.kubernetes.io/name: job-server
     spec:
+      serviceAccountName: job-server
+      automountServiceAccountToken: false
       containers:
         - name: job-server
           image: ghcr.io/fredrikburmester/streamystats-job-server:v2.22.3

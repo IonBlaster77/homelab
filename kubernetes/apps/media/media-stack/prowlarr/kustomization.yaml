@@ -9,6 +9,7 @@ resources:
   - objectstore-prowlarr-db-pg18.yaml
   - scheduledbackup-prowlarr-db.yaml
   - pvc.yaml
+  - serviceaccount-prowlarr.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml

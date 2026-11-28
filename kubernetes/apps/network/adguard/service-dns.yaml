@@ -8,6 +8,7 @@ metadata:
   name: adguard-dns
   namespace: adguard
   annotations:
+    homelab/exposure: "LAN DNS resolver on 53 UDP and TCP; the HTTP Gateway can't carry DNS"
     lbipam.cilium.io/ips: "10.77.20.53"
 spec:
   type: LoadBalancer

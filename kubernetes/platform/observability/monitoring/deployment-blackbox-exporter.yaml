@@ -20,6 +20,8 @@ spec:
         # changes; the new value rolls the pod.
         monitoring/blackbox-config-rev: "2026-10-24-gateway-accepts-5xx"
     spec:
+      serviceAccountName: blackbox-exporter
+      automountServiceAccountToken: false
       containers:
         - name: blackbox-exporter
           image: prom/blackbox-exporter:v0.29.1

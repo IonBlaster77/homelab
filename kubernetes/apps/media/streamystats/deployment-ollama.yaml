@@ -28,6 +28,8 @@ spec:
         app: ollama
         app.kubernetes.io/name: ollama
     spec:
+      serviceAccountName: ollama
+      automountServiceAccountToken: false
       containers:
         - name: ollama
           image: ollama/ollama:0.40.19

@@ -21,6 +21,7 @@ spec:
         # start, so a ConfigMap edit alone never reaches the running pod.
         research-worker/entrypoint-rev: "2026-10-28-gnu-tools-skill-path"
     spec:
+      automountServiceAccountToken: false
       serviceAccountName: research-worker-sa
       restartPolicy: Always
       affinity:

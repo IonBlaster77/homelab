@@ -18,6 +18,8 @@ spec:
         app: seerr
         app.kubernetes.io/name: seerr
     spec:
+      serviceAccountName: seerr
+      automountServiceAccountToken: false
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000

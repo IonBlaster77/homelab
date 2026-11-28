@@ -17,6 +17,7 @@ spec:
       labels:
         app: searxng-mcp
     spec:
+      automountServiceAccountToken: false
       serviceAccountName: searxng-sa
       restartPolicy: Always
       # Same class of collision risk as the core deployment above — disabled

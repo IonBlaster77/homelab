@@ -9,6 +9,7 @@ resources:
   - objectstore-radarr-db-pg18.yaml
   - scheduledbackup-radarr-db.yaml
   - pvc.yaml
+  - serviceaccount-radarr.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml

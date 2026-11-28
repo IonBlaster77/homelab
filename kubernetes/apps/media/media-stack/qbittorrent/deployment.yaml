@@ -18,6 +18,8 @@ spec:
         app: qbittorrent
         app.kubernetes.io/name: qbittorrent
     spec:
+      serviceAccountName: qbittorrent
+      automountServiceAccountToken: false
       # Route DNS through Gluetun's own DNS-over-TLS resolver (127.0.0.1) instead
       # of the cluster's default (CoreDNS -> AdGuard -> internet). Both containers
       # in a Pod share one network namespace, so localhost reaches Gluetun's

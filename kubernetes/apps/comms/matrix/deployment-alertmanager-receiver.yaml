@@ -19,6 +19,7 @@ spec:
         # this whenever configmap-alertmanager-receiver.yaml changes.
         config-rev: "2026-11-07-vulnerabilities-room"
     spec:
+      serviceAccountName: alertmanager-receiver
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

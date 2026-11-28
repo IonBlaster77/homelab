@@ -4,6 +4,7 @@ metadata:
   name: authentik-radius
   namespace: authentik
   annotations:
+    homelab/exposure: "RADIUS auth and accounting for network gear on 1812-1813 UDP; not HTTP"
     lbipam.cilium.io/ips: "10.77.20.62"
 spec:
   type: LoadBalancer

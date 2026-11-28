@@ -18,6 +18,8 @@ spec:
         app: streamystats
         app.kubernetes.io/name: streamystats
     spec:
+      serviceAccountName: streamystats
+      automountServiceAccountToken: false
       containers:
         - name: streamystats
           image: ghcr.io/fredrikburmester/streamystats-nextjs:v2.22.3

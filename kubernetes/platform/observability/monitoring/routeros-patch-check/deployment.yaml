@@ -17,6 +17,7 @@ spec:
       labels:
         app: routeros-patch-check
     spec:
+      serviceAccountName: routeros-patch-check
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

@@ -8,6 +8,7 @@ resources:
   - objectstore-seerr-db.yaml
   - scheduledbackup-seerr-db.yaml
   - pvc.yaml
+  - serviceaccount-seerr.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml

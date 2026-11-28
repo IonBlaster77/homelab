@@ -43,6 +43,13 @@ spec:
       # Never tick Prune on a manual sync of this app without reading the diff.
       prune: false
       selfHeal: true
+    # PSA level for the namespace Argo CD creates (MS-11): `restricted` is the
+    # strictest level every pod here meets today (server-side dry run,
+    # 2026-11-29).
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/warn: restricted
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true

@@ -17,6 +17,7 @@ metadata:
   name: authentik-ldap
   namespace: authentik
   annotations:
+    homelab/exposure: "LDAP and LDAPS for LAN clients that bind directly; not HTTP"
     lbipam.cilium.io/ips: "10.77.20.61"
 spec:
   type: LoadBalancer

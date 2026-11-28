@@ -25,6 +25,8 @@ spec:
       labels:
         app: clickhouse
     spec:
+      serviceAccountName: clickhouse
+      automountServiceAccountToken: false
       # The image's clickhouse user. Running as it directly (not as root)
       # makes the entrypoint skip its chown/su step; fsGroup makes the volume
       # writable.

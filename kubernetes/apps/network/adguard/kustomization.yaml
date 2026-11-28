@@ -14,6 +14,7 @@ resources:
   - pvc-replica.yaml
   - deployment-replica.yaml
   - service-replica.yaml
+  - serviceaccount-adguard-sync.yaml
   - deployment-sync.yaml
   # DNS on the LAN VIP, and the web UI behind the Gateway
   - service-dns.yaml

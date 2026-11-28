@@ -15,6 +15,7 @@ resources:
   - scheduledbackup-home-assistant-db.yaml
   - pvc.yaml
   - configmap.yaml
+  - serviceaccount-home-assistant.yaml
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml

@@ -21,6 +21,8 @@ spec:
         # config watch enabled here).
         homelab/config-rev: "6"
     spec:
+      serviceAccountName: log-receiver
+      automountServiceAccountToken: false
       priorityClassName: homelab-critical
       affinity:
         podAntiAffinity:

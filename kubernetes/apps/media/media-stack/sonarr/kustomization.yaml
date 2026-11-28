@@ -9,6 +9,7 @@ resources:
   - objectstore-sonarr-db-pg18.yaml
   - scheduledbackup-sonarr-db.yaml
   - pvc.yaml
+  - serviceaccount-sonarr.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml

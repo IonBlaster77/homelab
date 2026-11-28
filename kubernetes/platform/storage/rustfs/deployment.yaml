@@ -23,6 +23,8 @@ spec:
       labels:
         app: rustfs
     spec:
+      serviceAccountName: rustfs
+      automountServiceAccountToken: false
       # The image runs as user `rustfs`, UID/GID 10001. fsGroup makes the
       # Longhorn volume writable by it.
       securityContext:

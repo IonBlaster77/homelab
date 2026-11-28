@@ -18,6 +18,8 @@ spec:
         app: arr-dashboard
         app.kubernetes.io/name: arr-dashboard
     spec:
+      serviceAccountName: arr-dashboard
+      automountServiceAccountToken: false
       containers:
         - name: arr-dashboard
           image: khak1s/arr-dashboard:2.25.3

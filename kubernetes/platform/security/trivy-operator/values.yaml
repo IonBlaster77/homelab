@@ -100,7 +100,9 @@ trivyOperator:
 trivy:
   # Scanner image, pinned ahead of chart 0.38.1 (newest, ships 0.76.1).
   image:
-    registry: mirror.gcr.io
+    # docker.io, not the chart default mirror.gcr.io (Google's copy of
+    # Docker Hub: same digest), so the pull goes through Harbor (MS-16).
+    registry: docker.io
     repository: aquasec/trivy
     tag: 0.76.2
   # Scan jobs pull image layers themselves (not through the node's
@@ -211,3 +213,8 @@ trivy:
       limits:
         cpu: 1
         memory: 1Gi
+
+# Operator image from docker.io, not the chart default mirror.gcr.io (Google's
+# copy of Docker Hub: same digest), so the pull goes through Harbor (MS-16).
+image:
+  registry: docker.io
