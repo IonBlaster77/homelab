@@ -22,7 +22,10 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: radarr
-          image: ghcr.io/linuxserver/radarr:7.0.3.10918-ls328
+          # Our Copacetic-patched copy of ghcr.io/linuxserver/radarr:7.0.3.10918-ls328 (OS packages; fixable
+          # Critical/High 11 -> 4). Upstream, results, rollback:
+          # supply-chain/radarr.patch.yaml.
+          image: registry.jupitertech.net/homelab/patched/radarr:7.0.3.10918-ls328-patched.20261129@sha256:95fa8c29151ca748f9e03ed0adf2aab8c75a9cdbd16558645bd9d79fffbf6b9d
           ports:
             - containerPort: 7878
           env:
