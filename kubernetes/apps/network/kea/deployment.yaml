@@ -19,13 +19,18 @@ spec:
     spec:
       # DHCP: evicted after ordinary pods (docs/projects/oom-protection.md).
       priorityClassName: homelab-critical
+      # -alpine variants (2026-11-28): same Kea build, Alpine base instead of
+      # Debian. Trivy: ~100 fewer fixable and ~100 fewer unfixed Critical/High
+      # across the two images (unused MariaDB client, Debian krb5/ncurses).
+      # Tested first: same hooks dir (/usr/local/lib/kea/hooks), root, our
+      # config passes kea-dhcp4 -t, kea-admin reads schema 34.0.
       initContainers:
         # Creates the lease database schema on an empty database, or upgrades
         # it to this Kea version's schema (a no-op when already current).
         # kea-dhcp4 refuses to start against an older schema. Same image
         # version as kea-dhcp4: Renovate updates them together.
         - name: db-schema
-          image: jonasal/kea-admin:3.2.1
+          image: jonasal/kea-admin:3.2.1-alpine
           command: ["/bin/sh", "-c"]
           args:
             - |
@@ -47,7 +52,7 @@ spec:
                   key: password
       containers:
         - name: kea-dhcp4
-          image: jonasal/kea-dhcp4:3.2.1
+          image: jonasal/kea-dhcp4:3.2.1-alpine
           command: ["/bin/sh", "-c"]
           args:
             - |

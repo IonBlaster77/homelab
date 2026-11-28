@@ -12,7 +12,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: grants
-          image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+          image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
           command: ["/bin/sh", "-c"]
           args:
             - |
