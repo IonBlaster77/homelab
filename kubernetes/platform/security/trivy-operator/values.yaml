@@ -134,7 +134,7 @@ trivy:
     limits:
       cpu: 500m
       memory: 1Gi
-  # Accepted risks. Each entry needs a reason (statement) and an expiry
+  # Accepted risks (vulnerabilities, secrets). Each entry needs a reason (statement) and an expiry
   # (expired_at, YYYY-MM-DD); after expiry the finding comes back. Change by
   # PR only. Example:
   #   - id: CVE-2026-00000
@@ -143,6 +143,64 @@ trivy:
   ignoreFileName: .trivyignore.yaml
   ignoreFile:
     vulnerabilities: []
+    # Secret-scan false positives (reviewed 2026-11-28, Trivy's redacted
+    # matches checked one by one). Each entry is scoped to one rule AND the
+    # exact files it fired on, so the same rule anywhere else still reports.
+    # Paths are listed with and without the leading "/" because Trivy's
+    # image targets have used both forms. No expired_at here: Helm re-renders
+    # values as JSON, so dates may come out as quoted strings, which Trivy's
+    # YAML parser may reject (it would fail every scan). Review yearly instead
+    # (next: 2027-11).
+    secrets:
+      - id: private-key
+        statement: "Debian's ssl-cert snakeoil key in the Postgres base images; CNPG uses its own certificates"
+        paths:
+          - "/etc/ssl/private/ssl-cert-snakeoil.key"
+          - "etc/ssl/private/ssl-cert-snakeoil.key"
+      - id: private-key
+        statement: "Vendor keys shipped inside Music Assistant (WiiM device API constant, Widevine CDM device key) and a test fixture PEM in Paperclip's runner source; none are credentials of ours"
+        paths:
+          - "/app/venv/lib/python*/site-packages/pywiim/api/constants.py"
+          - "app/venv/lib/python*/site-packages/pywiim/api/constants.py"
+          - "/usr/local/bin/widevine_cdm/private_key.pem"
+          - "usr/local/bin/widevine_cdm/private_key.pem"
+          - "/app/packages/paperclip-runner/runner/crates/runner-core/src/durable/state.rs"
+          - "app/packages/paperclip-runner/runner/crates/runner-core/src/durable/state.rs"
+      - id: azure-storage-account-key
+        statement: "Azurite's public development key (devstoreaccount1) bundled in Langfuse's web build and Nextcloud's Azure SDK"
+        paths:
+          - "/app/web/.next/**"
+          - "app/web/.next/**"
+          - "/usr/src/nextcloud/3rdparty/microsoft/azure-storage-common/**"
+          - "usr/src/nextcloud/3rdparty/microsoft/azure-storage-common/**"
+      - id: gcp-service-account
+        statement: "Placeholder/example service-account text in Langfuse's web bundle and in Hermes' secret-redaction patterns"
+        paths:
+          - "/app/web/.next/**"
+          - "app/web/.next/**"
+          - "/opt/hermes/agent/redact_secret_sources.py"
+          - "opt/hermes/agent/redact_secret_sources.py"
+      - id: sendgrid-api-token
+        statement: "Element web/Element Call bundles: the pattern matches a list of country codes, not a token"
+        paths:
+          - "/app/bundles/**"
+          - "app/bundles/**"
+          - "/app/widgets/element-call/assets/**"
+          - "app/widgets/element-call/assets/**"
+      - id: gocardless-api-token
+        statement: "Paperclip server code: the pattern matches internal status identifiers, not tokens"
+        paths:
+          - "/app/server/dist-runtime/chunk-*.mjs"
+          - "app/server/dist-runtime/chunk-*.mjs"
+          - "/app/server/dist/services/native-runtime/*.js"
+          - "app/server/dist/services/native-runtime/*.js"
+          - "/app/server/src/services/native-runtime/*.ts"
+          - "app/server/src/services/native-runtime/*.ts"
+      - id: azure-sas-token
+        statement: "Not a dummy: signed, short-lived download URLs left in the upstream Playwright image's npm cache/logs by Microsoft's build. Not ours and long expired; nothing we can rotate"
+        paths:
+          - "/root/.npm/**"
+          - "root/.npm/**"
   server:
     resources:
       requests:
