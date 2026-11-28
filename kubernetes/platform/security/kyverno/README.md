@@ -25,7 +25,31 @@ Kyverno answers "is what we deploy configured the way we said it would be?".
 | MS-07 | `ms-07-probes` | A Deployment / StatefulSet / DaemonSet container without readiness and liveness probes |
 | MS-08 | upstream `kyverno-policies`, 18 policies | Pod Security Standards **restricted** (baseline + restricted: privileged, host namespaces/ports/paths, capabilities, runAsNonRoot, seccomp, privilege escalation, volume types, ...) |
 | MS-09 | `ms-09-image-tag` | An image with no digest and no tag, or `:latest` |
+| MS-10 | `ms-10-netpol` | A Namespace with no CiliumNetworkPolicy selecting every pod (empty `endpointSelector`), so its pods aren't deny-by-default |
 | MS-11 | `ms-11-psa-label` | A Namespace without a valid `pod-security.kubernetes.io/enforce` label |
+| MS-13 | `ms-13-readonly-rootfs` | A container or init container without `readOnlyRootFilesystem: true` |
+| MS-14 | `ms-14-sa-automount` | A pod that doesn't set `automountServiceAccountToken` explicitly (`false` unless it calls the API) |
+| MS-15 | `ms-15-no-default-sa` | A pod running as the namespace's `default` ServiceAccount |
+| MS-16 | `ms-16-image-registry` | An image from a registry Harbor doesn't mirror, so it never goes through Harbor. Keep its list in step with the Talos `RegistryMirrorConfig` |
+| MS-17 | `ms-17-image-digest` | An image without a `@sha256:` digest |
+| MS-18 | `ms-18-no-default-namespace` | A pod, pod controller or Service in `default` (the apiserver's `kubernetes` Service excepted) |
+| MS-19 | `ms-19-rbac-cluster-admin` | A ClusterRoleBinding or RoleBinding to `cluster-admin` (bootstrap bindings excepted) |
+| MS-20 | `ms-20-rbac-wildcards` | A ClusterRole or Role with `*` in verbs or resources (bootstrap and aggregated roles excepted) |
+| MS-21 | `ms-21-rbac-escalation` | A ClusterRole or Role granting `escalate`, `bind` or `impersonate` |
+| MS-22 | `ms-22-rbac-secrets` | A ClusterRole that can get/list/watch every Secret (rules limited by `resourceNames` pass) |
+| MS-23 | `ms-23-rbac-system-groups` | A binding to `system:anonymous`, `system:unauthenticated` or `system:authenticated` |
+| MS-24 | `ms-24-service-exposure` | A NodePort Service, `externalIPs`, or a LoadBalancer Service without a `homelab/exposure` reason (10+ characters) or still allocating NodePorts |
+
+MS-13..MS-24 each carry a `homelab/controls` annotation naming the NIST
+800-53 controls (and the Essential Eight strategy, where one fits) they give
+evidence for, and a category Atlas groups by: Workload hardening, Supply
+chain, Access control, Network exposure.
+
+MS-10 is cross-object: it looks up the namespace's CiliumNetworkPolicies
+(read access in `rbac.yaml`). At admission a new Namespace has none yet and
+always fails; the hourly background scan, which is what the reports show,
+has the real answer. It is checked with `kyverno apply --cluster`, not in the
+fixtures.
 
 MS-08 reports every pod against `restricted`, whatever its namespace's PSA
 label says, so privileged-by-design pods (Cilium, Longhorn, node-exporter,
@@ -45,7 +69,8 @@ Hardening Guide describe. Trivy Operator's `ClusterComplianceReport`
 | `values.yaml` | Engine: GHCR images, fail-open webhooks, admission reports off, exceptions only from this namespace, background/cleanup controllers off, 2 admission replicas, reports controller on workers only, sizing |
 | `values-policies.yaml` | Pod Security Standards set to `restricted`, Audit |
 | `policies/` | Our own CEL `ValidatingPolicy` rules (MS-xx) |
-| `policies/tests/` | `kyverno test` fixtures: a passing and a failing resource per rule, plus edge cases. Not applied to the cluster |
+| `policies/tests/` | `kyverno test` fixtures: a passing and a failing resource per rule, plus edge cases. Not applied to the cluster. `tests/hardening/` holds the MS-13..MS-24 set |
+| `rbac.yaml` | Read-only ClusterRoles aggregated into the reports and admission controllers: RBAC objects (MS-19..MS-23) and CiliumNetworkPolicies (MS-10) |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `networkpolicy.yaml` | Default deny, plus DNS, API server out, webhook in from the API server (:9443), intra-namespace, Prometheus scrapes (:8000) |
 
@@ -79,8 +104,15 @@ cd kubernetes/platform/security/kyverno/policies/tests && kyverno test .
 cd .. && kyverno apply validatingpolicy-ms-*.yaml --cluster -t
 ```
 
-Add a fixture to `tests/resources.yaml` and an expected result to
-`tests/kyverno-test.yaml` with every new rule or edge case.
+`kyverno test .` from `policies/tests` runs both test sets (`tests/` and
+`tests/hardening/`). Add a fixture to the set's `resources.yaml` and an
+expected result to its `kyverno-test.yaml` with every new rule or edge case.
+MS-10 is the exception (it needs the live cluster):
+
+```bash
+cd kubernetes/platform/security/kyverno/policies && \
+  kyverno apply validatingpolicy-ms-10-netpol.yaml --cluster --cluster-wide-resources -t
+```
 
 ## Gotchas
 

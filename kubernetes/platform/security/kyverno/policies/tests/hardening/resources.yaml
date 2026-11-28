@@ -1,0 +1,350 @@
+# Fixtures for MS-13..MS-24 (hardening). One passing and at least one failing
+# resource per policy, plus the edge cases each policy's comments mention.
+# Not applied to the cluster.
+# --- Pods: MS-13 readonly rootfs, MS-14 token, MS-15 SA, MS-16 registry,
+#     MS-17 digest, MS-18 namespace
+# Passes all pod rules. The init image is a Docker Hub short name (MS-16:
+# counts as docker.io).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hardened
+  namespace: fixtures
+spec:
+  serviceAccountName: app
+  automountServiceAccountToken: false
+  initContainers:
+    - name: init
+      image: busybox:1.37@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      securityContext: {readOnlyRootFilesystem: true}
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      securityContext: {readOnlyRootFilesystem: true}
+---
+# Passes: an operator pod that opts in to the token on purpose, image named
+# through Harbor directly (our own image).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: api-caller
+  namespace: fixtures
+spec:
+  serviceAccountName: operator
+  automountServiceAccountToken: true
+  containers:
+    - name: operator
+      image: registry.jupitertech.net/homelab/operator:2.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      securityContext: {readOnlyRootFilesystem: true}
+---
+# Fails MS-13 (init container writable), MS-14 (token not decided), MS-15
+# (default SA), MS-16 (unmirrored registry), MS-17 (no digest).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: soft
+  namespace: fixtures
+spec:
+  initContainers:
+    - name: init
+      image: oci.element.io/example/init:1.0.0
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0
+      securityContext: {readOnlyRootFilesystem: true}
+---
+# Fails MS-15 (default named explicitly) and MS-16 (a registry with a port
+# that Harbor doesn't mirror). readOnlyRootFilesystem: false fails MS-13.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: explicit-default-sa
+  namespace: fixtures
+spec:
+  serviceAccountName: default
+  automountServiceAccountToken: false
+  containers:
+    - name: app
+      image: registry.local:5000/team/app:2.1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      securityContext: {readOnlyRootFilesystem: false}
+---
+# MS-18 fail: in the default namespace.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stray
+  namespace: default
+spec:
+  serviceAccountName: app
+  automountServiceAccountToken: false
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      securityContext: {readOnlyRootFilesystem: true}
+---
+# MS-13/14/15/17 skip: Talos static pod. MS-16 still checks it (pass).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-scheduler-talos1
+  namespace: kube-system
+  annotations:
+    kubernetes.io/config.mirror: "0123456789abcdef"
+spec:
+  containers:
+    - name: kube-scheduler
+      image: registry.k8s.io/kube-scheduler:v1.36.6
+---
+# MS-13..MS-17 are evaluated on pod controllers too (autogen): this fails
+# MS-13 and MS-17.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: soft-deploy
+  namespace: fixtures
+spec:
+  selector:
+    matchLabels: {app: soft}
+  template:
+    metadata:
+      labels: {app: soft}
+    spec:
+      serviceAccountName: app
+      automountServiceAccountToken: false
+      containers:
+        - name: app
+          image: quay.io/example/app:1.0.0
+---
+# --- Services: MS-18, MS-24
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubernetes
+  namespace: default
+spec:
+  ports: [{port: 443}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stray-svc
+  namespace: default
+spec:
+  ports: [{port: 80}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: internal
+  namespace: fixtures
+spec:
+  ports: [{port: 80}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lan-dns
+  namespace: fixtures
+  annotations:
+    homelab/exposure: "DNS for the LAN on UDP/TCP 53; HTTP Gateway can't carry it"
+spec:
+  type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
+  ports: [{port: 53, protocol: UDP}]
+---
+# Fails twice: no exposure annotation, NodePorts still allocated.
+apiVersion: v1
+kind: Service
+metadata:
+  name: lan-undeclared
+  namespace: fixtures
+spec:
+  type: LoadBalancer
+  ports: [{port: 8080}]
+---
+# Annotation too short to be a reason.
+apiVersion: v1
+kind: Service
+metadata:
+  name: lan-short-reason
+  namespace: fixtures
+  annotations:
+    homelab/exposure: "lan"
+spec:
+  type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
+  ports: [{port: 8080}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nodeport
+  namespace: fixtures
+spec:
+  type: NodePort
+  ports: [{port: 80}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: external-ip
+  namespace: fixtures
+spec:
+  externalIPs: [10.0.0.10]
+  ports: [{port: 80}]
+---
+# --- RBAC bindings: MS-19 cluster-admin, MS-23 everyone groups
+# Skipped: the apiserver's bootstrap binding.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cluster-admin
+  labels:
+    kubernetes.io/bootstrapping: rbac-defaults
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cluster-admin}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: "system:masters"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: chart-admin
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cluster-admin}
+subjects:
+  - {kind: ServiceAccount, name: support-bundle, namespace: fixtures}
+---
+# A namespaced binding to cluster-admin is still full control of the namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ns-admin
+  namespace: fixtures
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cluster-admin}
+subjects:
+  - {kind: ServiceAccount, name: app, namespace: fixtures}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: app-view
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view}
+subjects:
+  - {kind: ServiceAccount, name: app, namespace: fixtures}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: anonymous-view
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: "system:unauthenticated"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: everyone-reader
+  namespace: fixtures
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: reader}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: "system:authenticated"}
+---
+# --- RBAC roles: MS-20 wildcards, MS-21 escalation verbs, MS-22 Secret read
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: narrow
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [app-tls]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wild-verbs
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: ["*"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wild-resources
+rules:
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: role-manager
+rules:
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings]
+    verbs: [create, bind, escalate]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: impersonator
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts]
+    verbs: [impersonate]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: secret-reader
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [list, watch]
+---
+# Skipped: aggregated (rules come from its parts) and bootstrap roles.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: aggregated
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {example.io/aggregate: "true"}
+rules:
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: ["*"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: bootstrap-admin
+  labels:
+    kubernetes.io/bootstrapping: rbac-defaults
+rules:
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: ["*"]
+---
+# A Role with no rules at all (rules: null) must pass, not error.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: empty
+  namespace: fixtures
+rules: null
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: reader
+  namespace: fixtures
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: ["*"]

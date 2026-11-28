@@ -1,0 +1,41 @@
+# MS-15: pods run as their own ServiceAccount, not the namespace's `default`
+# one. Anything granted to `default` (by a chart, or by hand to make something
+# work) is silently shared by every pod in the namespace that didn't name an
+# account. A dedicated account per app keeps each grant attributable.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-15-no-default-sa
+  annotations:
+    policies.kyverno.io/title: "MS-15 Dedicated ServiceAccount"
+    policies.kyverno.io/category: Access control
+    policies.kyverno.io/severity: low
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Every pod must set spec.serviceAccountName to an account other than
+      `default`. See docs/projects/manifest-standards.md.
+    homelab/controls: >-
+      NIST 800-53 AC-2, AC-6, IA-2; Essential Eight restrict administrative
+      privileges
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: not-a-mirror-pod
+      expression: >-
+        !('kubernetes.io/config.mirror' in object.metadata.?annotations.orValue({}))
+  validations:
+    # The ServiceAccount admission plugin fills in `default` before Kyverno
+    # sees a live pod; rendered manifests leave the field out.
+    - expression: >-
+        object.spec.?serviceAccountName.orValue('default') != 'default'
+      message: >-
+        MS-15: set spec.serviceAccountName to the app's own ServiceAccount, not
+        `default`

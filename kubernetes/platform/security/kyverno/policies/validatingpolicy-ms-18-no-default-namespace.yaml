@@ -1,0 +1,37 @@
+# MS-18: nothing runs in the `default` namespace. Every app lives in a
+# namespace of its own, with its own PSA label (MS-11) and network policy
+# (MS-10). Something in `default` was almost always applied by hand or by a
+# manifest that forgot its namespace. The apiserver's own `kubernetes`
+# Service is the one expected object.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-18-no-default-namespace
+  annotations:
+    policies.kyverno.io/title: "MS-18 Nothing in the default namespace"
+    policies.kyverno.io/category: Workload hardening
+    policies.kyverno.io/severity: low
+    policies.kyverno.io/subject: Pod, Service
+    policies.kyverno.io/description: >-
+      Pods, their controllers and Services must not be created in the
+      `default` namespace. See docs/projects/manifest-standards.md.
+    homelab/controls: NIST 800-53 CM-2, CM-8, SC-7
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, services]
+  matchConditions:
+    - name: not-the-apiserver-service
+      expression: >-
+        !(object.kind == 'Service' && object.metadata.name == 'kubernetes')
+  validations:
+    - expression: object.metadata.?namespace.orValue('default') != 'default'
+      messageExpression: >-
+        'MS-18: ' + object.kind + ' ' + object.metadata.name +
+        ' is in the default namespace; give the app a namespace of its own'

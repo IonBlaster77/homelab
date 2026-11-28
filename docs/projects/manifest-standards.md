@@ -3,7 +3,9 @@
 **Status:** designed 2026-11-07. **Phase 0 (Audit only) drafted 2026-11-26**:
 `kubernetes/platform/security/kyverno/` installs Kyverno with fail-open webhooks
 and reports MS-03, MS-07, MS-08 (upstream Pod Security Standards), MS-09 and
-MS-11. Nothing blocks. CI (step 3) waits for the Forgejo move.
+MS-11. **Hardening set added 2026-11-29**: MS-10 and MS-13..MS-24 (below),
+also Audit only, so the remediation backlog shows every target rule before
+any workload is touched. Nothing blocks. CI (step 3) waits for the Forgejo move.
 
 **Changed since the design (2026-11-26):**
 - **Kyverno 1.20 no longer runs the legacy `ClusterPolicy` kind.** The open
@@ -19,7 +21,9 @@ MS-11. Nothing blocks. CI (step 3) waits for the Forgejo move.
 - **Not in phase 0 yet:** MS-01/02/06 (tier label, purpose, priority) wait for
   the tier list (open decision), MS-04 needs the tier label, MS-05 (CNPG
   Guaranteed) and the exceptions folder come with the `kyverno test` fixtures
-  in step 2. MS-10 and MS-12 stay in repo-lint.
+  in step 2. MS-12 stays in repo-lint. MS-10 is now also a Kyverno policy
+  (a live lookup of each namespace's CiliumNetworkPolicies); repo-lint still
+  checks it over rendered manifests once CI runs.
 - The baseline numbers below are from 2026-11-07 (4 nodes). The first
   background scan replaces them.
 **Related:** [`oom-protection.md`](oom-protection.md) (plan step 2 becomes the
@@ -104,9 +108,30 @@ Each rule has an ID that CI output, exceptions and the backfill tracker all use.
 | `MS-07 probes` | Readiness and liveness probes on every long-running container (not init containers, not Jobs) | Deployment, StatefulSet, DaemonSet | Kyverno |
 | `MS-08 security` | Pod Security `restricted`: runAsNonRoot, capabilities drop `ALL`, seccomp `RuntimeDefault`, no privilege escalation, unless the namespace declares a lower PSA level and has an exception | Pod templates | Kyverno (`podSecurity` subrule) |
 | `MS-09 images` | Pinned tag (no `:latest`, no bare name) | All containers | `repo-lint.sh` (exists today), Renovate `pinDigests` for floating tags |
-| `MS-10 netpol` | Each namespace has a namespace-wide (`endpointSelector: {}`) CiliumNetworkPolicy, so anything not explicitly allowed is denied | Namespaces in the rendered app | `repo-lint.sh` (cross-object) |
+| `MS-10 netpol` | Each namespace has a namespace-wide (`endpointSelector: {}`) CiliumNetworkPolicy, so anything not explicitly allowed is denied | Namespaces | Kyverno (live lookup), `repo-lint.sh` over rendered output |
 | `MS-11 psa-label` | Each Namespace has an explicit `pod-security.kubernetes.io/enforce` label | Namespaces | Kyverno |
 | `MS-12 exception-hygiene` | Every PolicyException has `homelab/reason` and `homelab/expires` (a date within 12 months that hasn't passed) | `kyverno.io PolicyException` | `repo-lint.sh` |
+| `MS-13 readonly-rootfs` | `readOnlyRootFilesystem: true` on every container and init container; writable paths are mounted volumes | Pod templates | Kyverno |
+| `MS-14 sa-automount` | `automountServiceAccountToken` set explicitly on the pod: `false` unless the pod calls the Kubernetes API | Pod templates | Kyverno |
+| `MS-15 no-default-sa` | `serviceAccountName` set to the app's own account, not `default` | Pod templates | Kyverno |
+| `MS-16 image-registry` | Images from a Harbor-mirrored registry (Talos `RegistryMirrorConfig`: Harbor first, public fallback) or from Harbor itself | All containers | Kyverno |
+| `MS-17 image-digest` | Every image carries a `@sha256:` digest (stricter than MS-09) | All containers | Kyverno, Renovate `pinDigests` |
+| `MS-18 no-default-namespace` | Nothing in `default` but the apiserver's `kubernetes` Service | Pods, pod controllers, Services | Kyverno |
+| `MS-19 rbac-cluster-admin` | No binding to `cluster-admin` outside the bootstrap ones | ClusterRoleBinding, RoleBinding | Kyverno |
+| `MS-20 rbac-wildcards` | No `*` in RBAC verbs or resources | ClusterRole, Role (not bootstrap, not aggregated) | Kyverno |
+| `MS-21 rbac-escalation` | No `escalate`, `bind` or `impersonate` verbs | ClusterRole, Role | Kyverno |
+| `MS-22 rbac-secrets` | No ClusterRole that can read every Secret (`resourceNames`-limited rules pass) | ClusterRole | Kyverno |
+| `MS-23 rbac-system-groups` | No binding to `system:anonymous`, `system:unauthenticated`, `system:authenticated` | ClusterRoleBinding, RoleBinding | Kyverno |
+| `MS-24 service-exposure` | No NodePort, no `externalIPs`; LoadBalancer only with a `homelab/exposure` reason and `allocateLoadBalancerNodePorts: false` | Services | Kyverno |
+
+MS-13..MS-24 are the hardening set: each policy's `homelab/controls`
+annotation names the NIST 800-53 controls (and Essential Eight strategy) it
+gives evidence for. Expected exceptions, to be written with their reasons:
+operators that need the API token (MS-14), `bind`/`escalate` (MS-21) or
+cluster-wide Secret read (MS-22, e.g. cert-manager, CNPG, Cilium operator,
+Grafana's sidecar); Argo CD's and Longhorn's wildcard roles (MS-20); the LAN
+services that can't go through the Gateway (MS-24 annotation, not an
+exception).
 
 Deliberately **not** required:
 - **CPU limits.** They throttle instead of protecting anything. CPU requests are

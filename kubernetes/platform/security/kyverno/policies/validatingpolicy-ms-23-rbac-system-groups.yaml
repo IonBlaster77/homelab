@@ -1,0 +1,46 @@
+# MS-23: nothing is granted to the built-in "everyone" identities.
+#   system:anonymous / system:unauthenticated  any request with no credentials
+#   system:authenticated                       anything with any valid token,
+#                                              every pod's ServiceAccount included
+# Kubernetes' own bootstrap bindings (discovery, public-info-viewer) carry
+# kubernetes.io/bootstrapping=rbac-defaults and are skipped; anything else
+# bound to these groups is a grant to the whole cluster or the whole network.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-23-rbac-system-groups
+  annotations:
+    policies.kyverno.io/title: "MS-23 No grants to anonymous or all users"
+    policies.kyverno.io/category: Access control
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: ClusterRoleBinding, RoleBinding
+    policies.kyverno.io/description: >-
+      Bindings must not have system:anonymous, system:unauthenticated or
+      system:authenticated as a subject. See
+      docs/projects/manifest-standards.md.
+    homelab/controls: NIST 800-53 AC-14, AC-6, IA-2, AC-3
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [clusterrolebindings, rolebindings]
+  matchConditions:
+    - name: not-a-bootstrap-object
+      expression: >-
+        object.metadata.?labels[?'kubernetes.io/bootstrapping'].orValue('') != 'rbac-defaults'
+  variables:
+    - name: everyone
+      expression: >-
+        object.?subjects.orValue([])
+          .filter(s, s.name in ['system:anonymous', 'system:unauthenticated', 'system:authenticated'])
+          .map(s, s.name)
+  validations:
+    - expression: size(variables.everyone) == 0
+      messageExpression: >-
+        'MS-23: ' + object.kind + ' ' + object.metadata.name + ' grants ' +
+        object.roleRef.name + ' to ' + variables.everyone.join(', ')

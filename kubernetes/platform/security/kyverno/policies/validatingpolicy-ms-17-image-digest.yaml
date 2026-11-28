@@ -1,0 +1,49 @@
+# MS-17: every image is pinned by digest (`name:tag@sha256:...`). A tag can be
+# moved to different bytes at any time; a digest can't. containerd hashes what
+# it pulls and refuses a mismatch, which defeats a tampered Harbor cache, a man
+# in the middle, or an upstream re-pointing a tag. It is also what makes the
+# Harbor-to-public failover (MS-16) safe: the same digest from either place is
+# the same image. MS-09 (a non-latest tag) stays as the weaker floor.
+# Renovate `pinDigests` adds and keeps digests up to date.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-17-image-digest
+  annotations:
+    policies.kyverno.io/title: "MS-17 Images pinned by digest"
+    policies.kyverno.io/category: Supply chain
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Every container image must carry a sha256 digest. See
+      docs/projects/manifest-standards.md.
+    homelab/controls: >-
+      NIST 800-53 SI-7, CM-2, CM-14, SR-4; Essential Eight application control
+      (hash rules)
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    # Talos static pods: their images are pinned in machine config.
+    - name: not-a-mirror-pod
+      expression: >-
+        !('kubernetes.io/config.mirror' in object.metadata.?annotations.orValue({}))
+  variables:
+    - name: unpinned
+      expression: >-
+        (object.spec.containers +
+         object.spec.?initContainers.orValue([]) +
+         object.spec.?ephemeralContainers.orValue([]))
+          .filter(c, !c.image.contains('@sha256:'))
+          .map(c, c.name + ' (' + c.image + ')')
+  validations:
+    - expression: size(variables.unpinned) == 0
+      messageExpression: >-
+        'MS-17: images without a sha256 digest: ' + variables.unpinned.join(', ')

@@ -1,0 +1,33 @@
+# Read access the hardening policies need beyond the chart's defaults.
+# Kyverno's controller ClusterRoles aggregate any ClusterRole carrying these
+# labels. Read only: no Secrets, nothing that changes the cluster.
+#
+# Reports controller (background scan, what PolicyReports show):
+#   - RBAC objects, for MS-19..MS-23
+#   - CiliumNetworkPolicies, for MS-10's lookup
+# Admission controller: already reads RBAC objects; needs the CNP lookup for
+# MS-10 at admission time.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno:reports-controller:homelab-read
+  labels:
+    rbac.kyverno.io/aggregate-to-reports-controller: "true"
+rules:
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles, roles, clusterrolebindings, rolebindings]
+    verbs: [get, list, watch]
+  - apiGroups: [cilium.io]
+    resources: [ciliumnetworkpolicies]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno:admission-controller:homelab-read
+  labels:
+    rbac.kyverno.io/aggregate-to-admission-controller: "true"
+rules:
+  - apiGroups: [cilium.io]
+    resources: [ciliumnetworkpolicies]
+    verbs: [get, list]
