@@ -52,7 +52,7 @@ spec:
       homelab/job: patch-image
   arguments:
     parameters:
-      # Upstream image through Harbor's proxy cache, tag (and ideally digest).
+      # Upstream image through Harbor's proxy cache.
       - name: source
         value: registry.jupitertech.net/dockerhub/library/nginx:1.29
       # Full target reference, immutable tag: <upstream tag>-patched.<YYYYMMDD>
@@ -60,6 +60,23 @@ spec:
         value: registry.jupitertech.net/homelab/patched/nginx:1.29-patched.19700101
       - name: platform
         value: linux/amd64
+  volumes:
+    - name: tools
+      emptyDir: {}
+    - name: work
+      emptyDir: {sizeLimit: 4Gi}
+    - name: buildkit-state
+      emptyDir: {}
+    - name: buildkit-tmp
+      emptyDir: {}
+    - name: registry-push
+      secret:
+        secretName: registry-push
+        items: [{key: .dockerconfigjson, path: config.json}]
+    # Trivy output templates: kept in a ConfigMap because Argo would try to
+    # substitute their {{ }} if they were inline in this template.
+    - name: tpl
+      configMap: {name: patch-image-templates}
   templates:
     - name: main
       dag:
@@ -67,25 +84,99 @@ spec:
           - name: patch
             template: patch
           - name: verify
+            template: verify
+            depends: patch
+
+    - name: patch
+      initContainers:
+        - name: fetch-copa
+          image: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+          command: [sh, -euc]
+          args:
+            - |
+              v=0.15.0
+              sum=cff3fe9320f3bd24bafcfd0ce877ef57e23acad0836da0ac6c253919f71c9cad
+              wget -qO /tmp/copa.tgz "https://github.com/project-copacetic/copacetic/releases/download/v$v/copa_${v}_linux_amd64.tar.gz"
+              echo "$sum  /tmp/copa.tgz" | sha256sum -c -
+              tar -xzf /tmp/copa.tgz -C /tools copa
+              chmod 0755 /tools/copa
+          securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+          volumeMounts: [{name: tools, mountPath: /tools}]
+        - name: report
+          image: mirror.gcr.io/aquasec/trivy:0.76.2
+          command: [sh, -euc]
+          args:
+            - |
+              trivy image -q --pkg-types os --scanners vuln --ignore-unfixed \
+                --platform "{{workflow.parameters.platform}}" --timeout 20m \
+                -f json -o /work/report.json "{{workflow.parameters.source}}"
+              echo "fixable OS findings to patch: $(grep -c '"VulnerabilityID"' /work/report.json || true)"
+          env:
+            - {name: HOME, value: /work}
+            - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}
+          securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 2Gi}
+          volumeMounts: [{name: work, mountPath: /work}]
+      container:
+        image: moby/buildkit:v0.35.1-rootless
+        command: [sh, -euc]
+        args:
+          - |
+            sock=/home/user/.local/tmp/buildkitd.sock
+            rootlesskit buildkitd --oci-worker-no-process-sandbox --addr "unix://$sock" >/home/user/.local/tmp/buildkitd.log 2>&1 &
+            for i in $(seq 1 60); do [ -S "$sock" ] && break; sleep 1; done
+            [ -S "$sock" ] || { cat /home/user/.local/tmp/buildkitd.log; exit 1; }
+            /tools/copa patch \
+              -i "{{workflow.parameters.source}}" \
+              -r /work/report.json \
+              -t "{{workflow.parameters.target}}" \
+              --platform "{{workflow.parameters.platform}}" \
+              --addr "unix://$sock" \
+              --timeout 30m \
+              --push \
+              --format openvex --output /work/vex.json
+            echo "patched CVEs (VEX statements): $(grep -c '"vulnerability"' /work/vex.json 2>/dev/null || echo 0)"
+        env:
+          - {name: XDG_RUNTIME_DIR, value: /home/user/.local/tmp}
+          - {name: COPA_VEX_AUTHOR, value: homelab patch-image}
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          seccompProfile: {type: Unconfined}
+        resources:
+          requests: {cpu: 500m, memory: 1Gi}
+          limits: {cpu: "2", memory: 3Gi}
+        volumeMounts:
+          - {name: tools, mountPath: /tools}
+          - {name: work, mountPath: /work}
+          - {name: buildkit-state, mountPath: /home/user/.local/share/buildkit}
+          - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
+          - {name: registry-push, mountPath: /home/user/.docker, readOnly: true}
+
+    - name: verify
       container:
         image: mirror.gcr.io/aquasec/trivy:0.76.2
         command: [sh, -euc]
-        # Trivy output templates live in the patch-image-templates ConfigMap:
-        # Argo would try to substitute their {{ }} if they were inline here.
         args:
           - |
             for which in source target; do
               [ $which = source ] && img="{{workflow.parameters.source}}" || img="{{workflow.parameters.target}}"
-              trivy image -q --scanners vuln --severity CRITICAL,HIGH --platform "{{workflow.parameters.platform}}"                 --timeout 20m -f template --template @/tpl/findings.tpl "$img" | grep . | sort -u > /work/$which.txt || true
-              trivy image -q --scanners vuln --list-all-pkgs --pkg-types os --platform "{{workflow.parameters.platform}}"                 --timeout 20m -f template --template @/tpl/packages.tpl "$img" | grep . | sort -u > /work/$which.pkgs || true
+              trivy image -q --scanners vuln --severity CRITICAL,HIGH \
+                --platform "{{workflow.parameters.platform}}" --timeout 20m \
+                -f template --template @/tpl/findings.tpl "$img" | grep . | sort -u > /work/$which.txt || true
+              trivy image -q --scanners vuln --list-all-pkgs --pkg-types os \
+                --platform "{{workflow.parameters.platform}}" --timeout 20m \
+                -f template --template @/tpl/packages.tpl "$img" | grep . | sort -u > /work/$which.pkgs || true
             done
             for which in source target; do
-              echo "$which: fixable C/H $(grep -c "|fixable|" /work/$which.txt || true), unfixed C/H $(grep -c "|unfixed|" /work/$which.txt || true)"
+              echo "$which: fixable C/H $(grep -c '|fixable|' /work/$which.txt || true), unfixed C/H $(grep -c '|unfixed|' /work/$which.txt || true)"
             done
             echo "--- C/H findings in target that are not in source (must be empty):"
             comm -13 /work/source.txt /work/target.txt
             echo "--- OS packages changed by the patch (< before, > after):"
-            diff /work/source.pkgs /work/target.pkgs | grep "^[<>]" || echo "(none)"
+            diff /work/source.pkgs /work/target.pkgs | grep '^[<>]' || echo "(none)"
         env:
           - {name: HOME, value: /work}
           - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}
@@ -96,10 +187,6 @@ spec:
         volumeMounts:
           - {name: work, mountPath: /work}
           - {name: tpl, mountPath: /tpl, readOnly: true}
-      volumes:
-        - {name: work, emptyDir: {sizeLimit: 4Gi}}
-        - name: tpl
-          configMap: {name: patch-image-templates}
 ---
 apiVersion: v1
 kind: ConfigMap
