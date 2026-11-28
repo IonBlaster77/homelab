@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/home-assistant/home-assistant:2026.11.3
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.11.3-patched.20261129@sha256:3c993679abf18c5f84d4dd95a13ce95cb018a23a2b067b5437b192f12a2f3f85
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 71}
+  after: {fixable: 35}
+  remaining: "Python libraries in Home Assistant: upstream"
+check: "Frontend loads on :8123; no setup errors in the log; recorder writes to home-assistant-db"
+files:
+  packages: home-assistant.packages.txt   # every OS package in the patched image
+  changes: home-assistant.changes.txt     # what the patch changed (- upstream, + ours)

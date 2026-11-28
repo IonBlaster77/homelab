@@ -32,7 +32,10 @@ spec:
         # automation/script/scene editors fail on save. Copy-if-absent gives a
         # working first boot without ever clobbering real content afterwards.
         - name: seed-includes
-          image: ghcr.io/home-assistant/home-assistant:2026.11.3
+          # Our Copacetic-patched copy of ghcr.io/home-assistant/home-assistant:2026.11.3 (OS packages; fixable
+          # Critical/High 71 -> 35). Upstream, results, rollback:
+          # supply-chain/home-assistant.patch.yaml.
+          image: registry.jupitertech.net/homelab/patched/home-assistant:2026.11.3-patched.20261129@sha256:3c993679abf18c5f84d4dd95a13ce95cb018a23a2b067b5437b192f12a2f3f85
           command:
             - /bin/sh
             - -c
@@ -53,7 +56,7 @@ spec:
               mountPath: /seed
       containers:
         - name: home-assistant
-          image: ghcr.io/home-assistant/home-assistant:2026.11.3
+          image: registry.jupitertech.net/homelab/patched/home-assistant:2026.11.3-patched.20261129@sha256:3c993679abf18c5f84d4dd95a13ce95cb018a23a2b067b5437b192f12a2f3f85
           ports:
             - name: http
               containerPort: 8123
