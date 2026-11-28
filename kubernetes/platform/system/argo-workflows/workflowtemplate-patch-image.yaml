@@ -153,14 +153,15 @@ spec:
                 # --ignore-errors: a library that can't be updated (pin
                 # conflict, virtualenv, missing build info) is skipped instead
                 # of failing the whole patch. The verify step shows the result.
-                extra="--library-patch-level {{workflow.parameters.libraryPatchLevel}} --toolchain-patch-level --ignore-errors" ;;
+                # --pkg-types only exists in experimental mode: copa rejects it otherwise.
+                extra="--pkg-types {{workflow.parameters.pkgTypes}} --library-patch-level {{workflow.parameters.libraryPatchLevel}} --toolchain-patch-level --ignore-errors" ;;
             esac
             /tools/copa patch \
               -i "{{workflow.parameters.source}}" \
               -r /work/report.json \
               -t "{{workflow.parameters.target}}" \
               --platform "{{workflow.parameters.platform}}" \
-              --pkg-types "{{workflow.parameters.pkgTypes}}" $extra \
+              $extra \
               --addr "unix://$sock" \
               --timeout 30m \
               --push \
