@@ -118,3 +118,24 @@ components). The hub covers about 57 projects, mostly Rancher/Harvester, last
 updated 2026-03. Longhorn is in it, but its statements don't touch the SUSE
 packages that make up Longhorn's remaining findings. Not enabled; recheck if
 projects we run start publishing VEX.
+
+## Round 2, 2026-11-29
+
+Patched and rolled out (fixable Critical/High, before -> after; nothing new
+introduced), each checked after the switch:
+
+| Image | Before | After | Check after rollout |
+|---|---|---|---|
+| nousresearch/hermes-agent v0.23.5 | 174 | 12 | Pod 2/2, Matrix whoami/sync/send from the new pod |
+| home-assistant 2026.11.3 | 71 | 35 | Frontend answers, no ERROR in the log |
+| linuxserver/sonarr 4.0.20.3014-ls329 | 27 | 12 | /ping OK, no errors |
+| fredrikburmester/streamystats-job-server v2.22.3 | 18 | 0 | Scheduler and session poller started |
+| fredrikburmester/streamystats-nextjs v2.22.3 | 19 | 12 | /api/health 200 |
+| linuxserver/radarr 7.0.3.10918-ls328 | 11 | 4 | /ping OK, no errors |
+
+Not rolled out: seerr v3.5.2 (its Critical/High are all npm, so the OS patch
+changed nothing at that level; image built at homelab/patched/seerr).
+
+Across both rounds: 9 apps, about 540 fixable Critical/High closed. A
+Longhorn snapshot of Hermes' volume (pre-patch-hermes-202611290300) was taken
+first; delete it once Hermes has run cleanly for a while.
