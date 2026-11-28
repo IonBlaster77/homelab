@@ -60,6 +60,16 @@ spec:
         value: registry.jupitertech.net/homelab/patched/nginx:1.29-patched.19700101
       - name: platform
         value: linux/amd64
+      # "os" (default): distro packages only. "os,library" also patches
+      # Python (pip, not virtualenvs), Node (npm) and Go (rebuilds binaries
+      # that embed build info, plus a newer Go patch release for stdlib). That
+      # part is copa-EXPERIMENTAL and more likely to break the app: opt in per
+      # image, and test the app afterwards.
+      - name: pkgTypes
+        value: os
+      # Biggest library version jump allowed: patch (2.6.0 -> 2.6.x), minor, major.
+      - name: libraryPatchLevel
+        value: patch
   volumes:
     - name: tools
       emptyDir: {}
@@ -107,7 +117,7 @@ spec:
           command: [sh, -euc]
           args:
             - |
-              trivy image -q --pkg-types os --scanners vuln --ignore-unfixed \
+              trivy image -q --pkg-types "{{workflow.parameters.pkgTypes}}" --scanners vuln --ignore-unfixed \
                 --platform "{{workflow.parameters.platform}}" --timeout 20m \
                 -f json -o /work/report.json "{{workflow.parameters.source}}"
               echo "fixable OS findings to patch: $(grep -c '"VulnerabilityID"' /work/report.json || true)"
@@ -128,11 +138,21 @@ spec:
             rootlesskit buildkitd --oci-worker-no-process-sandbox --addr "unix://$sock" >/home/user/.local/tmp/buildkitd.log 2>&1 &
             for i in $(seq 1 60); do [ -S "$sock" ] && break; sleep 1; done
             [ -S "$sock" ] || { cat /home/user/.local/tmp/buildkitd.log; exit 1; }
+            extra=""
+            case "{{workflow.parameters.pkgTypes}}" in
+              *library*)
+                export COPA_EXPERIMENTAL=1
+                # --ignore-errors: a library that can't be updated (pin
+                # conflict, virtualenv, missing build info) is skipped instead
+                # of failing the whole patch. The verify step shows the result.
+                extra="--library-patch-level {{workflow.parameters.libraryPatchLevel}} --toolchain-patch-level --ignore-errors" ;;
+            esac
             /tools/copa patch \
               -i "{{workflow.parameters.source}}" \
               -r /work/report.json \
               -t "{{workflow.parameters.target}}" \
               --platform "{{workflow.parameters.platform}}" \
+              --pkg-types "{{workflow.parameters.pkgTypes}}" $extra \
               --addr "unix://$sock" \
               --timeout 30m \
               --push \
