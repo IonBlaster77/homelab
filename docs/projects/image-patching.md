@@ -90,3 +90,30 @@ new introduced):
 - Always pin the patched image by digest in the manifest when it allows it.
 - A patched image ages like any other: re-run the workflow when Trivy shows
   new fixable OS findings, or when upstream releases.
+
+## Library patching and VEX: tested 2026-11-29
+
+**Copa library mode** (`pkgTypes: os,library` in patch-image, copa
+experimental) on Music Assistant 2.10.14 gained nothing over OS-only (fixable
+Critical/High 48 either way):
+
+- Python: MA's packages live in its own virtualenv (`/app/venv`), which copa
+  doesn't support. It only pip-installed `certifi` into the system Python and
+  skipped the rest.
+- Go: `usr/local/bin/go-librespot` (42 of the 48) is a cgo binary. Copa's Go
+  rebuild fails on missing libvorbis/libogg, and a failed rebuild fails the
+  whole patch even with `--ignore-errors`. The `skipFiles` parameter leaves
+  such binaries out.
+
+Library mode is still worth a try for images that install Python with plain
+pip into the system interpreter, npm apps without yarn/pnpm, or pure-Go
+binaries. The image `homelab/patched/music-assistant-server:2.10.14-patched-lib.20261129`
+was built for the test and is not deployed.
+
+**Trivy VEX Hub** (`--vex repo`, github.com/aquasecurity/vexhub) suppressed
+nothing on 14 of our images (Music Assistant, Jellyfin, Harbor, Hermes,
+Paperclip, Sonarr, sops, CNPG Postgres, Loki, Argo CD, four Longhorn
+components). The hub covers about 57 projects, mostly Rancher/Harvester, last
+updated 2026-03. Longhorn is in it, but its statements don't touch the SUSE
+packages that make up Longhorn's remaining findings. Not enabled; recheck if
+projects we run start publishing VEX.
