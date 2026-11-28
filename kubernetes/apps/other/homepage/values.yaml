@@ -124,8 +124,9 @@ config:
       Compliance:
         tab: Patch Ops
         style: row
-        # 6 cards: open violations by kind of rule, then score and trend.
-        columns: 3
+        # 10 cards: open violations for each of the 7 Atlas policy categories,
+        # then score and trend. Two rows of five.
+        columns: 5
         icon: mdi-clipboard-check
 
   bookmarks:
@@ -1240,6 +1241,60 @@ config:
             widget:
               type: customapi
               url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum(atlas_policy_violations_open%7Bcategory%3D%22Manifest%20standards%22%7D)%20or%20vector(0)"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Violations
+                  format: number
+        # The hardening set (MS-10, MS-13..MS-24): one card per policy
+        # category (policies.kyverno.io/category on each policy).
+        - Workload hardening:
+            id: compliance-workload-hardening-card
+            description: Read-only filesystem, API token, own ServiceAccount, no default namespace
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/policy-remediation.md
+            icon: mdi-shield-lock
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum(atlas_policy_violations_open%7Bcategory%3D%22Workload%20hardening%22%7D)%20or%20vector(0)"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Violations
+                  format: number
+        - Access control:
+            id: compliance-access-control-card
+            description: RBAC — cluster-admin, wildcards, escalation, Secret read
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/policy-remediation.md
+            icon: mdi-account-key
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum(atlas_policy_violations_open%7Bcategory%3D%22Access%20control%22%7D)%20or%20vector(0)"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Violations
+                  format: number
+        - Supply chain:
+            id: compliance-supply-chain-card
+            description: Images from Harbor-mirrored registries, pinned by digest
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/policy-remediation.md
+            icon: mdi-package-variant-closed
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum(atlas_policy_violations_open%7Bcategory%3D%22Supply%20chain%22%7D)%20or%20vector(0)"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Violations
+                  format: number
+        - Network exposure:
+            id: compliance-network-exposure-card
+            description: Default-deny network policy, deliberate LAN Services
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/policy-remediation.md
+            icon: mdi-lan
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum(atlas_policy_violations_open%7Bcategory%3D%22Network%20exposure%22%7D)%20or%20vector(0)"
               refreshInterval: 120000
               mappings:
                 - field: data.result.0.value.1
