@@ -56,9 +56,11 @@ serviceMonitor:
   # kube-prometheus-stack only selects ServiceMonitors with this label.
   labels:
     release: monitoring
-  # Reports change at most once a day; 2m keeps every series inside
+  # 1m (was 2m, 2026-11-28) so fixes reach the Homepage cards quickly. ~112k
+  # samples per scrape, ~2.4s; ~8% more Prometheus ingest than at 2m. Also
+  # keeps every series inside
   # Prometheus' 5m lookback so the offset queries in the alert rules see it.
-  interval: 2m
+  interval: 1m
   endpointAdditionalProperties:
     metricRelabelings:
       # The rule agreed for alerts, cards and the digest: a vulnerability with

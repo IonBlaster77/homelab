@@ -21,9 +21,10 @@ metadata:
 spec:
   groups:
     - name: trivy-recording
-      # Must stay under Prometheus' 5m lookback, or the offset queries below
+      # 1m so the Homepage cards follow a rollout within minutes (each run
+      # takes <1s). Must stay under Prometheus' 5m lookback, or the offset queries below
       # miss samples and everything looks new.
-      interval: 2m
+      interval: 1m
       rules:
         # One series per image + CVE + package, whatever runs it. Workload,
         # pod, tag and digest are dropped on purpose: a rollout or a tag bump
