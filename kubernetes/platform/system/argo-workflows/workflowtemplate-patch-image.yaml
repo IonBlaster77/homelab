@@ -70,6 +70,12 @@ spec:
       # Biggest library version jump allowed: patch (2.6.0 -> 2.6.x), minor, major.
       - name: libraryPatchLevel
         value: patch
+      # Comma-separated image paths left out of the report, so copa leaves
+      # them alone. For binaries copa can't rebuild: e.g. Music Assistant's
+      # usr/local/bin/go-librespot is cgo and needs audio libraries copa's Go
+      # builder lacks; a failed rebuild fails the whole patch.
+      - name: skipFiles
+        value: ""
   volumes:
     - name: tools
       emptyDir: {}
@@ -117,8 +123,10 @@ spec:
           command: [sh, -euc]
           args:
             - |
+              skip=""
+              [ -n "{{workflow.parameters.skipFiles}}" ] && skip="--skip-files {{workflow.parameters.skipFiles}}"
               trivy image -q --pkg-types "{{workflow.parameters.pkgTypes}}" --scanners vuln --ignore-unfixed \
-                --platform "{{workflow.parameters.platform}}" --timeout 20m \
+                --platform "{{workflow.parameters.platform}}" --timeout 20m $skip \
                 -f json -o /work/report.json "{{workflow.parameters.source}}"
               echo "fixable OS findings to patch: $(grep -c '"VulnerabilityID"' /work/report.json || true)"
           env:
