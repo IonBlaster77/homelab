@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/fredrikburmester/streamystats-nextjs:v2.22.3
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.22.3-patched.20261129@sha256:2f49afe11aa0a4228181759f2e37721d330d7da0b6fee26a59e35bd775d7438f
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 19}
+  after: {fixable: 12}
+  remaining: "Node libraries in the app: upstream"
+check: "Web UI loads and shows Jellyfin statistics"
+files:
+  packages: streamystats-nextjs.packages.txt   # every OS package in the patched image
+  changes: streamystats-nextjs.changes.txt     # what the patch changed (- upstream, + ours)

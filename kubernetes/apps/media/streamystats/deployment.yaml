@@ -22,7 +22,10 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: streamystats
-          image: ghcr.io/fredrikburmester/streamystats-nextjs:v2.22.3
+          # Our Copacetic-patched copy of ghcr.io/fredrikburmester/streamystats-nextjs:v2.22.3 (OS packages; fixable
+          # Critical/High 19 -> 12). Upstream, results, rollback:
+          # supply-chain/streamystats-nextjs.patch.yaml.
+          image: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.22.3-patched.20261129@sha256:2f49afe11aa0a4228181759f2e37721d330d7da0b6fee26a59e35bd775d7438f
           ports:
             - name: http
               containerPort: 3000
