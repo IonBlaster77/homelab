@@ -22,7 +22,10 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: sonarr
-          image: ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329
+          # Our Copacetic-patched copy of ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329 (OS packages; fixable
+          # Critical/High 27 -> 12). Upstream, results, rollback:
+          # supply-chain/sonarr.patch.yaml.
+          image: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20261129@sha256:749650faf0411331747fe65f835645ca1ddfc83f195d5a02e9d670c84f03e5ea
           ports:
             - containerPort: 8989
           env:

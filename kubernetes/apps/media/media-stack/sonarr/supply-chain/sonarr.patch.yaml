@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20261129@sha256:749650faf0411331747fe65f835645ca1ddfc83f195d5a02e9d670c84f03e5ea
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 27}
+  after: {fixable: 12}
+  remaining: ".NET libraries in Sonarr: upstream"
+check: "UI loads; /ping ok; series and indexers listed"
+files:
+  packages: sonarr.packages.txt   # every OS package in the patched image
+  changes: sonarr.changes.txt     # what the patch changed (- upstream, + ours)
