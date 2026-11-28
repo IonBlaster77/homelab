@@ -1,0 +1,25 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to <upstream>:<upstreamVersion> and sync.
+# Upstream release: Renovate bumps upstreamVersion; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+upstream: jellyfin/jellyfin   # image, without tag
+# renovate: datasource=docker depName=jellyfin/jellyfin
+upstreamVersion: 10.11.11
+# Pulled for patching as <sourceProxy>/<upstream>:<upstreamVersion> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/jellyfin:10.11.11-patched.20261129@sha256:a28016614663e11c70c64f2483eab413957f1b010bfa90bbff0a66e1bca144f6
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 165}
+  after: {fixable: 23}
+  remaining: ".NET libraries (NuGet) in Jellyfin itself: upstream only"
+check: "GET /health returns Healthy; library browses and a video plays"
+files:
+  packages: jellyfin.packages.txt   # every OS package in the patched image
+  changes: jellyfin.changes.txt     # what the patch changed (- upstream, + ours)
