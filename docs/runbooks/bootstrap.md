@@ -754,7 +754,7 @@ The sops init container failed (network issue or image not reachable). Check:
 ```bash
 kubectl -n argocd logs deployment/argocd-repo-server -c install-sops
 ```
-The init container pulls `ghcr.io/getsops/sops:v3.12.1`. If GHCR is unreachable, the pod
+The init container pulls `ghcr.io/getsops/sops:v3.13.3-alpine`. If GHCR is unreachable, the pod
 will crash. Retry once networking is stable.
 
 ### ArgoCD shows repository unreachable

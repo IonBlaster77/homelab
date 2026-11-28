@@ -151,8 +151,11 @@ argo-cd:
           name: argocd-cmp-sops-kustomize
 
     initContainers:
+      # -alpine (2026-11-28): only its static sops binary is copied out; the
+      # Alpine image carries ~40 fewer fixable and ~230 fewer unfixed
+      # Critical/High than the Debian one (python, vim, krb5).
       - name: install-sops
-        image: ghcr.io/getsops/sops:v3.13.3
+        image: ghcr.io/getsops/sops:v3.13.3-alpine
         command: [cp, /usr/local/bin/sops, /custom-tools/sops]
         securityContext:
           allowPrivilegeEscalation: false

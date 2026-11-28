@@ -137,7 +137,7 @@ repoServer:
   # is temporarily unreachable.
   initContainers:
     - name: install-sops
-      image: ghcr.io/getsops/sops:v3.13.3
+      image: ghcr.io/getsops/sops:v3.13.3-alpine
       command: [cp, /usr/local/bin/sops, /custom-tools/sops]
       securityContext:
         allowPrivilegeEscalation: false
