@@ -1,0 +1,25 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to <upstream>:<upstreamVersion> and sync.
+# Upstream release: Renovate bumps upstreamVersion; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+upstream: ghcr.io/music-assistant/server   # image, without tag
+# renovate: datasource=docker depName=ghcr.io/music-assistant/server
+upstreamVersion: 2.10.14
+# Pulled for patching as <sourceProxy>/<upstream>:<upstreamVersion> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.14-patched.20261129@sha256:010dd044e47f18a622f7e5226ea10c802bbcaacbef258c707a93f4fb0a11270c
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 187}
+  after: {fixable: 48}
+  remaining: "Python and Go libraries inside Music Assistant: upstream (copa library patching is experimental)"
+check: "Web UI on :8095 loads; players and the music library show; a track plays"
+files:
+  packages: music-assistant-server.packages.txt   # every OS package in the patched image
+  changes: music-assistant-server.changes.txt     # what the patch changed (- upstream, + ours)
