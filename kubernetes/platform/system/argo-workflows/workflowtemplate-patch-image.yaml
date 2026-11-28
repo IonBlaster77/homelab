@@ -175,8 +175,8 @@ spec:
             done
             echo "--- C/H findings in target that are not in source (must be empty):"
             comm -13 /work/source.txt /work/target.txt
-            echo "--- OS packages changed by the patch (< before, > after):"
-            diff /work/source.pkgs /work/target.pkgs | grep '^[<>]' || echo "(none)"
+            echo "--- OS packages changed by the patch (- upstream, + patched):"
+            diff -U0 /work/source.pkgs /work/target.pkgs | grep -E '^[-+][^-+]' || echo "(none)"
         env:
           - {name: HOME, value: /work}
           - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}

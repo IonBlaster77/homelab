@@ -1,0 +1,92 @@
+# Patching third-party images ourselves (pilot)
+
+Started 2026-11-29. Goal: stop waiting on upstream for vulnerabilities that
+are already fixed in the image's own Linux distribution. We rebuild the image
+with just those packages updated, keep everything else as upstream shipped it,
+and roll back with a git revert if anything breaks.
+
+## How it works
+
+1. **Per app, a `supply-chain/` folder** next to the app's manifests:
+   - `<image>.patch.yaml`: the upstream image (tracked by Renovate), the
+     patched image we run, how it was made, before/after counts, how to check
+     it and how to roll back.
+   - `<image>.packages.txt`: every OS package in the patched image
+     (name + version). The SBOM in short form; the full SBOM is Trivy's
+     SbomReport in the cluster.
+   - `<image>.changes.txt`: what the patch changed (`-` upstream, `+` ours).
+2. **The `patch-image` WorkflowTemplate** (Argo Workflows, namespace
+   `argo-builds`, `kubernetes/platform/system/argo-workflows/`):
+   - pulls the upstream image through Harbor's proxy cache;
+   - Trivy lists its fixable OS-package vulnerabilities;
+   - [Copacetic](https://github.com/project-copacetic/copacetic) (copa,
+     v0.15.0, pinned by sha256) updates just those packages in rootless
+     BuildKit, as one extra layer; user, entrypoint and app files stay as
+     upstream built them;
+   - pushes `registry.jupitertech.net/homelab/patched/<name>:<tag>-patched.<YYYYMMDD>`;
+   - a verify step rescans both and prints before/after Critical/High, any
+     finding that is new in the patched image (must be none) and the package
+     changes.
+3. **Switching an app** is a normal git change of its image reference (pinned
+   by digest where the manifest allows). Argo CD rolls it out.
+4. **Rollback**: point the image back at upstream (the `upstream` line in the
+   patch file) and sync. Patches never change the app's version, so there are
+   no one-way database migrations involved.
+
+Run a patch (from WSL):
+
+```bash
+kubectl create -f - <<'EOF'
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata: {generateName: patch-<name>-, namespace: argo-builds}
+spec:
+  workflowTemplateRef: {name: patch-image}
+  arguments:
+    parameters:
+      - {name: source, value: registry.jupitertech.net/dockerhub/<repo>:<tag>}
+      - {name: target, value: registry.jupitertech.net/homelab/patched/<name>:<tag>-patched.<YYYYMMDD>}
+EOF
+```
+
+## When upstream releases a new version
+
+Renovate tracks `upstreamVersion` in the patch file (the `# renovate:`
+comment above it) and opens a PR that changes only that line. Before merging:
+run the workflow for the new version, then put the new patched image (and its
+packages/changes files) into the same PR. A merged bump without a new patched
+image changes nothing that runs, so the app silently stays on the old version
+until it is patched. Automating this step (a nightly CronWorkflow that patches
+and raises the PR) needs a GitHub credential for the workflow; not done yet.
+
+## What copa can and can't fix
+
+| Package type | In our images (2026-11-28) | Copa |
+|---|---|---|
+| OS packages: Debian, Ubuntu, Alpine, SUSE, Red Hat family | most fixable C/H | Yes, report-driven |
+| OS packages: Photon (Harbor) | ~460 | No: needs our own Containerfile with `tdnf update` |
+| Python / Node libraries | ~220 | Experimental (`COPA_EXPERIMENTAL=1 --pkg-types library`); most likely to break the app |
+| Go binaries / Go stdlib | ~110 | Experimental rebuild only |
+| .NET (Sonarr, Radarr, Jellyfin's own code) | ~85 | No |
+
+Pilot results, 2026-11-29 (fixable Critical/High, before -> after; nothing
+new introduced):
+
+| Image | Before | After | What's left |
+|---|---|---|---|
+| jellyfin/jellyfin 10.11.11 | 165 | 23 | .NET libraries |
+| music-assistant/server 2.10.14 | 187 | 48 | Python and Go |
+| longhornio/longhorn-ui v1.13.0 | 14 | 0 | |
+
+## Rules
+
+- **Not for anything that must start while Harbor is down.** Patched images
+  live only in Harbor, inside this cluster, and the Talos registry fallback to
+  the public registries doesn't apply to them. So: no Argo CD, Cilium, CNPG,
+  Longhorn manager/engine/instance-manager, CoreDNS or Harbor itself until the
+  patched images are also replicated off-cluster (planned: GitHub's registry).
+- OS packages only by default. Library patching is opt-in per image, and only
+  with a real functional check.
+- Always pin the patched image by digest in the manifest when it allows it.
+- A patched image ages like any other: re-run the workflow when Trivy shows
+  new fixable OS findings, or when upstream releases.
