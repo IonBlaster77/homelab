@@ -1,0 +1,196 @@
+# Expected results for the hardening policies (MS-13..MS-24) against
+# resources.yaml. Run from the parent folder:  kyverno test .
+# MS-10 looks up live CiliumNetworkPolicies, so it is checked with
+# `kyverno apply --cluster` (see the README), not here.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: hardening-policies
+policies:
+  - ../../validatingpolicy-ms-13-readonly-rootfs.yaml
+  - ../../validatingpolicy-ms-14-sa-automount.yaml
+  - ../../validatingpolicy-ms-15-no-default-sa.yaml
+  - ../../validatingpolicy-ms-16-image-registry.yaml
+  - ../../validatingpolicy-ms-17-image-digest.yaml
+  - ../../validatingpolicy-ms-18-no-default-namespace.yaml
+  - ../../validatingpolicy-ms-19-rbac-cluster-admin.yaml
+  - ../../validatingpolicy-ms-20-rbac-wildcards.yaml
+  - ../../validatingpolicy-ms-21-rbac-escalation.yaml
+  - ../../validatingpolicy-ms-22-rbac-secrets.yaml
+  - ../../validatingpolicy-ms-23-rbac-system-groups.yaml
+  - ../../validatingpolicy-ms-24-service-exposure.yaml
+resources:
+  - resources.yaml
+results:
+  # MS-13 read-only root filesystem
+  - policy: ms-13-readonly-rootfs
+    kind: Pod
+    resources: [fixtures/hardened, fixtures/api-caller, default/stray]
+    result: pass
+  - policy: ms-13-readonly-rootfs
+    kind: Pod
+    resources: [fixtures/soft, fixtures/explicit-default-sa]
+    result: fail
+  - policy: ms-13-readonly-rootfs
+    kind: Pod
+    resources: [kube-system/kube-scheduler-talos1]
+    result: skip
+  - policy: ms-13-readonly-rootfs
+    kind: Deployment
+    resources: [fixtures/soft-deploy]
+    result: fail
+  # MS-14 explicit token decision
+  - policy: ms-14-sa-automount
+    kind: Pod
+    resources: [fixtures/hardened, fixtures/api-caller, fixtures/explicit-default-sa]
+    result: pass
+  - policy: ms-14-sa-automount
+    kind: Pod
+    resources: [fixtures/soft]
+    result: fail
+  - policy: ms-14-sa-automount
+    kind: Pod
+    resources: [kube-system/kube-scheduler-talos1]
+    result: skip
+  # MS-15 dedicated ServiceAccount
+  - policy: ms-15-no-default-sa
+    kind: Pod
+    resources: [fixtures/hardened, fixtures/api-caller]
+    result: pass
+  - policy: ms-15-no-default-sa
+    kind: Pod
+    resources: [fixtures/soft, fixtures/explicit-default-sa]
+    result: fail
+  # MS-16 Harbor-mirrored registries
+  - policy: ms-16-image-registry
+    kind: Pod
+    resources: [fixtures/hardened, fixtures/api-caller, kube-system/kube-scheduler-talos1]
+    result: pass
+  - policy: ms-16-image-registry
+    kind: Pod
+    resources: [fixtures/soft, fixtures/explicit-default-sa]
+    result: fail
+  - policy: ms-16-image-registry
+    kind: Deployment
+    resources: [fixtures/soft-deploy]
+    result: pass
+  # MS-17 digests
+  - policy: ms-17-image-digest
+    kind: Pod
+    resources: [fixtures/hardened, fixtures/api-caller, fixtures/explicit-default-sa]
+    result: pass
+  - policy: ms-17-image-digest
+    kind: Pod
+    resources: [fixtures/soft]
+    result: fail
+  - policy: ms-17-image-digest
+    kind: Deployment
+    resources: [fixtures/soft-deploy]
+    result: fail
+  # MS-18 nothing in default
+  - policy: ms-18-no-default-namespace
+    kind: Pod
+    resources: [fixtures/hardened]
+    result: pass
+  - policy: ms-18-no-default-namespace
+    kind: Pod
+    resources: [default/stray]
+    result: fail
+  - policy: ms-18-no-default-namespace
+    kind: Service
+    resources: [default/stray-svc]
+    result: fail
+  - policy: ms-18-no-default-namespace
+    kind: Service
+    resources: [default/kubernetes]
+    result: skip
+  # MS-19 cluster-admin bindings
+  - policy: ms-19-rbac-cluster-admin
+    kind: ClusterRoleBinding
+    resources: [app-view]
+    result: pass
+  - policy: ms-19-rbac-cluster-admin
+    kind: ClusterRoleBinding
+    resources: [chart-admin]
+    result: fail
+  - policy: ms-19-rbac-cluster-admin
+    kind: RoleBinding
+    resources: [fixtures/ns-admin]
+    result: fail
+  - policy: ms-19-rbac-cluster-admin
+    kind: ClusterRoleBinding
+    resources: [cluster-admin]
+    result: skip
+  # MS-20 wildcards
+  - policy: ms-20-rbac-wildcards
+    kind: ClusterRole
+    resources: [narrow, role-manager]
+    result: pass
+  - policy: ms-20-rbac-wildcards
+    kind: ClusterRole
+    resources: [wild-verbs, wild-resources]
+    result: fail
+  - policy: ms-20-rbac-wildcards
+    kind: Role
+    resources: [fixtures/empty]
+    result: pass
+  - policy: ms-20-rbac-wildcards
+    kind: Role
+    resources: [fixtures/reader]
+    result: fail
+  - policy: ms-20-rbac-wildcards
+    kind: ClusterRole
+    resources: [aggregated, bootstrap-admin]
+    result: skip
+  # MS-21 escalation verbs
+  - policy: ms-21-rbac-escalation
+    kind: ClusterRole
+    resources: [narrow, wild-verbs]
+    result: pass
+  - policy: ms-21-rbac-escalation
+    kind: ClusterRole
+    resources: [role-manager, impersonator]
+    result: fail
+  - policy: ms-21-rbac-escalation
+    kind: Role
+    resources: [fixtures/empty]
+    result: pass
+  # MS-22 cluster-wide Secret read
+  - policy: ms-22-rbac-secrets
+    kind: ClusterRole
+    resources: [narrow, wild-verbs]
+    result: pass
+  - policy: ms-22-rbac-secrets
+    kind: ClusterRole
+    resources: [secret-reader]
+    result: fail
+  - policy: ms-22-rbac-secrets
+    kind: ClusterRole
+    resources: [aggregated, bootstrap-admin]
+    result: skip
+  # MS-23 everyone groups
+  - policy: ms-23-rbac-system-groups
+    kind: ClusterRoleBinding
+    resources: [app-view, chart-admin]
+    result: pass
+  - policy: ms-23-rbac-system-groups
+    kind: ClusterRoleBinding
+    resources: [anonymous-view]
+    result: fail
+  - policy: ms-23-rbac-system-groups
+    kind: RoleBinding
+    resources: [fixtures/everyone-reader]
+    result: fail
+  - policy: ms-23-rbac-system-groups
+    kind: ClusterRoleBinding
+    resources: [cluster-admin]
+    result: skip
+  # MS-24 Service exposure
+  - policy: ms-24-service-exposure
+    kind: Service
+    resources: [fixtures/internal, fixtures/lan-dns, default/kubernetes]
+    result: pass
+  - policy: ms-24-service-exposure
+    kind: Service
+    resources: [fixtures/lan-undeclared, fixtures/lan-short-reason, fixtures/nodeport, fixtures/external-ip]
+    result: fail

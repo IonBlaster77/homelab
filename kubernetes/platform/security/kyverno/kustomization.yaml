@@ -5,7 +5,21 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - networkpolicy.yaml
+  - rbac.yaml
   - policies/validatingpolicy-ms-03-requests.yaml
   - policies/validatingpolicy-ms-07-probes.yaml
   - policies/validatingpolicy-ms-09-image-tag.yaml
+  - policies/validatingpolicy-ms-10-netpol.yaml
   - policies/validatingpolicy-ms-11-psa-label.yaml
+  - policies/validatingpolicy-ms-13-readonly-rootfs.yaml
+  - policies/validatingpolicy-ms-14-sa-automount.yaml
+  - policies/validatingpolicy-ms-15-no-default-sa.yaml
+  - policies/validatingpolicy-ms-16-image-registry.yaml
+  - policies/validatingpolicy-ms-17-image-digest.yaml
+  - policies/validatingpolicy-ms-18-no-default-namespace.yaml
+  - policies/validatingpolicy-ms-19-rbac-cluster-admin.yaml
+  - policies/validatingpolicy-ms-20-rbac-wildcards.yaml
+  - policies/validatingpolicy-ms-21-rbac-escalation.yaml
+  - policies/validatingpolicy-ms-22-rbac-secrets.yaml
+  - policies/validatingpolicy-ms-23-rbac-system-groups.yaml
+  - policies/validatingpolicy-ms-24-service-exposure.yaml

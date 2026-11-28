@@ -1,0 +1,42 @@
+# MS-19: nothing new is bound to `cluster-admin`. It is every permission on
+# every resource, so a binding to it is a standing domain-admin grant. The
+# only expected binding is the apiserver's own bootstrap one (system:masters),
+# which carries kubernetes.io/bootstrapping=rbac-defaults and is skipped. A
+# chart that ships a cluster-admin binding needs a narrower role, or a
+# reviewed PolicyException.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-19-rbac-cluster-admin
+  annotations:
+    policies.kyverno.io/title: "MS-19 No cluster-admin bindings"
+    policies.kyverno.io/category: Access control
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: ClusterRoleBinding, RoleBinding
+    policies.kyverno.io/description: >-
+      ClusterRoleBindings and RoleBindings must not reference the
+      cluster-admin ClusterRole. See docs/projects/manifest-standards.md.
+    homelab/controls: >-
+      NIST 800-53 AC-6(5), AC-6(7), AC-2(7); Essential Eight restrict
+      administrative privileges
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [clusterrolebindings, rolebindings]
+  matchConditions:
+    - name: not-a-bootstrap-object
+      expression: >-
+        object.metadata.?labels[?'kubernetes.io/bootstrapping'].orValue('') != 'rbac-defaults'
+  validations:
+    - expression: >-
+        !(object.roleRef.kind == 'ClusterRole' && object.roleRef.name == 'cluster-admin')
+      messageExpression: >-
+        'MS-19: ' + object.kind + ' ' + object.metadata.name +
+        ' grants cluster-admin to ' +
+        object.?subjects.orValue([]).map(s, s.kind + ' ' + s.name).join(', ')

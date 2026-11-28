@@ -1,0 +1,56 @@
+# MS-21: roles don't hold the verbs that get round RBAC itself.
+#   escalate     create or edit a role with more than you hold
+#   bind         bind a role you don't hold to anyone, yourself included
+#   impersonate  act as another user, group or ServiceAccount
+# Any one of them is a path from "can do a little" to cluster-admin. Some
+# operators genuinely need `bind` or `escalate` to create the roles their
+# workloads use (Argo CD, CNPG, ...): they get a reviewed PolicyException,
+# so the list of who can escalate is short and written down.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-21-rbac-escalation
+  annotations:
+    policies.kyverno.io/title: "MS-21 No RBAC escalation verbs"
+    policies.kyverno.io/category: Access control
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: ClusterRole, Role
+    policies.kyverno.io/description: >-
+      ClusterRole and Role rules must not grant the escalate, bind or
+      impersonate verbs. See docs/projects/manifest-standards.md.
+    homelab/controls: >-
+      NIST 800-53 AC-6, AC-6(10), AC-3; Essential Eight restrict
+      administrative privileges
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [clusterroles, roles]
+  matchConditions:
+    - name: not-a-bootstrap-object
+      expression: >-
+        object.metadata.?labels[?'kubernetes.io/bootstrapping'].orValue('') != 'rbac-defaults'
+    - name: not-aggregated
+      expression: "!has(object.aggregationRule)"
+  variables:
+    # `rules: null` (an empty Role) is valid and must not error.
+    - name: rules
+      expression: >-
+        has(object.rules) && object.rules != null ? object.rules : []
+    - name: verbs
+      expression: >-
+        variables.rules
+          .map(r, r.?verbs.orValue([]))
+          .map(vs, vs.filter(v, v in ['escalate', 'bind', 'impersonate']))
+          .filter(vs, size(vs) > 0)
+          .map(vs, vs.join(','))
+  validations:
+    - expression: size(variables.verbs) == 0
+      messageExpression: >-
+        'MS-21: ' + object.kind + ' ' + object.metadata.name +
+        ' grants RBAC escalation verbs: ' + variables.verbs.join(', ')

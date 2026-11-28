@@ -1,0 +1,58 @@
+# MS-24: Services are only reachable from outside the cluster on purpose.
+# - No NodePort Services: they open a port on every node's IP, outside the
+#   Gateway and its TLS and auth.
+# - A LoadBalancer Service (a LAN IP from Cilium LB IPAM) carries a
+#   `homelab/exposure` annotation saying why it can't go through the Gateway
+#   (DNS, DHCP, LDAP, SSH, ...), so every LAN-facing port is a written decision.
+# - A LoadBalancer Service sets `allocateLoadBalancerNodePorts: false`.
+#   Otherwise Kubernetes also gives it a NodePort, and the app is reachable on
+#   every node IP as well as on its LB IP.
+# - No `externalIPs`: any user who can create a Service can use them to take
+#   over traffic to an IP (CVE-2020-8554).
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-24-service-exposure
+  annotations:
+    policies.kyverno.io/title: "MS-24 Deliberate Service exposure"
+    policies.kyverno.io/category: Network exposure
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Service
+    policies.kyverno.io/description: >-
+      Services must not be NodePort or use externalIPs. LoadBalancer Services
+      need a homelab/exposure annotation of at least 10 characters and
+      allocateLoadBalancerNodePorts: false. See
+      docs/projects/manifest-standards.md.
+    homelab/controls: NIST 800-53 SC-7, SC-7(5), CM-7, AC-4
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [services]
+  variables:
+    - name: type
+      expression: object.spec.?type.orValue('ClusterIP')
+    - name: lb
+      expression: variables.type == 'LoadBalancer'
+    # Every problem at once, so one fix pass clears the Service.
+    - name: problems
+      expression: >-
+        (variables.type == 'NodePort'
+          ? ['is NodePort (route it through the Gateway or use a LoadBalancer)'] : []) +
+        (size(object.spec.?externalIPs.orValue([])) > 0
+          ? ['sets externalIPs'] : []) +
+        (variables.lb &&
+         size(object.metadata.?annotations[?'homelab/exposure'].orValue('')) < 10
+          ? ['needs a homelab/exposure annotation saying why it bypasses the Gateway'] : []) +
+        (variables.lb &&
+         object.spec.?allocateLoadBalancerNodePorts.orValue(true) != false
+          ? ['also opens a NodePort on every node (set allocateLoadBalancerNodePorts: false)'] : [])
+  validations:
+    - expression: size(variables.problems) == 0
+      messageExpression: >-
+        'MS-24: Service ' + object.metadata.name + ' ' + variables.problems.join('; ')

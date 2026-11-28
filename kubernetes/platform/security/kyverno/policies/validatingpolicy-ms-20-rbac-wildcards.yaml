@@ -1,0 +1,54 @@
+# MS-20: roles name the verbs and resources they grant. A `*` grants
+# everything, including resources and verbs added later by new CRDs or
+# Kubernetes versions, so nobody can say what the role allows. Bootstrap roles
+# (cluster-admin, system:*) and aggregated roles (whose rules the controller
+# fills in from their parts, which are checked themselves) are skipped.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-20-rbac-wildcards
+  annotations:
+    policies.kyverno.io/title: "MS-20 No wildcard RBAC rules"
+    policies.kyverno.io/category: Access control
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: ClusterRole, Role
+    policies.kyverno.io/description: >-
+      ClusterRole and Role rules must not use `*` in verbs or resources. See
+      docs/projects/manifest-standards.md.
+    homelab/controls: >-
+      NIST 800-53 AC-6, AC-6(1), AC-3; Essential Eight restrict administrative
+      privileges
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [clusterroles, roles]
+  matchConditions:
+    - name: not-a-bootstrap-object
+      expression: >-
+        object.metadata.?labels[?'kubernetes.io/bootstrapping'].orValue('') != 'rbac-defaults'
+    - name: not-aggregated
+      expression: "!has(object.aggregationRule)"
+  variables:
+    # `rules: null` (an empty Role) is valid and must not error.
+    - name: rules
+      expression: >-
+        has(object.rules) && object.rules != null ? object.rules : []
+    - name: wild
+      expression: >-
+        variables.rules.filter(r,
+          '*' in r.?verbs.orValue([]) || '*' in r.?resources.orValue([]))
+  validations:
+    - expression: size(variables.wild) == 0
+      messageExpression: >-
+        'MS-20: ' + object.kind + ' ' + object.metadata.name +
+        ' has wildcard rules on: ' +
+        variables.wild.map(r,
+          '[' + r.?apiGroups.orValue([]).join(',') + '] ' +
+          r.?resources.orValue([]).join(',') + ' / ' +
+          r.?verbs.orValue([]).join(',')).join('; ')

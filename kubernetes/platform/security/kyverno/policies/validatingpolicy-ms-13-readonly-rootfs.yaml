@@ -1,0 +1,47 @@
+# MS-13: every container runs with a read-only root filesystem. Code that
+# gets execution in the container can't drop tools, change binaries or
+# persist anything; a restart brings back exactly the image. Writable space is
+# only what the pod mounts on purpose (an emptyDir for /tmp, a data volume).
+# Pod Security `restricted` (MS-08) doesn't cover this.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-13-readonly-rootfs
+  annotations:
+    policies.kyverno.io/title: "MS-13 Read-only root filesystem"
+    policies.kyverno.io/category: Workload hardening
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Every container and init container must set
+      securityContext.readOnlyRootFilesystem to true. Mount an emptyDir for
+      any path the app writes to. See docs/projects/manifest-standards.md.
+    homelab/controls: >-
+      NIST 800-53 CM-7, SI-7, SC-39; Essential Eight user application
+      hardening
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    # Talos static control-plane pods: managed by machine config, not the API.
+    - name: not-a-mirror-pod
+      expression: >-
+        !('kubernetes.io/config.mirror' in object.metadata.?annotations.orValue({}))
+  variables:
+    - name: writable
+      expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([]))
+          .filter(c, !c.?securityContext.?readOnlyRootFilesystem.orValue(false))
+          .map(c, c.name)
+  validations:
+    - expression: size(variables.writable) == 0
+      messageExpression: >-
+        'MS-13: containers without readOnlyRootFilesystem: true: ' +
+        variables.writable.join(', ')

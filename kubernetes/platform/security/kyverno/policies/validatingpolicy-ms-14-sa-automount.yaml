@@ -1,0 +1,44 @@
+# MS-14: every pod decides, in its own spec, whether it gets a Kubernetes API
+# token. By default every pod gets one mounted, so code that gets execution in
+# any container can call the API as that ServiceAccount. Most apps never call
+# the API; operators and controllers do. The rule is that the choice is
+# explicit and visible in review, not inherited by accident:
+#   automountServiceAccountToken: false   apps (the normal case)
+#   automountServiceAccountToken: true    pods that really call the API
+# Checked on the pod rather than the ServiceAccount so it can be decided from
+# one manifest (and in CI) without looking anything up.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-14-sa-automount
+  annotations:
+    policies.kyverno.io/title: "MS-14 Explicit API token mount"
+    policies.kyverno.io/category: Access control
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Every pod must set spec.automountServiceAccountToken explicitly: false
+      unless the pod calls the Kubernetes API. See
+      docs/projects/manifest-standards.md.
+    homelab/controls: >-
+      NIST 800-53 AC-6, IA-5, CM-7; Essential Eight restrict administrative
+      privileges
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: not-a-mirror-pod
+      expression: >-
+        !('kubernetes.io/config.mirror' in object.metadata.?annotations.orValue({}))
+  validations:
+    - expression: has(object.spec.automountServiceAccountToken)
+      message: >-
+        MS-14: set spec.automountServiceAccountToken explicitly (false unless
+        the pod calls the Kubernetes API)

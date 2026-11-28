@@ -1,0 +1,53 @@
+# MS-10: every Namespace has a namespace-wide CiliumNetworkPolicy (an empty
+# endpointSelector). Once any policy selects a pod, Cilium denies whatever
+# that policy doesn't allow, so a namespace-wide one makes deny-by-default
+# the rule for every pod in the namespace, new ones included. Without it,
+# pods in that namespace accept and send anything.
+#
+# A cross-object check: it looks up the namespace's policies live
+# (resource.List, read access in rbac.yaml). At admission a brand-new
+# Namespace has no policies yet and always fails; the hourly background
+# scan, which is what PolicyReports show, has the real answer. CI checks the
+# same thing over rendered manifests (repo-lint).
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-10-netpol
+  annotations:
+    policies.kyverno.io/title: "MS-10 Namespace default-deny network policy"
+    policies.kyverno.io/category: Network exposure
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Namespace
+    policies.kyverno.io/description: >-
+      Every Namespace must contain a CiliumNetworkPolicy whose
+      endpointSelector selects every pod. See
+      docs/projects/manifest-standards.md.
+    homelab/controls: NIST 800-53 SC-7, SC-7(5), AC-4
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  variables:
+    # A policy's selector lives in .spec, or in each entry of .specs.
+    - name: selectors
+      expression: >-
+        dyn(resource.List('cilium.io/v2', 'ciliumnetworkpolicies', object.metadata.name))
+          .items
+          .map(p, [p.?spec.orValue({})] + p.?specs.orValue([]))
+          .map(ss, ss.filter(s, has(s.endpointSelector)).map(s, s.endpointSelector))
+    - name: namespaceWide
+      expression: >-
+        variables.selectors.exists(ss, ss.exists(sel,
+          size(sel.?matchLabels.orValue({})) == 0 &&
+          size(sel.?matchExpressions.orValue([])) == 0))
+  validations:
+    - expression: variables.namespaceWide
+      messageExpression: >-
+        'MS-10: namespace ' + object.metadata.name +
+        ' has no CiliumNetworkPolicy with an empty endpointSelector (default deny)'

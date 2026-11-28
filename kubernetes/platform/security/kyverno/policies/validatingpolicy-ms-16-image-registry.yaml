@@ -1,0 +1,70 @@
+# MS-16: images come from a registry that Harbor mirrors, or from Harbor
+# itself. Talos (RegistryMirrorConfig in talos/*.yaml) sends pulls for the
+# mirrored registries to Harbor first and falls back to the public registry
+# when Harbor is down. That is the Harbor-first-then-public failover, and it
+# happens on the node: manifests keep the upstream name (ghcr.io/..., not
+# registry.jupitertech.net/...). An image from any other registry skips Harbor
+# every time: no cache, no Harbor scan, no outage protection.
+#
+# Keep `mirrored` in step with the RegistryMirrorConfig documents. Adding a
+# registry here without the Talos mirror and the Harbor proxy project makes
+# this policy pass for images that still bypass Harbor.
+#
+# registry.jupitertech.net (Harbor named directly) is allowed for our own
+# images, which have no public copy to fall back to. A public image named
+# through Harbor directly loses the failover: use its upstream name.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-16-image-registry
+  annotations:
+    policies.kyverno.io/title: "MS-16 Harbor-mirrored registries"
+    policies.kyverno.io/category: Supply chain
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Every image must come from a registry Harbor mirrors (docker.io,
+      ghcr.io, quay.io, registry.k8s.io, lscr.io, mcr.microsoft.com,
+      public.ecr.aws, factory.talos.dev) or from Harbor itself. See
+      docs/projects/manifest-standards.md.
+    homelab/controls: >-
+      NIST 800-53 CM-7(5), CM-11, SR-3, SA-9; Essential Eight application
+      control
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: mirrored
+      expression: >-
+        ['docker.io', 'index.docker.io', 'ghcr.io', 'quay.io',
+         'registry.k8s.io', 'lscr.io', 'mcr.microsoft.com', 'public.ecr.aws',
+         'factory.talos.dev', 'registry.jupitertech.net']
+    - name: ctnrs
+      expression: >-
+        object.spec.containers +
+        object.spec.?initContainers.orValue([]) +
+        object.spec.?ephemeralContainers.orValue([])
+    # The registry is the first path segment when it looks like a host (has a
+    # dot or a port, or is localhost). Otherwise the image is a Docker Hub
+    # short name (`redis:8`, `grafana/grafana:12`).
+    - name: offenders
+      expression: >-
+        variables.ctnrs.filter(c,
+          !((c.image.contains('/') &&
+             (c.image.split('/')[0].contains('.') ||
+              c.image.split('/')[0].contains(':') ||
+              c.image.split('/')[0] == 'localhost')
+            ? c.image.split('/')[0] : 'docker.io') in variables.mirrored)
+        ).map(c, c.name + ' (' + c.image + ')')
+  validations:
+    - expression: size(variables.offenders) == 0
+      messageExpression: >-
+        'MS-16: images from a registry Harbor does not mirror: ' +
+        variables.offenders.join(', ')
