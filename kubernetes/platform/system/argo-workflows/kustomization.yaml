@@ -8,6 +8,7 @@ resources:
   - namespace-argo-builds.yaml
   - networkpolicy.yaml
   - workflowtemplate-build-image.yaml
+  - workflowtemplate-patch-image.yaml
   - secret-registry-push.sops.yaml
   - workflowtemplate-harbor-preload.yaml
   - rbac-harbor-preload.yaml

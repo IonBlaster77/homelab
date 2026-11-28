@@ -1,0 +1,117 @@
+# Patches a THIRD-PARTY image's OS packages with Copacetic (copa) and pushes
+# the result to Harbor: registry.jupitertech.net/homelab/patched/<name>:<tag>.
+# Pilot started 2026-11-29 (Jellyfin, Music Assistant, Longhorn UI); see
+# docs/projects/image-patching.md and each app's supply-chain/patch.yaml.
+#
+# Steps (one Workflow per image):
+#   patch:  fetch copa (pinned release + sha256) -> Trivy report of the
+#           source (OS packages, fixable only) -> rootless BuildKit + copa
+#           replaces just those packages and pushes. Copa adds one layer and
+#           keeps the image's user, entrypoint and app files.
+#   verify: Trivy scans source and result (all package types) and prints the
+#           before/after Critical/High counts and the OS package changes.
+# Nothing here deploys: switching an app to the patched image is a git change.
+#
+# Same sandbox as build-image (rootless BuildKit, uid 1000, Unconfined
+# seccomp; see that template's comments). What runs inside the build is the
+# distro's own package manager and maintainer scripts from the distro's
+# signed repositories, applied to the third-party image's filesystem in
+# copa's tooling image; the third-party image's own code is not executed.
+#
+# Sources are pulled through Harbor's proxy cache (dockerhub/, ghcr/, ...)
+# so Docker Hub rate limits don't apply and the exact digest stays cached.
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: patch-image
+  namespace: argo-builds
+spec:
+  serviceAccountName: argo-workflow
+  entrypoint: main
+  # Workers only: rootless BuildKit needs user namespaces (see build-image).
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [talos4]
+  ttlStrategy:
+    secondsAfterCompletion: 86400
+  podMetadata:
+    labels:
+      # argo-builds-allow-egress-http-patch (networkpolicy.yaml): Debian's
+      # apt sources are plain http (packages are GPG-verified).
+      homelab/job: patch-image
+  arguments:
+    parameters:
+      # Upstream image through Harbor's proxy cache, tag (and ideally digest).
+      - name: source
+        value: registry.jupitertech.net/dockerhub/library/nginx:1.29
+      # Full target reference, immutable tag: <upstream tag>-patched.<YYYYMMDD>
+      - name: target
+        value: registry.jupitertech.net/homelab/patched/nginx:1.29-patched.19700101
+      - name: platform
+        value: linux/amd64
+  templates:
+    - name: main
+      dag:
+        tasks:
+          - name: patch
+            template: patch
+          - name: verify
+      container:
+        image: mirror.gcr.io/aquasec/trivy:0.76.2
+        command: [sh, -euc]
+        # Trivy output templates live in the patch-image-templates ConfigMap:
+        # Argo would try to substitute their {{ }} if they were inline here.
+        args:
+          - |
+            for which in source target; do
+              [ $which = source ] && img="{{workflow.parameters.source}}" || img="{{workflow.parameters.target}}"
+              trivy image -q --scanners vuln --severity CRITICAL,HIGH --platform "{{workflow.parameters.platform}}"                 --timeout 20m -f template --template @/tpl/findings.tpl "$img" | grep . | sort -u > /work/$which.txt || true
+              trivy image -q --scanners vuln --list-all-pkgs --pkg-types os --platform "{{workflow.parameters.platform}}"                 --timeout 20m -f template --template @/tpl/packages.tpl "$img" | grep . | sort -u > /work/$which.pkgs || true
+            done
+            for which in source target; do
+              echo "$which: fixable C/H $(grep -c "|fixable|" /work/$which.txt || true), unfixed C/H $(grep -c "|unfixed|" /work/$which.txt || true)"
+            done
+            echo "--- C/H findings in target that are not in source (must be empty):"
+            comm -13 /work/source.txt /work/target.txt
+            echo "--- OS packages changed by the patch (< before, > after):"
+            diff /work/source.pkgs /work/target.pkgs | grep "^[<>]" || echo "(none)"
+        env:
+          - {name: HOME, value: /work}
+          - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}
+        securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+        resources:
+          requests: {cpu: 100m, memory: 512Mi}
+          limits: {memory: 2Gi}
+        volumeMounts:
+          - {name: work, mountPath: /work}
+          - {name: tpl, mountPath: /tpl, readOnly: true}
+      volumes:
+        - {name: work, emptyDir: {sizeLimit: 4Gi}}
+        - name: tpl
+          configMap: {name: patch-image-templates}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: patch-image-templates
+  namespace: argo-builds
+data:
+  # One line per Critical/High finding: severity|fixable or unfixed|CVE|package
+  findings.tpl: |
+    {{range .}}{{range .Vulnerabilities}}{{.Severity}}|{{if .FixedVersion}}fixable{{else}}unfixed{{end}}|{{.VulnerabilityID}}|{{.PkgName}}
+    {{end}}{{end}}
+  # One line per OS package: name version[-release]
+  packages.tpl: |
+    {{range .}}{{range .Packages}}{{.Name}} {{.Version}}{{if .Release}}-{{.Release}}{{end}}
+    {{end}}{{end}}

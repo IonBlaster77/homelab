@@ -179,3 +179,24 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+---
+# patch-image (workflowtemplate-patch-image.yaml) only: plain HTTP out. Copa
+# runs the target distro's package manager, and Debian's default apt sources
+# are http://deb.debian.org (integrity comes from apt's GPG signatures, not
+# TLS). Scoped to the patch pods' label, so build-image stays HTTPS-only.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argo-builds-allow-egress-http-patch
+  namespace: argo-builds
+spec:
+  endpointSelector:
+    matchLabels:
+      homelab/job: patch-image
+  egress:
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
