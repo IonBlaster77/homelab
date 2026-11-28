@@ -3,13 +3,12 @@
 # re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 #
-# Rollback: set the image back to <upstream>:<upstreamVersion> and sync.
-# Upstream release: Renovate bumps upstreamVersion; re-run patch-image for the
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
-upstream: ghcr.io/music-assistant/server   # image, without tag
-# renovate: datasource=docker depName=ghcr.io/music-assistant/server
-upstreamVersion: 2.10.14
-# Pulled for patching as <sourceProxy>/<upstream>:<upstreamVersion> (Harbor proxy cache)
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/music-assistant/server:2.10.14
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.14-patched.20261129@sha256:010dd044e47f18a622f7e5226ea10c802bbcaacbef258c707a93f4fb0a11270c
 patchedOn: "2026-11-29"

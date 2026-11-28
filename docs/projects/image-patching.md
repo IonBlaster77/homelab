@@ -51,8 +51,9 @@ EOF
 
 ## When upstream releases a new version
 
-Renovate tracks `upstreamVersion` in the patch file (the `# renovate:`
-comment above it) and opens a PR that changes only that line. Before merging:
+Renovate tracks `upstreamImage` (full `<repo>:<tag>`) in the patch file (the
+"Patched third-party images" customManager) and opens a PR that changes only
+that line. Before merging:
 run the workflow for the new version, then put the new patched image (and its
 packages/changes files) into the same PR. A merged bump without a new patched
 image changes nothing that runs, so the app silently stays on the old version

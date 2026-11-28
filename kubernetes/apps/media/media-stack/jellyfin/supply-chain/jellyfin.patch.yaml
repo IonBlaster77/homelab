@@ -3,13 +3,12 @@
 # re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 #
-# Rollback: set the image back to <upstream>:<upstreamVersion> and sync.
-# Upstream release: Renovate bumps upstreamVersion; re-run patch-image for the
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
-upstream: jellyfin/jellyfin   # image, without tag
-# renovate: datasource=docker depName=jellyfin/jellyfin
-upstreamVersion: 10.11.11
-# Pulled for patching as <sourceProxy>/<upstream>:<upstreamVersion> (Harbor proxy cache)
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: jellyfin/jellyfin:10.11.11
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
 patched: registry.jupitertech.net/homelab/patched/jellyfin:10.11.11-patched.20261129@sha256:a28016614663e11c70c64f2483eab413957f1b010bfa90bbff0a66e1bca144f6
 patchedOn: "2026-11-29"

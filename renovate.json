@@ -25,6 +25,13 @@
   },
   "customManagers": [
     {
+      "description": "Patched third-party images (docs/projects/image-patching.md): each app's supply-chain/<image>.patch.yaml names the upstream image we patch in `upstreamImage: <repo>:<tag>`. Renovate bumps that line; whoever merges re-runs patch-image and updates the patched image in the same PR. Full tag, so any tag format works (linuxserver's 4.0.20.3014-ls329 too); the usual packageRules apply by package name.",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)supply-chain/[^/]+\\.patch\\.yaml$/"],
+      "matchStrings": ["upstreamImage:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s@#]+)"],
+      "datasourceTemplate": "docker"
+    },
+    {
       "description": "CloudNativePG Cluster images live in spec.imageName, which the kubernetes manager doesn't read (it only matches image:).",
       "customType": "regex",
       "managerFilePatterns": ["/^kubernetes/.+\\.ya?ml$/"],
