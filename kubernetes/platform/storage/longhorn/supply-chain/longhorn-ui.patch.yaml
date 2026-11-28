@@ -1,0 +1,25 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to <upstream>:<upstreamVersion> and sync.
+# Upstream release: Renovate bumps upstreamVersion; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+upstream: longhornio/longhorn-ui   # image, without tag
+# renovate: datasource=docker depName=longhornio/longhorn-ui
+upstreamVersion: v1.13.0
+# Pulled for patching as <sourceProxy>/<upstream>:<upstreamVersion> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/longhorn-ui:v1.13.0-patched.20261129@sha256:cf27849a5105cf9add12104b1830111c69c4c2b1904372d471d20048a91293c2
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 14}
+  after: {fixable: 0}
+  remaining: "none"
+check: "Longhorn UI loads at http://10.77.20.51 and shows volumes; longhorn-ui pods Ready"
+files:
+  packages: longhorn-ui.packages.txt   # every OS package in the patched image
+  changes: longhorn-ui.changes.txt     # what the patch changed (- upstream, + ours)
