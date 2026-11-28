@@ -13,7 +13,7 @@ spec:
   # Postgres 19 since 2026-11-21: the CNPG major-upgrade pilot
   # (docs/runbooks/cnpg-major-upgrade.md). A new major in imageName makes CNPG
   # stop the cluster, run pg_upgrade in a Job and recreate the replica.
-  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie
   # OOM protection (docs/projects/oom-protection.md), sized 2026-11-07:
   # 30-day peak 136 MiB. Memory request = limit (~2x peak) so the
   # kubelet and the Talos OOM controller leave it alone; a CPU request but
