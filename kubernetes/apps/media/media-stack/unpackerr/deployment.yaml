@@ -17,12 +17,22 @@ spec:
     spec:
       serviceAccountName: unpackerr
       automountServiceAccountToken: false
+      # Pod Security restricted (MS-08): runs as 1032:100, the same owner as
+      # everything on the media share (qbittorrent writes as PUID 1032 / PGID
+      # 100), so extracted files match the downloads.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 1032
+        runAsGroup: 100
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: unpackerr
           image: golift/unpackerr:v1.0.1@sha256:fc8b69571033f197d4db5cf22a573acb3bb891c9f8033431b9a1fcf679ca3e9c
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           env:
             - name: TZ
               value: Australia/Adelaide
