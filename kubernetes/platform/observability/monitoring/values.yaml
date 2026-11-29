@@ -125,7 +125,7 @@ prometheus:
   service:
     sessionAffinity: ClientIP
   prometheusSpec:
-    replicas: 1  # TEMP: talos1 Talos 1.14.7 upgrade (prometheus-1 single-replica volume); restore to 2 after
+    replicas: 2
     # Never two replicas on one node.
     podAntiAffinity: hard
     podAntiAffinityTopologyKey: kubernetes.io/hostname
