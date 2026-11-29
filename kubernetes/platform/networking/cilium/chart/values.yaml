@@ -79,8 +79,24 @@ cilium:
   hubble:
     relay:
       enabled: true
+      # MS-03: ~17 MiB peak, <1m CPU over 7 days (2026-11-29).
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
     ui:
       enabled: true
+    # MS-03: frontend ~5 MiB, backend ~11 MiB peak, ~0 CPU.
+      frontend:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+      backend:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
     metrics:
       enabled:
         - dns
