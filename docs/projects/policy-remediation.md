@@ -1,6 +1,6 @@
 # Policy remediation backlog (Kyverno MS-xx)
 
-**Status:** batches 1-3 done 2026-11-29 (below). Everything else is listed here
+**Status:** batches 1-4 and the exceptions done 2026-11-29 (below). Everything else is listed here
 with what it needs, so it can be picked up one item at a time. The rules are
 in [`manifest-standards.md`](manifest-standards.md) and
 [`kubernetes/platform/security/kyverno/README.md`](../../kubernetes/platform/security/kyverno/README.md).
@@ -59,6 +59,21 @@ file in a scratch kustomization) before pushing.
 | MS-13 | `readOnlyRootFilesystem: true` on blackbox-exporter, mikrotik-exporter, unifi-poller, log-digest | Checked first: no files written since start, stdout-only logging, a pipes-only script. log-digest tested with a throwaway Job from its own spec (curl to Loki OK, writes refused) |
 | MS-11 | `argocd` namespace: `enforce: restricted` via `managedNamespaceMetadata` | Every pod and the redis-secret-init hook Job already met it; applied with a no-prune sync |
 
+## Batch 4: our own images pinned by digest (2026-11-29)
+
+Every plain-manifest image without a digest (29 lines, 23 workloads plus the
+Longhorn PostSync hook and three Argo Workflows templates) now reads
+`tag@sha256:...`. Each digest came from the registry for that tag and matched
+the running pod's imageID, so no bytes changed; Renovate updates tag and
+digest together. MS-17 79 -> 56. One app per push; AdGuard one pod at a
+time: each restart lost one or two DNS queries from a client on another
+VLAN (the BGP path to the VIP shifting as a pod leaves or rejoins), never a
+run of failures.
+
+Left for MS-17: chart-default images (Longhorn 12, Harbor 7, Argo CD 7,
+cert-manager, CNPG, Kyverno, ...). Pin through chart values where the chart
+takes a digest (most take `image.digest` or `tag: x@sha256:`), one chart at a time.
+
 ## Needs a design decision or more work
 
 ### MS-24: LoadBalancer NodePorts (all 10 LAN Services)
@@ -84,7 +99,7 @@ Gateway, and the Longhorn UI has **no authentication of its own**.
   reason down.
 - Argo CD syncs by hand (see its app.yaml), so its change is a deliberate sync.
 
-### MS-17: images pinned by digest (90 workloads)
+### MS-17: images pinned by digest (56 left, chart images)
 
 - **Plain manifests:** Renovate `pinDigests: true` adds `@sha256:` to every
   image it manages and keeps it current. Decision: the PR volume (one per
