@@ -10,6 +10,14 @@ image:
 env:
   email: admin@jupitertech.net
 
+# Pod Security restricted (MS-08): declare the RuntimeDefault seccomp profile
+# (every kubelet already defaults to it); merged into the chart's pod
+# securityContext (uid/gid 5050). Dropping ALL capabilities waits on moving
+# off port 80 (it binds it with a file capability): policy-remediation.md.
+securityContext:
+  seccompProfile:
+    type: RuntimeDefault
+
 persistentVolume:
   enabled: true
   storageClass: longhorn-ssd
