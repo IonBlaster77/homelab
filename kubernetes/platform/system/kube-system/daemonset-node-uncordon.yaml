@@ -13,6 +13,9 @@ spec:
         app: node-uncordon
     spec:
       automountServiceAccountToken: true
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: node-uncordon
       priorityClassName: system-node-critical
       tolerations:
