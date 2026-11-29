@@ -113,6 +113,36 @@ metrics-server, snapshot-controller, Matrix, Forgejo, and:
 - **Barman sidecar image:** same reason, injected into every Postgres pod.
 - **Longhorn:** pin at its next chart upgrade, when its pods restart anyway.
 
+## Batch 5: Hubble recording, non-root, Secret access (2026-11-29)
+
+- **Hubble flow metrics for MS-10:** all Hubble metrics moved to Cilium's
+  dynamic exporter (ConfigMap `cilium-dynamic-metrics-config`, reloaded
+  without agent restarts; enabling it rolled the agents once). New:
+  `hubble_port_distribution_total` by source/destination workload and
+  namespace and port, new-direction flows only (about 2,100 series), and
+  `dns` by source workload (only for pods already behind Cilium's DNS proxy,
+  so FQDN egress for other namespaces still needs a DNS visibility rule when
+  writing their policies). Kept 60 days. Started 2026-11-29: write the
+  MS-10 policies from it from 2026-12-06.
+- **NodePort evidence (MS-24) is not in Hubble:** a test request to a
+  NodePort and to the LoadBalancer IP both reached the pod SNATed from a
+  node IP, indistinguishable. Use the router (log connections to the node
+  IPs on 30000-32767) or a config review of LAN devices instead.
+- **Non-root (MS-08):** unifi-poller and blackbox-exporter (65534; blackbox
+  has no ICMP module), unpackerr (1032:100, the media share's owner),
+  arr-dashboard (1000:1000, its rootless mode), job-server (65534). Still
+  root, each needing more than a user change: ollama (model store owned by
+  root), homepage (writes inside the image), adguard-sync (linuxserver.io),
+  research-worker (sshd), hermes, home-assistant.
+- **Secret access (MS-22):** kube-state-metrics drops its `secrets`
+  collector (nothing used `kube_secret_*`); Grafana's sidecars and Loki's
+  rules sidecar watch ConfigMaps only and bind to the shared ConfigMaps-only
+  ClusterRole `grafana-sidecar-configmaps` (a binding's roleRef cannot change,
+  so the old binding had to be deleted for Argo CD to recreate it); alloy's
+  RBAC lists only the components its config uses. Left: argo-workflows-server
+  (its UI reads Secrets in workflow namespaces; narrowing it means choosing
+  those namespaces).
+
 ## Needs a design decision or more work
 
 ### MS-24: LoadBalancer NodePorts (all 10 LAN Services)
