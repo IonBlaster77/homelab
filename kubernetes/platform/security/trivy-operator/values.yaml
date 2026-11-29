@@ -104,7 +104,8 @@ trivy:
     # Docker Hub: same digest), so the pull goes through Harbor (MS-16).
     registry: docker.io
     repository: aquasec/trivy
-    tag: 0.76.2
+    # MS-17: pinned by digest (server and scan jobs use this image).
+    tag: "0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb"
   # Scan jobs pull image layers themselves (not through the node's
   # containerd), so the Talos registry mirrors don't apply. These send the
   # pulls through Harbor's pull-through cache instead, mirroring the Talos
@@ -234,6 +235,9 @@ trivy:
 # copy of Docker Hub: same digest), so the pull goes through Harbor (MS-16).
 image:
   registry: docker.io
+  # MS-17: operator image pinned by digest; renovate.json groups it with the chart.
+  repository: aquasec/trivy-operator
+  tag: "0.36.1@sha256:05191a514247ae644dd5cc71306a94f44faff0a6a3fa817235911b911ecebcb9"
 
 # Pod Security restricted (MS-08) for the operator pod: it already runs as
 # uid 10000 (the image user) under the runtime default seccomp filter; the

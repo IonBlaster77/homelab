@@ -243,6 +243,17 @@
       "groupName": "external-snapshotter"
     },
     {
+      "description": "Trivy Operator: the trivy-operator chart and the operator and Trivy images (pinned by digest in values.yaml, MS-17) must move together.",
+      "matchPackageNames": [
+        "trivy-operator",
+        "aquasec/trivy-operator",
+        "aquasec/trivy",
+        "docker.io/aquasec/trivy-operator",
+        "docker.io/aquasec/trivy"
+      ],
+      "groupName": "trivy-operator"
+    },
+    {
       "description": "Barman Cloud plugin: the plugin-barman-cloud chart and the plugin image (pinned by digest in values.yaml, MS-17) must move together. The sidecar image is left to the chart on purpose.",
       "matchPackageNames": [
         "plugin-barman-cloud",
