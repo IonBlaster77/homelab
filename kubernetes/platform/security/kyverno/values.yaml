@@ -76,7 +76,19 @@ cleanupController:
 admissionController:
   replicas: 2
   priorityClassName: homelab-critical
+  # MS-17: images pinned by digest (registry spelled out so Renovate looks
+  # them up on ghcr.io).
+  # renovate.json groups them with the chart.
+  initContainer:
+    image:
+      registry: ghcr.io
+      repository: kyverno/kyvernopre
+      tag: "v1.20.0@sha256:339067e083430e0c97007541bef9cfdbac89bee13f7228772c77ae8aead14b8b"
   container:
+    image:
+      registry: ghcr.io
+      repository: kyverno/kyverno
+      tag: "v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d"
     resources:
       requests:
         cpu: 50m
@@ -94,6 +106,11 @@ admissionController:
 # stale for a while and nothing else happens.
 reportsController:
   priorityClassName: homelab-critical
+  # MS-17: pinned by digest; renovate.json groups it with the chart.
+  image:
+    registry: ghcr.io
+    repository: kyverno/reports-controller
+    tag: "v1.20.0@sha256:f54e3cc106fadb1a615d0ec11c42f741f51d3580a5f70dfbe7bd7ec58864ef03"
   # Workers only (talos4-6). The first full scan on 2026-11-26 ran it at ~2
   # of talos1's 4 cores for ~6 min (node 40% -> 75% CPU) next to
   # kube-apiserver and the etcd leader. talos1-3 are labelled control-plane
