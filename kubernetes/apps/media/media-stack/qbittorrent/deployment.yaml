@@ -88,6 +88,14 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 30
             failureThreshold: 3
+          # MS-07: same check. While the VPN is unhealthy the pod drops out of
+          # the qbittorrent Service instead of serving with no tunnel.
+          readinessProbe:
+            exec:
+              command: ["/gluetun-entrypoint", "healthcheck"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             requests:
               memory: 64Mi
