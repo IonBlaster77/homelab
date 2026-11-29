@@ -34,6 +34,13 @@ spec:
     server: https://kubernetes.default.svc
     namespace: argocd
   syncPolicy:
+    # PSA level for the argocd namespace (MS-11): `restricted` is the strictest
+    # level every pod here meets (server-side dry run, 2026-11-29), including
+    # the redis-secret-init hook Job.
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/warn: restricted
     syncOptions:
       - CreateNamespace=true
       - RespectIgnoreDifferences=true
