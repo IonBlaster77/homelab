@@ -38,6 +38,37 @@ prometheus-node-exporter:
 
 # ~43 MiB typical, 81 MiB peak. Its metrics feed most alerts.
 kube-state-metrics:
+  # MS-22: the chart default list minus "secrets". Nothing uses the
+  # kube_secret_* series (no rule, dashboard or repo reference, 2026-11-29),
+  # and without that collector the chart drops its cluster-wide Secret read.
+  collectors:
+    - certificatesigningrequests
+    - configmaps
+    - cronjobs
+    - daemonsets
+    - deployments
+    - endpointslices
+    - horizontalpodautoscalers
+    - ingresses
+    - jobs
+    - leases
+    - limitranges
+    - mutatingwebhookconfigurations
+    - namespaces
+    - networkpolicies
+    - nodes
+    - persistentvolumeclaims
+    - persistentvolumes
+    - poddisruptionbudgets
+    - pods
+    - replicasets
+    - replicationcontrollers
+    - resourcequotas
+    - services
+    - statefulsets
+    - storageclasses
+    - validatingwebhookconfigurations
+    - volumeattachments
   # MS-17: pinned by digest.
   image:
     registry: registry.k8s.io
