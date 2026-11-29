@@ -135,6 +135,13 @@
       "groupName": "cnpg postgresql"
     },
     {
+      "description": "arr-dashboard 2.25 only works on Postgres 17 (it rejects the NOT NULL constraint rows PG18+ writes; see the cluster file), so this one cluster never gets a Postgres major: it stays in the group for 17.x minors and patches only. Drop this rule when arr-dashboard supports PG18+.",
+      "matchFileNames": ["kubernetes/apps/media/media-stack/arr-dashboard/cluster-arr-dashboard-pg17.yaml"],
+      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "matchManagers": ["kubernetes", "helm-values", "argocd"],
       "commitMessageTopic": "{{depName}}"
     },
