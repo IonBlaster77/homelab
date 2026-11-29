@@ -35,6 +35,13 @@ spec:
               value:
                 seccompProfile:
                   type: RuntimeDefault
+            # MS-03: ~60 MiB peak (leader), ~1m CPU over 7 days (2026-11-29).
+            - op: add
+              path: /spec/template/spec/containers/0/resources
+              value:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
