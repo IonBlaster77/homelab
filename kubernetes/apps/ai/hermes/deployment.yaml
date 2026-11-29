@@ -489,7 +489,7 @@ spec:
               cpu: "500m"
 
         - name: hermes-webui
-          image: ghcr.io/nesquena/hermes-webui:0.52.759@sha256:93d40baaadb2f7b25cbb3f195ed03815aec98f58a0dbd7ad812f7151609fdfc8
+          image: ghcr.io/nesquena/hermes-webui:0.52.763@sha256:37fae984f80f5c6aa04349c1a16df0cf14930dca9781763a6e13c598cf40b5b6
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
