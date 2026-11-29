@@ -22,6 +22,9 @@ spec:
         app.kubernetes.io/name: cloudflared
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: cloudflared
       terminationGracePeriodSeconds: 60
       # Keep the two tunnel replicas on different nodes, so losing one node
