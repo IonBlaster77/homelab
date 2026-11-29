@@ -21,7 +21,12 @@ spec:
     spec:
       serviceAccountName: job-server
       automountServiceAccountToken: false
+      # Pod Security restricted (MS-08): one compiled binary on port 3005, no
+      # volumes, world-readable files, writes nothing; runs as nobody.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -30,6 +35,10 @@ spec:
           # Critical/High 18 -> 0). Upstream, results, rollback:
           # supply-chain/streamystats-job-server.patch.yaml.
           image: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.22.3-patched.20261129@sha256:f599c26895f897e645cba58c1426e861a70a5bb85973cb3c61a432bd11ba2b79
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           ports:
             - name: http
               containerPort: 3005
