@@ -34,6 +34,10 @@ spec:
         # automation/script/scene editors fail on save. Copy-if-absent gives a
         # working first boot without ever clobbering real content afterwards.
         - name: seed-includes
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
           # Our Copacetic-patched copy of ghcr.io/home-assistant/home-assistant:2026.11.3 (OS packages; fixable
           # Critical/High 71 -> 35). Upstream, results, rollback:
           # supply-chain/home-assistant.patch.yaml.
