@@ -1,6 +1,6 @@
 # Policy remediation backlog (Kyverno MS-xx)
 
-**Status:** batch 1 done 2026-11-29 (below). Everything else is listed here
+**Status:** batches 1 and 2 done 2026-11-29 (below). Everything else is listed here
 with what it needs, so it can be picked up one item at a time. The rules are
 in [`manifest-standards.md`](manifest-standards.md) and
 [`kubernetes/platform/security/kyverno/README.md`](../../kubernetes/platform/security/kyverno/README.md).
@@ -20,6 +20,34 @@ ReplicaSets and Pods too, so its numbers are higher.
 | MS-24 exposure | `homelab/exposure` reason on all 10 LAN-facing Services except argocd-server and longhorn-frontend (below) | None (an annotation) |
 | MS-16 registries | Trivy operator, Trivy server and the patch-image workflow's Trivy steps: `mirror.gcr.io` → `docker.io` (Harbor-mirrored). `mirror.gcr.io` is Google's copy of Docker Hub: both return the same digest (`trivy:0.76.2` sha256:8f6bb947…, `trivy-operator:0.36.1` sha256:05191a51…). The workflow steps are also pinned by digest (MS-17) | Pod restarts; same bytes |
 
+## Batch 2: done (low risk, no behaviour change)
+
+590 -> 517 failing workload results (73 closed, 0 new; PolicyReports
+2026-11-29). One app, or a few pods of one kind, per push, each checked
+healthy before the next.
+
+| Rule | What changed | Risk taken |
+|---|---|---|
+| restrict-seccomp-strict | `seccompProfile: RuntimeDefault` on the pod securityContext of 33 workloads (own manifests and chart values: Trivy, Loki, homepage, pgadmin, authentik, snapshot-controller via a kustomize patch in its app.yaml). Every kubelet already has `seccompDefault: true` (`/configz` on all six nodes), so each pod already ran under RuntimeDefault; the manifest now says so | Pod restarts only |
+| MS-08 restricted, rest | trivy-server, trivy-operator, flaresolverr, seerr and streamystats already ran non-root with no capabilities (`/proc/1/status`: uid 65534, 10000, 1000, 1000, 1001; CapEff 0). Now declared: `runAsNonRoot`, `runAsUser`/`runAsGroup` as they ran, `allowPrivilegeEscalation: false`, drop ALL | Pod restarts; flaresolverr was tested with a real solve afterwards |
+| MS-03 requests | 17 workloads, sized from 7-day Prometheus peaks: mostly init containers and sidecars (hermes x7, home-assistant, playwright-mcp, redis, node-uncordon, argocd install-sops, Grafana download-dashboards, Prometheus/Alertmanager config-reloader, Loki rules sidecar), plus homepage (was BestEffort: 25m / 256Mi), mikrotik-exporter, log-digest, trace-retention, hubble-relay/ui, snapshot-controller. Requests only, no new limits | Scheduling only. Init-container requests sit below the app containers', so the pod's effective request is unchanged |
+| MS-07 probes | blackbox-exporter, unifi-poller, mikrotik-exporter, image-update-exporter, routeros-patch-check, redis-exporter, infra-mcp, playwright-mcp, research-worker, hermes-webui, gluetun (readiness). Readiness on an endpoint checked from inside the cluster first (TCP where HTTP would hit the router or a host check); liveness is TCP/HTTP every 30 s with 5 failures allowed (~2.5 min down) | No restarts in the 4+ minutes after each rollout. The gluetun readiness probe takes qbittorrent out of its Service while the VPN is down, which is intended |
+| MS-16 | argocd-redis: `ecr-public.aws.com` -> `public.ecr.aws` (same registry and digest, only this name is mirrored). Synced on its own (Argo CD syncs by hand) | Pod restart |
+
+Left from these rules, and why:
+
+- **No port to probe (MS-07):** hermes-agent, unpackerr, adguard-sync, node-uncordon's `pause`. unpackerr and adguard-sync can expose a health or metrics endpoint (a config change, then probe it); `pause` needs an exception.
+- **Chart containers (MS-07):** Argo CD, cert-manager, Kyverno, Grafana sidecars, Loki, the config-reloader, nextcloud, langfuse-worker, alloy, Longhorn: chart values or exceptions, one chart at a time.
+- **pgadmin (MS-08):** it binds port 80 through a file capability, so `allowPrivilegeEscalation: false` and drop ALL would stop it starting. Move it to 8080 (`containerPorts.http` and the Service) first.
+- **Running as root (MS-08):** homepage, hermes, research-worker, home-assistant, adguard-sync, arr-dashboard, unpackerr, job-server, ollama, the exporters: each needs its volume ownership checked before `runAsNonRoot`.
+
+A YAML lesson from this batch: `kubectl apply --dry-run=server` accepts a
+duplicate key (the second wins), while Argo CD's kustomize build refuses
+the whole app. A second pod `securityContext:` key in CoreDNS (the file had
+`securityContext: {}` further down) stopped the kube-system app rendering
+until fixed (d3543c50); nothing was applied meanwhile. Build the app (or the
+file in a scratch kustomization) before pushing.
+
 ## Ready, but needs a quiet window
 
 Same edit as batch 1, held back because these restart LAN-critical services
@@ -27,8 +55,8 @@ with `strategy: Recreate`, so each restart is a short outage.
 
 | Workload | Change | Why wait |
 |---|---|---|
-| `adguard-primary`, `adguard-replica` | MS-14 `false` + MS-15 own ServiceAccount (no RBAC today) | Both are `Recreate` and would restart together in one sync: LAN DNS down for ~30 s. Do them in two commits, replica first, checking DNS between |
-| `kea-dhcp4` | Same | DHCP blip; leases renew, but do it outside busy hours |
+| `adguard-primary`, `adguard-replica` | MS-14 `false` + MS-15 own ServiceAccount (no RBAC today) + seccomp RuntimeDefault | Both are `Recreate` and would restart together in one sync: LAN DNS down for ~30 s. Do them in two commits, replica first, checking DNS between |
+| `kea-dhcp4` | Same, plus requests for the `db-schema` init container (10m / 16Mi; ~5 MiB peak) | DHCP blip; leases renew, but do it outside busy hours |
 
 ## Needs a design decision or more work
 
@@ -83,7 +111,6 @@ there. Not a bulk change.
 |---|---|---|
 | Forgejo (3 containers) | `code.forgejo.org` | Harbor proxy project + Talos `RegistryMirrorConfig` (talos/*.yaml, all nodes; no reboot) |
 | Element Web, Synapse, MAS | `oci.element.io` | Same, or switch to the upstream `ghcr.io/element-hq/*` images after checking they are the same builds the matrix-stack chart expects |
-| argocd-redis | `ecr-public.aws.com` (chart default) | `public.ecr.aws` is mirrored; set it in the Argo CD chart values (manual sync) |
 
 ### MS-10: namespace default-deny network policy (21 namespaces)
 
@@ -123,7 +150,7 @@ These are expected and correct today; the exception records why.
 
 | Rule | Object | Reason to record |
 |---|---|---|
-| MS-19 | `longhorn-support-bundle` → cluster-admin | Created by Longhorn for support-bundle collection. Check whether it is left over from a past bundle; delete it if so |
+| MS-19 | `longhorn-support-bundle` → cluster-admin | Part of the Longhorn chart itself (Helm-managed, since the install on 2026-04-18), not left over from a past bundle: Longhorn uses it to collect support bundles. Keep it; record the exception |
 | MS-20 | `argocd-application-controller`, `argocd-server` | Argo CD manages every resource kind by design |
 | MS-20 | `longhorn-role`, Role `longhorn` | Longhorn chart; wildcard verbs on its own resource types |
 | MS-22 | cert-manager (6 roles), cnpg, barman-cloud, cilium-operator, trivy-operator, kube-prometheus-operator | Operators that create or read Secrets in every namespace |
