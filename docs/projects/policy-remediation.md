@@ -82,9 +82,29 @@ staying behind. Checked after each: rollout, errors, and the app working
 archive failures, a Trivy scan job on the pinned image, VPA
 recommendations, homepage 200, authentik ready).
 
-Left for MS-17 (~40): Longhorn 12, Harbor 7, Argo CD 7 (manual sync),
-Cilium/hubble (manual sync), monitoring and logging charts, metrics-server,
-snapshot-controller, Matrix, Forgejo, and:
+Second chart batch (same day): Loki and its rules sidecar, alloy, the
+Prometheus operator and config-reloader, Grafana with its sidecars and
+dashboard downloader, kube-state-metrics, node-exporter. Two charts copy the
+tag somewhere a digest cannot go, which showed up only after pushing:
+
+- **alloy** puts `image.tag` in the `app.kubernetes.io/version` label (Argo
+  CD's server-side diff failed; nothing applied). Use `image.digest`.
+- **node-exporter** (via kube-prometheus-stack's `image.distroless`) appends
+  `-distroless` after the tag, giving `tag@sha256:...-distroless`: one pod hit
+  InvalidImageName and the Argo CD sync hung waiting for it. Use the
+  subchart's `image.digest`. Before any chart pin: render, read the *full*
+  image strings, grep labels and version fields for `sha256`, and
+  server-side dry-run the render.
+- **Prometheus and Alertmanager** stay unpinned: the chart copies their tag
+  into the CR `version`, which must be a plain version, and a separate `sha`
+  field risks Renovate bumping the tag and leaving an old digest.
+
+Harbor (MS-15): one ServiceAccount per component (`serviceaccounts.yaml`),
+no token.
+
+Left for MS-17 (~30): Longhorn 12, Harbor 7, Argo CD 7 (manual sync),
+Cilium/hubble (manual sync), Prometheus and Alertmanager (above),
+metrics-server, snapshot-controller, Matrix, Forgejo, and:
 
 - **CNPG operator: needs a window.** Its image name is passed to every
   Postgres pod (`OPERATOR_IMAGE_NAME`, the bootstrap init container in all
