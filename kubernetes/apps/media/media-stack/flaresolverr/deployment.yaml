@@ -17,9 +17,21 @@ spec:
     spec:
       serviceAccountName: flaresolverr
       automountServiceAccountToken: false
+      # Pod Security restricted (MS-08): the image already runs as uid/gid
+      # 1000 with no capabilities under the runtime default seccomp filter.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: flaresolverr
           image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           ports:
             - containerPort: 8191
           env:
