@@ -100,3 +100,8 @@ sidecar:
   image:
     repository: kiwigrid/k8s-sidecar
     tag: 2.14.3
+  # loki-sc-rules (MS-03): ~78 MiB typical, 96 MiB 7-day peak, ~19m CPU p95.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
