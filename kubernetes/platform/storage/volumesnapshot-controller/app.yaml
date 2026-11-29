@@ -22,6 +22,19 @@ spec:
       images:
         # renovate: datasource=docker depName=registry.k8s.io/sig-storage/snapshot-controller
         - registry.k8s.io/sig-storage/snapshot-controller:v8.7.1
+      # Pod Security restricted (MS-08): declare the RuntimeDefault seccomp
+      # profile (every kubelet already defaults to it). Upstream sets no pod
+      # securityContext.
+      patches:
+        - target:
+            kind: Deployment
+            name: snapshot-controller
+          patch: |-
+            - op: add
+              path: /spec/template/spec/securityContext
+              value:
+                seccompProfile:
+                  type: RuntimeDefault
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
