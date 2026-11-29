@@ -22,13 +22,21 @@ spec:
     spec:
       serviceAccountName: blackbox-exporter
       automountServiceAccountToken: false
+      # Pod Security restricted (MS-08): every module is DNS, TCP or HTTP (no
+      # ICMP, which would need NET_RAW), so it runs as nobody.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: blackbox-exporter
           securityContext:
             readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           readinessProbe:
             httpGet:
               path: /-/healthy
