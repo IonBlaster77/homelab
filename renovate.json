@@ -236,6 +236,17 @@
       "groupName": "external-snapshotter"
     },
     {
+      "description": "cert-manager: the chart and its four images (pinned by digest in values.yaml, MS-17) must move together, or a chart bump would keep running the old images.",
+      "matchPackageNames": [
+        "cert-manager",
+        "quay.io/jetstack/cert-manager-controller",
+        "quay.io/jetstack/cert-manager-webhook",
+        "quay.io/jetstack/cert-manager-cainjector",
+        "quay.io/jetstack/cert-manager-startupapicheck"
+      ],
+      "groupName": "cert-manager"
+    },
+    {
       "description": "Argo CD's bundled Redis is looked up on Docker Hub: the chart pulls the same official image from ecr-public.aws.com, whose tag list Renovate can't read. Minors are normal PRs: Argo CD only uses Redis as a cache, the app is manual-sync anyway, and the PR review checks the chart's tested Redis version. Patches come separately so a patch on our line is never hidden behind a minor.",
       "matchPackageNames": ["ecr-public.aws.com/docker/library/redis"],
       "overridePackageName": "redis",
