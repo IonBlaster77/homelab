@@ -139,3 +139,38 @@ changed nothing at that level; image built at homelab/patched/seerr).
 Across both rounds: 9 apps, about 540 fixable Critical/High closed. A
 Longhorn snapshot of Hermes' volume (pre-patch-hermes-202611290300) was taken
 first; delete it once Hermes has run cleanly for a while.
+
+## Round 3, 2026-11-29
+
+Picked from the remaining images with fixable OS-package Critical/High (counted
+by `packagePURL` type in the Trivy VulnerabilityReports). Patched and rolled out
+(fixable Critical/High in Trivy's full scan, before -> after; nothing new
+introduced), each checked after the switch:
+
+| Image | Before | After | Check after rollout |
+|---|---|---|---|
+| jonasal/kea-dhcp4 3.2.1-alpine | 62 | 0 | Pod Running, management API answers (see note) |
+| jonasal/kea-admin 3.2.1-alpine | 106 | 0 | Schema init container completed |
+| nginxinc/nginx-unprivileged 1.31.7-alpine (Nextcloud) | 20 | 0 | status.php through nginx: installed, not in maintenance |
+| library/nextcloud 35.0.3-fpm-alpine | 7 | 0 | `occ status` OK; cron job uses the same image |
+| code.forgejo.org/forgejo/forgejo 17.0.2-rootless | 7 | 0 | /api/healthz pass (cache, database) |
+| linuxserver/prowlarr 3.1.0.5799-ls170 | 6 | 0 | /ping 200 |
+| linuxserver/bazarr v1.6.2-ls374 | 18 | 11 | UI 200; the rest is Python libraries |
+| qmcgaw/gluetun v3.41.3 | 50 | 32 | VPN running, provider's public IP; the rest is gluetun's Go binary |
+
+Notes:
+
+- **Kea** received 0 DHCP packets and kea-db held no leases before or after
+  the switch, so it isn't serving any clients at the moment. If it takes over
+  DHCP later, remember patched images live only in Harbor (see Rules).
+- **Nextcloud**: `image.tag` is now set in values.yaml, so the chart's
+  appVersion no longer picks the Nextcloud version. Upgrade by bumping
+  `upstreamImage` in supply-chain/nextcloud.patch.yaml and re-patching.
+- **Forgejo** is pulled straight from code.forgejo.org (Harbor has no proxy
+  for it); the chart's `image.fullOverride` carries the patched reference.
+- **Not patchable: nshttpd/mikrotik-exporter 1.0.11.** Its base is Debian 9
+  (stretch), end of life: its apt repositories return 404. Replacing the
+  exporter is the only fix.
+
+Package lists were made with a one-off Trivy pod in argo-builds, using the
+same pinned image and `packages.tpl` as the verify step.
