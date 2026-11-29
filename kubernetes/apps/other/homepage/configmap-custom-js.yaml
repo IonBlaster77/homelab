@@ -1,0 +1,24 @@
+# Homepage loads /app/config/custom.js on every page. Mounted like custom.css
+# (values.yaml persistence). A subPath mount does not pick up edits on its own:
+# restart the Deployment after changing this file.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homepage-custom-js
+  namespace: homepage
+data:
+  custom.js: |
+    // Reload the page when the tab comes back after being hidden for more
+    // than 2 minutes. Mobile browsers (iOS Safari especially) pause timers in
+    // background tabs, so the cards' refreshInterval stops and a returning
+    // tab showed numbers from when it was last open.
+    (function () {
+      var hiddenAt = 0;
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          hiddenAt = Date.now();
+        } else if (hiddenAt && Date.now() - hiddenAt > 120000) {
+          location.reload();
+        }
+      });
+    })();
