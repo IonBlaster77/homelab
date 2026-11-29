@@ -21,6 +21,9 @@ spec:
     spec:
       serviceAccountName: music-assistant
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       # See namespace.yaml for the full reasoning. Short version: AirPlay needs
       # LAN multicast in both directions, and a pod-network container cannot get
       # it by any arrangement of reflectors.
