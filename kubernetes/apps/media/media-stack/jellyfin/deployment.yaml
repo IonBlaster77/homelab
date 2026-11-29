@@ -20,6 +20,9 @@ spec:
     spec:
       serviceAccountName: jellyfin
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: jellyfin
           # Our Copacetic-patched copy of jellyfin/jellyfin:10.11.11 (OS packages;
