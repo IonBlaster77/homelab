@@ -5,6 +5,13 @@
 # version in kustomization.yaml). Nextcloud upgrades must go ONE major
 # version at a time: never let a chart bump skip a Nextcloud major.
 image:
+  # Our Copacetic-patched copy of nextcloud:35.0.3-fpm-alpine (OS packages;
+  # fixable Critical/High 7 -> 0): supply-chain/nextcloud.patch.yaml. Setting
+  # tag means the chart's appVersion no longer picks the Nextcloud version:
+  # upgrade by re-patching (see that file).
+  registry: registry.jupitertech.net
+  repository: homelab/patched/nextcloud
+  tag: "35.0.3-fpm-alpine-patched.20261129@sha256:8924ba5d223cb5c1d399d4d26a6c89dd030a7efc2c3d6e83d2b127cb42b5c700"
   flavor: fpm-alpine
 
 # nginx serves static files and passes PHP to FPM on 127.0.0.1:9000. The
@@ -13,8 +20,10 @@ image:
 nginx:
   enabled: true
   image:
-    repository: nginxinc/nginx-unprivileged
-    tag: 1.31.7-alpine
+    # Our Copacetic-patched copy of nginxinc/nginx-unprivileged:1.31.7-alpine (OS
+    # packages; fixable Critical/High 20 -> 0): supply-chain/nginx-unprivileged.patch.yaml.
+    repository: registry.jupitertech.net/homelab/patched/nginx-unprivileged
+    tag: "1.31.7-alpine-patched.20261129@sha256:62117f37c5c5365c21af2d2c8b915312ef17e06c34d75bfc54a36a4a36017188"
   containerPort: 8080
   securityContext:
     runAsNonRoot: true

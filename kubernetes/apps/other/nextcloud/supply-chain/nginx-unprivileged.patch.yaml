@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: nginxinc/nginx-unprivileged:1.31.7-alpine
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/nginx-unprivileged:1.31.7-alpine-patched.20261129@sha256:62117f37c5c5365c21af2d2c8b915312ef17e06c34d75bfc54a36a4a36017188
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 20}
+  after: {fixable: 0}
+  remaining: "none"
+check: "Nextcloud pages and static files load through nginx (status.php 200)"
+files:
+  packages: nginx-unprivileged.packages.txt   # every OS package in the patched image
+  changes: nginx-unprivileged.changes.txt     # what the patch changed (- upstream, + ours)
