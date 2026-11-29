@@ -51,6 +51,9 @@ spec:
         k8s-app: kube-dns
     spec:
       automountServiceAccountToken: true
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
