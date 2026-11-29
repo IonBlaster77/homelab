@@ -19,6 +19,11 @@ spec:
     spec:
       # DHCP: evicted after ordinary pods (docs/projects/oom-protection.md).
       priorityClassName: homelab-critical
+      serviceAccountName: kea-dhcp4
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       # -alpine variants (2026-11-28): same Kea build, Alpine base instead of
       # Debian. Trivy: ~100 fewer fixable and ~100 fewer unfixed Critical/High
       # across the two images (unused MariaDB client, Debian krb5/ncurses).
@@ -30,6 +35,10 @@ spec:
         # kea-dhcp4 refuses to start against an older schema. Same image
         # version as kea-dhcp4: Renovate updates them together.
         - name: db-schema
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
           image: jonasal/kea-admin:3.2.1-alpine
           command: ["/bin/sh", "-c"]
           args:
