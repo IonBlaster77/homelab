@@ -99,3 +99,10 @@ alloy:
           url = "http://loki.logging.svc.cluster.local:3100/loki/api/v1/push"
         }
       }
+
+# MS-17: alloy's image pinned by digest (the config-reloader is already pinned
+# by the chart). renovate.json groups it with the chart.
+image:
+  registry: docker.io
+  repository: grafana/alloy
+  tag: "v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189"

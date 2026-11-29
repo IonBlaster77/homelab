@@ -243,6 +243,15 @@
       "groupName": "external-snapshotter"
     },
     {
+      "description": "Grafana Alloy: the alloy chart and its image (pinned by digest in values.yaml, MS-17) must move together.",
+      "matchPackageNames": [
+        "alloy",
+        "grafana/alloy",
+        "docker.io/grafana/alloy"
+      ],
+      "groupName": "alloy"
+    },
+    {
       "description": "Argo Workflows: the chart and the server and controller images (pinned by digest in values.yaml, MS-17) must move together; the executor image follows the chart.",
       "matchPackageNames": [
         "argo-workflows",
