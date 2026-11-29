@@ -155,6 +155,10 @@ argo-cd:
       # Alpine image carries ~40 fewer fixable and ~230 fewer unfixed
       # Critical/High than the Debian one (python, vim, krb5).
       - name: install-sops
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
         image: ghcr.io/getsops/sops:v3.13.3-alpine
         command: [cp, /usr/local/bin/sops, /custom-tools/sops]
         securityContext:
