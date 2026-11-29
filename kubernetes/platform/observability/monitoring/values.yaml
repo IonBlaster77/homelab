@@ -16,11 +16,14 @@ kubeControllerManager:
 
 # node-exporter must run on control-plane nodes too
 prometheus-node-exporter:
-  # MS-17: pinned by digest.
+  # MS-17: pinned by digest. The parent chart sets image.distroless, which
+  # appends "-distroless" to the tag, so the tag stays plain and the digest
+  # goes in the subchart's own digest field.
   image:
     registry: quay.io
     repository: prometheus/node-exporter
-    tag: "v1.13.1-distroless@sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3"
+    tag: v1.13.1
+    digest: "sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3"
   tolerations:
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
