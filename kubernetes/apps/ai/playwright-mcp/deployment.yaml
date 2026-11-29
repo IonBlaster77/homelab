@@ -114,6 +114,19 @@ spec:
 
       containers:
         - name: playwright-mcp
+          readinessProbe:
+            tcpSocket:
+              port: 8931
+            periodSeconds: 10
+            failureThreshold: 3
+          # Lenient: restarts only after ~2.5 min unresponsive (MS-07).
+          livenessProbe:
+            tcpSocket:
+              port: 8931
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
           image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
           imagePullPolicy: IfNotPresent
           env:
