@@ -1,0 +1,27 @@
+# node-exporter: node metrics need the host's PID/network namespaces and /proc, /sys (MS-08).
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: node-exporter-host
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      node-exporter reports node metrics, so it runs in the host network and
+      PID namespaces and reads /proc, /sys and the root filesystem through
+      host paths (read-only). It already runs as non-root.
+    homelab/expires: "2027-11-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-11-29T00:00:00Z"
+  policyRefs:
+    - name: disallow-host-namespaces
+      kind: ValidatingPolicy
+    - name: disallow-host-path
+      kind: ValidatingPolicy
+    - name: restrict-volume-types
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'monitoring' && ['monitoring-prometheus-node-exporter'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))

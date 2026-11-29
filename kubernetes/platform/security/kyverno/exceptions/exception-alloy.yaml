@@ -1,0 +1,33 @@
+# Alloy log collector: reads every pod's logs from the node (MS-08).
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: alloy-node-logs
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Alloy is the node log collector: it reads /var/log/pods and the journal
+      from a host path on every node, as root, because those files are
+      root-owned. Reading node logs is its whole job.
+    homelab/expires: "2027-11-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-11-29T00:00:00Z"
+  policyRefs:
+    - name: disallow-capabilities-strict
+      kind: ValidatingPolicy
+    - name: disallow-host-path
+      kind: ValidatingPolicy
+    - name: disallow-privilege-escalation
+      kind: ValidatingPolicy
+    - name: require-run-as-nonroot
+      kind: ValidatingPolicy
+    - name: restrict-seccomp-strict
+      kind: ValidatingPolicy
+    - name: restrict-volume-types
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'logging' && (object.metadata.name == 'alloy' || object.metadata.name.startsWith('alloy-'))

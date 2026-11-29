@@ -1,0 +1,78 @@
+# RBAC findings that are part of how these operators work (MS-19, MS-20, MS-22).
+# Not covered here, still to fix instead: Grafana, Loki, alloy, kube-state-metrics and
+# argo-workflows-server reading every Secret (they need named Secrets or one namespace).
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: longhorn-support-bundle-admin
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      The Longhorn chart itself creates the longhorn-support-bundle
+      ServiceAccount and binds it to cluster-admin (Helm-managed since the
+      2026-04-18 install), so that a support bundle can collect any cluster
+      object. It is not a leftover from a past bundle. Removing it breaks
+      support-bundle collection and the next chart sync recreates it.
+    homelab/expires: "2027-11-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-11-29T00:00:00Z"
+  policyRefs:
+    - name: ms-19-rbac-cluster-admin
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.kind == 'ClusterRoleBinding' && object.metadata.name == 'longhorn-support-bundle'
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: rbac-wildcards-by-design
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Argo CD's application controller and server manage every resource kind
+      in the cluster by design (that is what GitOps sync is), so their
+      ClusterRoles use wildcards. Longhorn's ClusterRole and its
+      longhorn-system Role use wildcard verbs on Longhorn's own resource types
+      and the storage objects it drives. All three come from their charts.
+    homelab/expires: "2027-11-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-11-29T00:00:00Z"
+  policyRefs:
+    - name: ms-20-rbac-wildcards
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        (object.kind == 'ClusterRole' && object.metadata.name in ['argocd-application-controller', 'argocd-server', 'longhorn-role']) || (object.kind == 'Role' && object.metadata.namespace == 'longhorn-system' && object.metadata.name == 'longhorn')
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: operators-read-secrets
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Operators that create, rotate or read Secrets in whichever namespace
+      their custom resources live: cert-manager (certificates, ACME accounts
+      and challenges), CloudNativePG and its Barman Cloud plugin (database
+      credentials and backup keys), the Cilium operator (IPsec and clustermesh
+      secrets), the Trivy operator (image pull secrets for scanning), the
+      Prometheus operator (scrape credentials and generated configs) and
+      Longhorn (CSI and backup-target credentials). Each ClusterRole comes
+      from its chart.
+    homelab/expires: "2027-11-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-11-29T00:00:00Z"
+  policyRefs:
+    - name: ms-22-rbac-secrets
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.kind == 'ClusterRole' && object.metadata.name in ['cert-manager-cainjector', 'cert-manager-controller-certificates', 'cert-manager-controller-challenges', 'cert-manager-controller-clusterissuers', 'cert-manager-controller-issuers', 'cert-manager-controller-orders', 'cnpg-cloudnative-pg', 'barman-cloud-plugin-barman-cloud', 'cilium-operator', 'trivy-operator', 'monitoring-kube-prometheus-operator', 'longhorn-role', 'longhorn-csi-secret-role']

@@ -1,0 +1,35 @@
+# Longhorn UI, global manager, driver deployer: restricted gaps the chart cannot set.
+# Shorter expiry: re-check on each Longhorn chart upgrade for securityContext values.
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: longhorn-unconfigurable
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      These Longhorn pods are not privileged, but they run as root without
+      seccomp, no-escalation or dropped capabilities, and the Longhorn chart
+      (1.13.0) exposes no securityContext values to change that. Kustomize
+      cannot patch them because Longhorn is a Helm source in Argo CD. Revisit
+      on each chart upgrade; drop the exception once the chart offers the
+      settings.
+    homelab/expires: "2027-05-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-05-29T00:00:00Z"
+  policyRefs:
+    - name: disallow-capabilities-strict
+      kind: ValidatingPolicy
+    - name: disallow-privilege-escalation
+      kind: ValidatingPolicy
+    - name: require-run-as-non-root-user
+      kind: ValidatingPolicy
+    - name: require-run-as-nonroot
+      kind: ValidatingPolicy
+    - name: restrict-seccomp-strict
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'longhorn-system' && ['longhorn-ui','longhorn-global-manager','longhorn-driver-deployer'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))

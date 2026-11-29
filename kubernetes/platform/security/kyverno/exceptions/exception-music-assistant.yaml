@@ -1,0 +1,24 @@
+# music-assistant: hostNetwork for AirPlay/mDNS (MS-08). Only the host-namespace rule; non-root is still to fix.
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: music-assistant-hostnetwork
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Music Assistant needs LAN multicast both ways for AirPlay and mDNS
+      discovery, which a pod-network container cannot get (see
+      music-assistant/namespace.yaml), so it runs with hostNetwork. Only the
+      host-namespaces rule is excepted; running as root is a separate fix.
+    homelab/expires: "2027-11-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-11-29T00:00:00Z"
+  policyRefs:
+    - name: disallow-host-namespaces
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'music-assistant' && ['music-assistant'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))

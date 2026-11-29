@@ -254,31 +254,33 @@ Today (2026-11-07, from Prometheus):
 - **What each entry needs** (enforced by MS-12):
 
 ```yaml
-apiVersion: kyverno.io/v2
+# Every policy is a CEL ValidatingPolicy, so exceptions use
+# policies.kyverno.io/v1beta1 (kyverno.io/v2 only works with ClusterPolicy).
+apiVersion: policies.kyverno.io/v1beta1
 kind: PolicyException
 metadata:
-  name: longhorn-instance-manager-mem-limit
+  name: node-exporter-host
   namespace: kyverno
   annotations:
     homelab/reason: >-
-      Longhorn creates instance-manager pods itself and has no memory-limit
-      setting; the OOM protection comes from tier 0 priority and Talos v1.12.9+
-      QoS ordering instead.
-    homelab/expires: "2027-05-01"
-    homelab/tracking: "oom-protection.md step 2"
+      node-exporter reports node metrics, so it runs in the host network and
+      PID namespaces and reads /proc, /sys and the root filesystem.
+    homelab/expires: "2027-11-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
 spec:
-  exceptions:
-    - policyName: ms-04-mem-limit
-      ruleNames: ["mem-limit-tier-0-1"]
-  match:
-    any:
-      - resources:
-          kinds: [Pod]
-          namespaces: [longhorn-system]
-          selector:
-            matchLabels:
-              longhorn.io/component: instance-manager
+  expiresAt: "2027-11-29T00:00:00Z"   # Kyverno stops honouring it after this
+  policyRefs:
+    - name: disallow-host-namespaces
+      kind: ValidatingPolicy
+  matchConditions:   # namespace + name prefix covers controller, ReplicaSet, Pod
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'monitoring' &&
+        object.metadata.name.startsWith('monitoring-prometheus-node-exporter')
 ```
+
+The live set is in `kubernetes/platform/security/kyverno/exceptions/` (its
+README lists each one and why).
 
 The Kyverno CLI takes the same files (`--exception`), so CI and the cluster agree.
 An expired exception fails CI, which forces a re-decision instead of a silent

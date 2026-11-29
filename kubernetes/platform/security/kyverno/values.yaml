@@ -54,7 +54,7 @@ features:
     enabled: false
   # Exceptions only count when they live in the kyverno namespace, so an
   # exception created anywhere else does nothing. Exceptions are reviewed
-  # files in exceptions/ (none yet).
+  # files in exceptions/ (see its README.md).
   policyExceptions:
     enabled: true
     namespace: kyverno

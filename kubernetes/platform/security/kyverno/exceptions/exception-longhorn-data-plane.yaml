@@ -1,0 +1,41 @@
+# Longhorn data plane: block devices and iSCSI need privileged access (MS-08).
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: longhorn-data-plane
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Longhorn attaches block devices on every node: longhorn-manager, the CSI
+      plugin and the engine image run privileged as root with host paths
+      (/dev, /var/lib/longhorn, the kubelet CSI directories); the CSI sidecars
+      (attacher, provisioner, resizer, snapshotter) share the CSI socket over
+      a host path; the recurring backup jobs run the longhorn-manager image
+      the same way. The Longhorn chart (1.13.0) has no setting to change any
+      of it.
+    homelab/expires: "2027-11-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-11-29T00:00:00Z"
+  policyRefs:
+    - name: disallow-capabilities
+      kind: ValidatingPolicy
+    - name: disallow-capabilities-strict
+      kind: ValidatingPolicy
+    - name: disallow-host-path
+      kind: ValidatingPolicy
+    - name: disallow-privilege-escalation
+      kind: ValidatingPolicy
+    - name: disallow-privileged-containers
+      kind: ValidatingPolicy
+    - name: require-run-as-nonroot
+      kind: ValidatingPolicy
+    - name: restrict-seccomp-strict
+      kind: ValidatingPolicy
+    - name: restrict-volume-types
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'longhorn-system' && ['longhorn-manager','longhorn-csi-plugin','engine-image','csi-attacher','csi-provisioner','csi-resizer','csi-snapshotter','daily-backup','hourly-backup'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))

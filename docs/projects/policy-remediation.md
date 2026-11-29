@@ -145,18 +145,21 @@ otherwise. `true` for the API users, `false` for the rest:
 - **Don't (`false` + own ServiceAccount):** authentik-server, longhorn-ui,
   forgejo, nextcloud (+ cron), Harbor (7), pgadmin.
 
-## Exceptions to write (MS-12 format: reason + expiry)
+## Exceptions: applied 2026-11-29
 
-These are expected and correct today; the exception records why.
+10 `PolicyException`s in
+[`kubernetes/platform/security/kyverno/exceptions/`](../../kubernetes/platform/security/kyverno/exceptions/README.md)
+cover 133 workload results that are by design: Cilium, the Longhorn data
+plane, alloy, node-exporter, music-assistant's hostNetwork, gluetun's
+NET_ADMIN, Longhorn's support-bundle binding, Argo CD and Longhorn wildcard
+roles, and the operators that read Secrets. Each has a reason and expires
+2027-11-29, except Longhorn UI/global-manager/driver-deployer (2027-05-29:
+the chart has no securityContext values; recheck on chart upgrades).
 
-| Rule | Object | Reason to record |
-|---|---|---|
-| MS-19 | `longhorn-support-bundle` → cluster-admin | Part of the Longhorn chart itself (Helm-managed, since the install on 2026-04-18), not left over from a past bundle: Longhorn uses it to collect support bundles. Keep it; record the exception |
-| MS-20 | `argocd-application-controller`, `argocd-server` | Argo CD manages every resource kind by design |
-| MS-20 | `longhorn-role`, Role `longhorn` | Longhorn chart; wildcard verbs on its own resource types |
-| MS-22 | cert-manager (6 roles), cnpg, barman-cloud, cilium-operator, trivy-operator, kube-prometheus-operator | Operators that create or read Secrets in every namespace |
-| MS-22 | grafana, loki, alloy, kube-state-metrics, argo-workflows-server, longhorn (2) | Worth a closer look: Grafana's sidecar and Loki only need named Secrets or one namespace; kube-state-metrics only needs `list` for metadata (consider `--resources` without secrets) |
-| MS-08 | Longhorn, Cilium, node-exporter, alloy, music-assistant (hostNetwork), gluetun (`NET_ADMIN`) | Privileged by design (already listed in manifest-standards.md) |
+Still to fix rather than except: MS-22 for Grafana's sidecar, Loki, alloy,
+kube-state-metrics and argo-workflows-server (they need named Secrets, one
+namespace, or metadata only; kube-state-metrics could drop `secrets` from
+`--resources`).
 
 ## Bigger, already planned elsewhere
 

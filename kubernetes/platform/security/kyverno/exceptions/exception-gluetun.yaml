@@ -1,0 +1,31 @@
+# qbittorrent's gluetun sidecar: NET_ADMIN and /dev/net/tun for the VPN tunnel (MS-08).
+# Note: per-workload, so it also covers the qbittorrent container for these four rules.
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: gluetun-vpn
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      The gluetun container builds the WireGuard tunnel and its kill-switch
+      firewall, which needs the NET_ADMIN capability and the /dev/net/tun
+      device from a host path. Only the capability and host-path rules are
+      excepted; running as root is a separate fix.
+    homelab/expires: "2027-11-29"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-11-29T00:00:00Z"
+  policyRefs:
+    - name: disallow-capabilities
+      kind: ValidatingPolicy
+    - name: disallow-capabilities-strict
+      kind: ValidatingPolicy
+    - name: disallow-host-path
+      kind: ValidatingPolicy
+    - name: restrict-volume-types
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'media' && ['qbittorrent'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
