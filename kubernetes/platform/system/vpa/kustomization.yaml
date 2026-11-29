@@ -15,3 +15,14 @@ helmCharts:
 resources:
   - namespace.yaml
   - verticalpodautoscalers.yaml
+# MS-14: the recommender reads metrics and writes VPA status through the API
+# (it already had the token by default); the pod field now says so. The chart
+# has no value for it.
+patches:
+  - target:
+      kind: Deployment
+      name: vpa-vertical-pod-autoscaler-recommender
+    patch: |-
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: true
