@@ -35,7 +35,9 @@ spec:
                 requests:
                   cpu: 10m
                   memory: 32Mi
-              image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              # Our Copacetic-patched copy of curlimages/curl:8.23.0 (OS packages; fixable Critical/High 32 -> 0):
+              # kubernetes/platform/observability/monitoring/supply-chain/curl.patch.yaml (shared by three jobs).
+              image: registry.jupitertech.net/homelab/patched/curl:8.23.0-patched.20261129@sha256:950b96601664a48aea7fe0973b069075d0e0bbc396caa109ca0099a9c5a3ff6d
               securityContext:
                 readOnlyRootFilesystem: true
                 allowPrivilegeEscalation: false

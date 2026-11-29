@@ -1,0 +1,29 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Used by three short-lived jobs; update all of them together:
+#   kubernetes/platform/observability/monitoring/cronjob-log-digest.yaml
+#   kubernetes/apps/ai/langfuse/cronjob-trace-retention.yaml
+#   kubernetes/apps/network/adguard/job-dns-rewrites.yaml (Argo hook)
+#
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: curlimages/curl:8.23.0
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/curl:8.23.0-patched.20261129@sha256:950b96601664a48aea7fe0973b069075d0e0bbc396caa109ca0099a9c5a3ff6d
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 32}
+  after: {fixable: 0}
+  remaining: "none"
+check: "Next run of each job completes (log digest posts to Matrix, trace retention deletes, AdGuard rewrites apply)"
+files:
+  packages: curl.packages.txt   # every OS package in the patched image
+  changes: curl.changes.txt     # what the patch changed (- upstream, + ours)
