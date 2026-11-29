@@ -13,3 +13,14 @@ helmCharts:
     valuesFile: values.yaml
 resources:
   - namespace.yaml
+# MS-14: descheduler lists pods and evicts them through the API (it already
+# had the token by default); the pod field now says so. The chart has no
+# value for it.
+patches:
+  - target:
+      kind: CronJob
+      name: descheduler
+    patch: |-
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/automountServiceAccountToken
+        value: true
