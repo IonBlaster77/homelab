@@ -41,7 +41,7 @@ spec:
       initContainers:
         # monitoring/prometheus-...-prometheus-0
         - name: daily-prometheus-0
-          image: rancher/kubectl:v1.36.2
+          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -65,7 +65,7 @@ spec:
             - recurring-job-group.longhorn.io/default-
         # logging/storage-loki-0
         - name: daily-loki
-          image: rancher/kubectl:v1.36.2
+          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -89,7 +89,7 @@ spec:
         # group no RecurringJob uses; it only keeps Longhorn from treating the
         # volume as `default`.
         - name: none-prometheus-1
-          image: rancher/kubectl:v1.36.2
+          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -112,7 +112,7 @@ spec:
       containers:
         # Everything without a policy label: the default hourly + daily group.
         - name: labeler
-          image: rancher/kubectl:v1.36.2
+          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
