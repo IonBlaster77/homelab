@@ -24,6 +24,19 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mikrotik-exporter
+          readinessProbe:
+            tcpSocket:
+              port: 9436
+            periodSeconds: 10
+            failureThreshold: 3
+          # Lenient: restarts only after ~2.5 min unresponsive (MS-07).
+          livenessProbe:
+            tcpSocket:
+              port: 9436
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
           resources:
             requests:
               cpu: 10m

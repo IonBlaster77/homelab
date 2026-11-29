@@ -22,6 +22,20 @@ spec:
           type: RuntimeDefault
       containers:
         - name: unifi-poller
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9130
+            periodSeconds: 10
+            failureThreshold: 3
+          # Lenient: restarts only after ~2.5 min unresponsive (MS-07).
+          livenessProbe:
+            tcpSocket:
+              port: 9130
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
           image: ghcr.io/unpoller/unpoller:v5.10.2
           ports:
             - containerPort: 9130
