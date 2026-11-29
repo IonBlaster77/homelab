@@ -13,6 +13,11 @@ workflow:
     create: true
 
 controller:
+  # MS-17: pinned by digest; renovate.json groups it with the chart.
+  image:
+    registry: quay.io
+    repository: argoproj/workflow-controller
+    tag: "v4.1.7@sha256:a6f0bdc079aef5b1ff0fe2c02239585228ec668850fa0747c7c93bd1be59ddca"
   # Hard cap on concurrently-running workflows. Deliberately low until
   # the two extra nodes land (task #34): cluster CPU requests already
   # sit at 45-63% per node with limits overcommitted, and a Kaniko build
@@ -38,6 +43,11 @@ controller:
       memory: 512Mi
 
 server:
+  # MS-17: pinned by digest; renovate.json groups it with the chart.
+  image:
+    registry: quay.io
+    repository: argoproj/argocli
+    tag: "v4.1.7@sha256:7f886a22ed526562d887c132883d99bbef7575d2db7bf123440e59305a65d73f"
   enabled: true
   # `server` auth mode = the UI talks to Kubernetes as the server's own
   # ServiceAccount, with no per-user login. Acceptable only because

@@ -243,6 +243,17 @@
       "groupName": "external-snapshotter"
     },
     {
+      "description": "Argo Workflows: the chart and the server and controller images (pinned by digest in values.yaml, MS-17) must move together; the executor image follows the chart.",
+      "matchPackageNames": [
+        "argo-workflows",
+        "quay.io/argoproj/argocli",
+        "quay.io/argoproj/workflow-controller",
+        "argoproj/argocli",
+        "argoproj/workflow-controller"
+      ],
+      "groupName": "argo-workflows"
+    },
+    {
       "description": "authentik: the chart and the server image (pinned by digest in values.yaml, MS-17) share a version and must move together.",
       "matchPackageNames": [
         "authentik",
