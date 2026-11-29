@@ -101,6 +101,14 @@ prometheusOperator:
       memory: 64Mi
     limits:
       memory: 192Mi
+  # The config-reloader sidecar and init container in the Prometheus and
+  # Alertmanager pods (MS-03): ~22 MiB in Alertmanager and Prometheus, <1m CPU
+  # over 7 days (2026-11-29).
+  prometheusConfigReloader:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
 
 prometheus:
   # HA (2026-11-13): on 2026-11-13 talos3+talos4 shut down together and the only
