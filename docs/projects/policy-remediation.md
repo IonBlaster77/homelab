@@ -70,9 +70,28 @@ time: each restart lost one or two DNS queries from a client on another
 VLAN (the BGP path to the VIP shifting as a pod leaves or rejoins), never a
 run of failures.
 
-Left for MS-17: chart-default images (Longhorn 12, Harbor 7, Argo CD 7,
-cert-manager, CNPG, Kyverno, ...). Pin through chart values where the chart
-takes a digest (most take `image.digest` or `tag: x@sha256:`), one chart at a time.
+Chart images, low-risk group (same day): cert-manager (4 images), Kyverno
+(3), Barman Cloud plugin, Trivy operator + Trivy (server and scan jobs), VPA
+recommender, descheduler, homepage, authentik, Argo Workflows server and
+controller. Each is `repository` + `tag: "vX@sha256:..."` in values.yaml (the
+registry spelled out where the chart splits it, so Renovate looks it up in
+the right place) and a `renovate.json` group per chart, so a chart bump and
+its pinned images land in one PR instead of the chart moving and the image
+staying behind. Checked after each: rollout, errors, and the app working
+(certificates, Kyverno policies ready, no Postgres pod restarted and no WAL
+archive failures, a Trivy scan job on the pinned image, VPA
+recommendations, homepage 200, authentik ready).
+
+Left for MS-17 (~40): Longhorn 12, Harbor 7, Argo CD 7 (manual sync),
+Cilium/hubble (manual sync), monitoring and logging charts, metrics-server,
+snapshot-controller, Matrix, Forgejo, and:
+
+- **CNPG operator: needs a window.** Its image name is passed to every
+  Postgres pod (`OPERATOR_IMAGE_NAME`, the bootstrap init container in all
+  38 pods), so adding a digest would roll all 19 clusters with a switchover
+  each. Do it with the next CNPG upgrade, which rolls them anyway.
+- **Barman sidecar image:** same reason, injected into every Postgres pod.
+- **Longhorn:** pin at its next chart upgrade, when its pods restart anyway.
 
 ## Needs a design decision or more work
 
