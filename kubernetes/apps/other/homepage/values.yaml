@@ -9,6 +9,13 @@ serviceAccount:
   name: homepage
   create: true
 
+# Pod Security restricted (MS-08): declare the RuntimeDefault seccomp profile
+# (every kubelet already defaults to it). Running as non-root is a separate,
+# not yet tested change (the image starts as root).
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+
 env:
   - name: HOMEPAGE_ALLOWED_HOSTS
     value: "home.jupitertech.net,home.jupitertech.net:443,home.jupitertech.net:80"
