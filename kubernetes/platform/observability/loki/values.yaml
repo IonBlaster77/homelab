@@ -5,7 +5,8 @@ loki:
   # Renovate raises image PRs (its helm-values manager needs repository+tag).
   image:
     repository: grafana/loki
-    tag: 3.7.11
+    # MS-17: pinned by digest; Renovate updates tag and digest together.
+    tag: "3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e"
   # Pod Security restricted (MS-08): add the RuntimeDefault seccomp profile
   # (every kubelet already defaults to it) to the chart defaults, which
   # Helm merges in: uid/gid 10001, runAsNonRoot, fsGroup.
@@ -99,7 +100,7 @@ gateway:
 sidecar:
   image:
     repository: kiwigrid/k8s-sidecar
-    tag: 2.14.3
+    tag: "2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"  # MS-17
   # loki-sc-rules (MS-03): ~78 MiB typical, 96 MiB 7-day peak, ~19m CPU p95.
   resources:
     requests:
