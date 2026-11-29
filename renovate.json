@@ -243,11 +243,17 @@
       "groupName": "external-snapshotter"
     },
     {
-      "description": "kube-prometheus-stack: the chart and the operator and config-reloader images (pinned by digest in values.yaml, MS-17) must move together; the chart's other images follow the chart.",
+      "description": "kube-prometheus-stack: the chart and the operator, config-reloader, Grafana, kube-state-metrics and node-exporter images (pinned by digest in values.yaml, MS-17) must move together. The curl and k8s-sidecar helper images update on their own.",
       "matchPackageNames": [
         "kube-prometheus-stack",
         "quay.io/prometheus-operator/prometheus-operator",
         "quay.io/prometheus-operator/prometheus-config-reloader",
+        "docker.io/grafana/grafana",
+        "grafana/grafana",
+        "registry.k8s.io/kube-state-metrics/kube-state-metrics",
+        "kube-state-metrics/kube-state-metrics",
+        "quay.io/prometheus/node-exporter",
+        "prometheus/node-exporter",
         "prometheus-operator/prometheus-operator",
         "prometheus-operator/prometheus-config-reloader"
       ],
