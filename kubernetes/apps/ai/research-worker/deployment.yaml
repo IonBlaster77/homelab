@@ -56,6 +56,19 @@ spec:
         # one else). Key-only auth against a dedicated keypair generated
         # specifically for this; see secret.sops.yaml.
         - name: research-worker
+          readinessProbe:
+            tcpSocket:
+              port: 22
+            periodSeconds: 10
+            failureThreshold: 3
+          # Lenient: restarts only after ~2.5 min unresponsive (MS-07).
+          livenessProbe:
+            tcpSocket:
+              port: 22
+            initialDelaySeconds: 120
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
           image: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
           command:
             - /bin/sh
