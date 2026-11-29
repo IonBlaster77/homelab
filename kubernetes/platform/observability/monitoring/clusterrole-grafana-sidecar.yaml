@@ -1,0 +1,14 @@
+# Grafana's dashboard and datasource sidecars find their ConfigMaps by label in
+# every namespace. The chart's own ClusterRole always adds Secrets as well
+# (MS-22: read every Secret in the cluster). No dashboard or datasource here
+# comes from a Secret, so the sidecars watch ConfigMaps only
+# (sidecar.*.resource: configmap) and Grafana binds to this narrower role
+# instead (grafana.rbac.useExistingClusterRole in values.yaml).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: grafana-sidecar-configmaps
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "watch", "list"]

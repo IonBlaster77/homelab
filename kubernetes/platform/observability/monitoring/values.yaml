@@ -218,6 +218,10 @@ prometheus:
               storage: 50Gi
 
 grafana:
+  # MS-22: bind to the ConfigMaps-only role instead of the chart's
+  # ConfigMaps+Secrets one (clusterrole-grafana-sidecar.yaml).
+  rbac:
+    useExistingClusterRole: grafana-sidecar-configmaps
   # MS-17: Grafana, its sidecars and the dashboard downloader pinned by digest
   # (tag@digest, so Renovate updates both).
   image:
@@ -247,6 +251,12 @@ grafana:
       registry: quay.io
       repository: kiwigrid/k8s-sidecar
       tag: "2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"
+    # MS-22: ConfigMaps only (nothing comes from a Secret); see
+    # clusterrole-grafana-sidecar.yaml.
+    dashboards:
+      resource: configmap
+    datasources:
+      resource: configmap
     resources:
       requests:
         cpu: 10m
