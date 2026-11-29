@@ -237,6 +237,20 @@ spec:
             periodSeconds: 20
         # redis_exporter translates this pod's Redis INFO into /metrics.
         - name: redis-exporter
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9121
+            periodSeconds: 10
+            failureThreshold: 3
+          # Lenient: restarts only after ~2.5 min unresponsive (MS-07).
+          livenessProbe:
+            tcpSocket:
+              port: 9121
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
           image: oliver006/redis_exporter:v1.99.0-alpine
           env:
             - name: REDIS_PASSWORD
