@@ -174,3 +174,20 @@ Notes:
 
 Package lists were made with a one-off Trivy pod in argo-builds, using the
 same pinned image and `packages.tpl` as the verify step.
+
+## Round 4, 2026-11-29: job images
+
+| Image | Before | After | Where |
+|---|---|---|---|
+| curlimages/curl 8.23.0 | 32 | 0 | log-digest, Langfuse trace-retention, AdGuard dns-rewrites hook (one patch file: `monitoring/supply-chain/curl.patch.yaml`) |
+
+- **postgres:19-alpine** (Kea's grafana-grants hook) only went 33 -> 26:
+  the rest is in its Go binaries. The job only runs `psql`, so it now uses
+  the patched kea-admin image instead (postgresql18-client, 0 findings).
+  The patched postgres image is in Harbor but unused.
+- Checked: the Kea grants hook and the AdGuard rewrites hook both completed
+  on the new images.
+- Also 2026-11-29: Paperclip scaled to 0 (project parked; ~90 Critical/High in
+  its Node/Go libraries). paperclip-db and the PVC stay.
+- The .txt files from rounds 3-4 were committed with mode 755 (copied from
+  the Windows side); fixed in b5fb3bb6. Copy with plain `cat >` or chmod after.
