@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: qmcgaw/gluetun:v3.41.3
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/gluetun:v3.41.3-patched.20261129@sha256:853471dbd4cc3e579bca5f04655a2e7086a4ae6e873c88c9f7426ca0d92f82a6
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 50}
+  after: {fixable: 32}
+  remaining: "Go libraries in gluetun itself: upstream"
+check: "VPN connects (public IP is the provider's); qBittorrent UI loads and torrents resume"
+files:
+  packages: gluetun.packages.txt   # every OS package in the patched image
+  changes: gluetun.changes.txt     # what the patch changed (- upstream, + ours)

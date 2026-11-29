@@ -35,7 +35,9 @@ spec:
           - 127.0.0.1
       containers:
         - name: gluetun
-          image: qmcgaw/gluetun:v3.41.3
+          # Our Copacetic-patched copy of qmcgaw/gluetun:v3.41.3 (OS packages; fixable
+          # Critical/High 50 -> 32). Upstream, results, rollback: supply-chain/gluetun.patch.yaml.
+          image: registry.jupitertech.net/homelab/patched/gluetun:v3.41.3-patched.20261129@sha256:853471dbd4cc3e579bca5f04655a2e7086a4ae6e873c88c9f7426ca0d92f82a6
           securityContext:
             capabilities:
               add:

@@ -1,0 +1,14 @@
+-libcrypto3 3.5.7-r0
++libcrypto3 3.5.9-r2
+-libssl3 3.5.7-r0
++libssl3 3.5.9-r2
+-musl 1.2.5-r12
+-musl-utils 1.2.5-r12
+-openvpn 2.6.20-r0
+-pcre2 10.46-r0
++musl 1.2.5-r13
++musl-utils 1.2.5-r13
++openvpn 2.6.23-r0
++pcre2 10.46-r1
+-zlib 1.3.2-r0
++zlib 1.4-r0
