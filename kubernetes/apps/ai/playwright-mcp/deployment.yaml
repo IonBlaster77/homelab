@@ -54,6 +54,10 @@ spec:
         # `install-browser chrome-for-testing` subcommand, or the server
         # fails every browser_navigate call with "Browser not installed".
         - name: install-playwright-mcp
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
           image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
           securityContext:
             runAsNonRoot: true
