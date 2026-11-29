@@ -11,3 +11,11 @@ resources:
     memory: 100Mi
   limits:
     memory: 200Mi
+
+# MS-17: the plugin's own image pinned by digest; renovate.json groups it
+# with the chart. sidecarImage is deliberately NOT pinned here: it is
+# injected into every Postgres pod, so changing it rolls every cluster.
+image:
+  registry: ghcr.io
+  repository: cloudnative-pg/plugin-barman-cloud
+  tag: "v0.16.0@sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882"

@@ -243,6 +243,14 @@
       "groupName": "external-snapshotter"
     },
     {
+      "description": "Barman Cloud plugin: the plugin-barman-cloud chart and the plugin image (pinned by digest in values.yaml, MS-17) must move together. The sidecar image is left to the chart on purpose.",
+      "matchPackageNames": [
+        "plugin-barman-cloud",
+        "ghcr.io/cloudnative-pg/plugin-barman-cloud"
+      ],
+      "groupName": "plugin-barman-cloud"
+    },
+    {
       "description": "Kyverno: the kyverno and kyverno-policies charts and the three images pinned by digest in values.yaml (MS-17) must move together, or a chart bump would keep running the old images.",
       "matchPackageNames": [
         "kyverno",
