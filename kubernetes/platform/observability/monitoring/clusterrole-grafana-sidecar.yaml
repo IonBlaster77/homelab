@@ -4,6 +4,7 @@
 # comes from a Secret, so the sidecars watch ConfigMaps only
 # (sidecar.*.resource: configmap) and Grafana binds to this narrower role
 # instead (grafana.rbac.useExistingClusterRole in values.yaml).
+# Loki's rules sidecar binds to it as well (loki/values.yaml rbac.useExistingRole).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:

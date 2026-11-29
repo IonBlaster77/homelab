@@ -101,8 +101,19 @@ sidecar:
   image:
     repository: kiwigrid/k8s-sidecar
     tag: "2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"  # MS-17
+  # MS-22: watch ConfigMaps only (no loki_rule Secret exists; none of either
+  # kind today). Bound to the ConfigMaps-only ClusterRole below.
+  rules:
+    resource: configmap
   # loki-sc-rules (MS-03): ~78 MiB typical, 96 MiB 7-day peak, ~19m CPU p95.
   resources:
     requests:
       cpu: 10m
       memory: 96Mi
+
+# MS-22: bind the rules sidecar to a ConfigMaps-only ClusterRole instead of
+# the chart's ConfigMaps+Secrets one. The role is defined in the monitoring
+# app (monitoring/clusterrole-grafana-sidecar.yaml) and shared with Grafana's
+# sidecars; it grants get/watch/list on ConfigMaps and nothing else.
+rbac:
+  useExistingRole: grafana-sidecar-configmaps
