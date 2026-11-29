@@ -1,3 +1,4 @@
+# Also replaces the mikrotik-exporter (device stats, see check.py).
 # Same shape as image-update-exporter: stock Python, stdlib-only script from a
 # ConfigMap, metrics on /metrics, scraped by Prometheus.
 apiVersion: apps/v1
@@ -43,6 +44,9 @@ spec:
             # files; hourly means a patch shows on the card within the hour.
             - name: INTERVAL_SECONDS
               value: "3600"
+            # Device stats (CPU, memory, interfaces, DHCP, BGP) every minute.
+            - name: STATS_INTERVAL_SECONDS
+              value: "60"
           ports:
             - containerPort: 9106
               name: metrics
@@ -114,6 +118,6 @@ spec:
       app: routeros-patch-check
   endpoints:
     - port: metrics
-      # Under Prometheus' 5m lookback so the series never go stale between
-      # scrapes (values only change hourly).
-      interval: 2m
+      # Every minute for the device stats (interface counters need it); the
+      # patch metrics only change hourly.
+      interval: 1m

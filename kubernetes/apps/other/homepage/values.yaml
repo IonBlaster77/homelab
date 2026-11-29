@@ -460,13 +460,6 @@ config:
             namespace: monitoring
             app: blackbox-exporter
             podSelector: app=blackbox-exporter
-        - MikroTik Exporter:
-            id: mikrotik-exporter-card
-            description: Router metrics
-            icon: mikrotik.png
-            namespace: monitoring
-            app: mikrotik-exporter
-            podSelector: app=mikrotik-exporter
         - UniFi Poller:
             id: unifi-poller-card
             description: UniFi AP & controller metrics
@@ -770,7 +763,7 @@ config:
             widget:
               type: prometheus
               url: http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090
-              query: mikrotik_system_cpu_load{name="homelab"}
+              query: routeros_system_cpu_load{device="router"}
         - UniFi Network:
             id: unifi-card
             href: https://10.77.10.10

@@ -40,12 +40,9 @@ resources:
   - deployment-blackbox-exporter.yaml
   - service-blackbox-exporter.yaml
   - probe-blackbox-exporter.yaml
-  # MikroTik router exporter
+  # Router API login (read-only). Used by routeros-patch-check since the
+  # mikrotik-exporter was retired (2026-11-29); the file keeps its old name.
   - secret-mikrotik-exporter.sops.yaml
-  - serviceaccount-mikrotik-exporter.yaml
-  - deployment-mikrotik-exporter.yaml
-  - service-mikrotik-exporter.yaml
-  - servicemonitor-mikrotik-exporter.yaml
   # RouterOS patch tracker for the router + aggregation switch (Patch Ops cards)
   - routeros-patch-check
   # UniFi poller

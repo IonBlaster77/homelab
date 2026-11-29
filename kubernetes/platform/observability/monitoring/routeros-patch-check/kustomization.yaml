@@ -1,11 +1,12 @@
-# RouterOS patch tracker: installed vs latest RouterOS, RouterBOARD firmware
+# RouterOS patch tracker and device stats: installed vs latest RouterOS, RouterBOARD firmware
 # drift and pending security fixes for the MikroTik router (Juno, 10.77.10.1)
 # and the CRS317 aggregation switch (10.77.10.2). Feeds the "Device Firmware"
-# cards on Homepage's Patch Ops tab and the RouterOS alerts. See check.py's
+# cards on Homepage's Patch Ops tab and the RouterOS alerts, plus CPU/memory/
+# interface/DHCP/BGP stats every minute (replaced mikrotik-exporter). See check.py's
 # docstring for the metrics.
 #
 # Logins (both read-only RouterOS API users):
-#   router: reuses the mikrotik-exporter's config (secret-mikrotik-exporter.sops.yaml)
+#   router: secret-mikrotik-exporter.sops.yaml (named after the retired exporter)
 #   switch: patchops-monitor in group "monitor" (read,api only, address-limited
 #           to the pod network and the server VLAN) - secret-switch-api.sops.yaml
 #

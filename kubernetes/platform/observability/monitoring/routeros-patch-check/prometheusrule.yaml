@@ -67,3 +67,17 @@ spec:
           annotations:
             summary: "RouterOS patch check hasn't run for over 4h"
             description: "routeros-patch-check's loop is stuck or the pod isn't being scraped."
+    - name: routeros-stats
+      interval: 1m
+      rules:
+        - alert: RouterOSStatsFailing
+          expr: routeros_stats_success == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "RouterOS stats: {{ $labels.device }} unreadable for 15 minutes"
+            description: >-
+              routeros-patch-check can't log in to {{ $labels.device }} over the RouterOS API
+              (TCP 8728). Check the device, its API service and the read-only user. Logs:
+              kubectl -n monitoring logs deploy/routeros-patch-check

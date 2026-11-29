@@ -23,12 +23,28 @@ Metrics (label device = router | switch):
 security/vulnerability). MikroTik sometimes fixes things quietly and
 announces them later on https://mikrotik.com/supportsec, so treat a green
 card as "nothing announced", not a guarantee.
+
+Device stats (replaced nshttpd/mikrotik-exporter on 2026-11-29). Every
+STATS_INTERVAL a second loop reads, over the same API logins:
+  routeros_system_cpu_load{device}                    percent
+  routeros_system_memory_free_bytes / _total_bytes{device}
+  routeros_system_disk_free_bytes / _total_bytes{device}
+  routeros_system_uptime_seconds{device}
+  routeros_interface_{rx,tx}_{bytes,packets,drops,errors}_total{device, interface}
+      counters, every interface that isn't disabled
+  routeros_interface_running{device, interface}       1 = link up
+  routeros_dhcp_leases_bound{device, server}          router only, if it has DHCP servers
+  routeros_bgp_peer_established{device, peer, remote_address}   1 = session up
+  routeros_bgp_peer_prefixes{device, peer, remote_address}      prefixes received
+  routeros_stats_success{device}                      0 = device unreadable last poll
+Any section a device doesn't have (the switch runs no DHCP or BGP) is skipped.
 """
 
 import os, re, socket, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 INTERVAL = int(os.environ.get("INTERVAL_SECONDS", "3600"))
+STATS_INTERVAL = int(os.environ.get("STATS_INTERVAL_SECONDS", "60"))
 PORT = int(os.environ.get("PORT", "9106"))
 UPDATE_BASE = "https://upgrade.mikrotik.com/routeros"
 UA = {"User-Agent": "homelab-routeros-patch-check"}
@@ -53,7 +69,7 @@ DEVICES = [
     },
 ]
 
-state = {"body": "# no run yet\n"}
+state = {"body": "# no run yet\n", "stats": ""}
 changelog_cache = {}  # version -> text, or None for "no such release"
 
 
@@ -402,12 +418,158 @@ def loop():
         time.sleep(INTERVAL)
 
 
+# --- device stats (replaces mikrotik-exporter) ---------------------------------
+
+_DUR = re.compile(r"(\d+)([wdhms])")
+_DUR_S = {"w": 604800, "d": 86400, "h": 3600, "m": 60, "s": 1}
+
+
+def parse_uptime(s):
+    """RouterOS duration ('3w2d4h5m6s', v7 may add 'ms') -> seconds."""
+    s = re.sub(r"\d+ms", "", s or "")
+    return sum(int(n) * _DUR_S[u] for n, u in _DUR.findall(s))
+
+
+def num(v):
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _optional(api, *words):
+    """A command the device may not have (no DHCP/BGP on the switch)."""
+    try:
+        return api.talk(*words)
+    except RuntimeError:
+        return []
+
+
+def collect_stats(dev):
+    user, password = creds_for(dev)
+    api = RouterOS(dev["address"])
+    try:
+        api.login(user, password)
+        res = api.talk("/system/resource/print")[0]
+        ifaces = api.talk("/interface/print")
+        leases = _optional(api, "/ip/dhcp-server/lease/print", "=.proplist=server,status")
+        peers = _optional(api, "/routing/bgp/peer/print")
+    finally:
+        api.close()
+
+    bound = {}
+    for l in leases:
+        if l.get("status") == "bound":
+            srv = l.get("server", "?")
+            bound[srv] = bound.get(srv, 0) + 1
+    return {
+        "res": res,
+        "ifaces": [i for i in ifaces if i.get("disabled") != "true"],
+        "bound": bound,
+        "has_dhcp": bool(leases),
+        "peers": peers,
+    }
+
+
+IFACE_COUNTERS = [
+    ("rx", "bytes", "rx-byte"), ("tx", "bytes", "tx-byte"),
+    ("rx", "packets", "rx-packet"), ("tx", "packets", "tx-packet"),
+    ("rx", "drops", "rx-drop"), ("tx", "drops", "tx-drop"),
+    ("rx", "errors", "rx-error"), ("tx", "errors", "tx-error"),
+]
+
+
+def render_stats(results):
+    """results: {device: stats dict or None}. Returns exposition text."""
+    out = []
+
+    def metric(name, help_, typ, rows):
+        if rows:
+            out.append(f"# HELP {name} {help_}")
+            out.append(f"# TYPE {name} {typ}")
+            out.extend(rows)
+
+    sysm = {k: [] for k in ("cpu", "memf", "memt", "dskf", "dskt", "up")}
+    ifm = {(d, k): [] for d, k, _ in IFACE_COUNTERS}
+    running, dhcp, bgp_up, bgp_pfx = [], [], [], []
+    for dev, st in results.items():
+        if not st:
+            continue
+        lbl = f'device="{esc(dev)}"'
+        r = st["res"]
+        for key, field in (("cpu", "cpu-load"), ("memf", "free-memory"), ("memt", "total-memory"),
+                           ("dskf", "free-hdd-space"), ("dskt", "total-hdd-space")):
+            v = num(r.get(field))
+            if v is not None:
+                sysm[key].append(f"{{{lbl}}} {v}")
+        sysm["up"].append(f"{{{lbl}}} {parse_uptime(r.get('uptime'))}")
+        for i in st["ifaces"]:
+            il = f'{lbl},interface="{esc(i.get("name", "?"))}"'
+            for d, k, field in IFACE_COUNTERS:
+                v = num(i.get(field))
+                if v is not None:
+                    ifm[(d, k)].append(f"{{{il}}} {v}")
+            running.append(f"{{{il}}} {int(i.get('running') == 'true')}")
+        if st["has_dhcp"]:
+            for srv, n in sorted(st["bound"].items()):
+                dhcp.append(f'{{{lbl},server="{esc(srv)}"}} {n}')
+        for p in st["peers"]:
+            if p.get("disabled") == "true":
+                continue
+            pl = f'{lbl},peer="{esc(p.get("name", "?"))}",remote_address="{esc(p.get("remote-address", ""))}"'
+            bgp_up.append(f"{{{pl}}} {int(p.get('state') == 'established')}")
+            pfx = num(p.get("prefix-count"))
+            if pfx is not None:
+                bgp_pfx.append(f"{{{pl}}} {pfx}")
+
+    def rows(name, items):
+        return [name + s for s in items]
+
+    metric("routeros_system_cpu_load", "CPU load, percent.", "gauge", rows("routeros_system_cpu_load", sysm["cpu"]))
+    metric("routeros_system_memory_free_bytes", "Free memory.", "gauge", rows("routeros_system_memory_free_bytes", sysm["memf"]))
+    metric("routeros_system_memory_total_bytes", "Total memory.", "gauge", rows("routeros_system_memory_total_bytes", sysm["memt"]))
+    metric("routeros_system_disk_free_bytes", "Free storage.", "gauge", rows("routeros_system_disk_free_bytes", sysm["dskf"]))
+    metric("routeros_system_disk_total_bytes", "Total storage.", "gauge", rows("routeros_system_disk_total_bytes", sysm["dskt"]))
+    metric("routeros_system_uptime_seconds", "Time since the device booted.", "gauge", rows("routeros_system_uptime_seconds", sysm["up"]))
+    for d, k, _ in IFACE_COUNTERS:
+        n = f"routeros_interface_{d}_{k}_total"
+        metric(n, f"Interface {d} {k} since boot.", "counter", rows(n, ifm[(d, k)]))
+    metric("routeros_interface_running", "1 if the interface link is up.", "gauge", rows("routeros_interface_running", running))
+    metric("routeros_dhcp_leases_bound", "Bound DHCP leases per DHCP server.", "gauge", rows("routeros_dhcp_leases_bound", dhcp))
+    metric("routeros_bgp_peer_established", "1 if the BGP session is established.", "gauge", rows("routeros_bgp_peer_established", bgp_up))
+    metric("routeros_bgp_peer_prefixes", "Prefixes received from the BGP peer.", "gauge", rows("routeros_bgp_peer_prefixes", bgp_pfx))
+    metric("routeros_stats_success", "0 if the device could not be read on the last stats poll.", "gauge",
+           [f'routeros_stats_success{{device="{esc(dev)}"}} {int(st is not None)}' for dev, st in results.items()])
+    return "\n".join(out) + "\n"
+
+
+def stats_once():
+    results = {}
+    for dev in DEVICES:
+        try:
+            results[dev["device"]] = collect_stats(dev)
+        except Exception as e:
+            results[dev["device"]] = None
+            # never log credentials: only the device and the error text
+            print(f"{dev['device']}: stats failed: {type(e).__name__}: {e}", flush=True)
+    state["stats"] = render_stats(results)
+
+
+def stats_loop():
+    while True:
+        try:
+            stats_once()
+        except Exception as e:
+            print(f"stats run failed: {type(e).__name__}: {e}", flush=True)
+        time.sleep(STATS_INTERVAL)
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path not in ("/metrics", "/healthz"):
             self.send_error(404)
             return
-        body = state["body"].encode() if self.path == "/metrics" else b"ok\n"
+        body = (state["body"] + state["stats"]).encode() if self.path == "/metrics" else b"ok\n"
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -421,7 +583,9 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if os.environ.get("RUN_ONCE"):
         run_once()
-        print(state["body"])
+        stats_once()
+        print(state["body"] + state["stats"])
     else:
         threading.Thread(target=loop, daemon=True).start()
+        threading.Thread(target=stats_loop, daemon=True).start()
         ThreadingHTTPServer(("", PORT), Handler).serve_forever()

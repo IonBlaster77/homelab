@@ -97,7 +97,8 @@ spec:
 # 10.77.10.5 = HP 1930 Instant On PoE access switch. Port 80 because it is
 # the one port all three answer from the cluster (the CRS317 limits ssh to
 # VLANs 10/110; the Dell has no SSH yet). The router (10.77.10.1) is left
-# out: mikrotik-exporter already covers it.
+# out: routeros-patch-check reads it over the API every minute
+# (routeros_stats_success).
 apiVersion: monitoring.coreos.com/v1
 kind: Probe
 metadata:
