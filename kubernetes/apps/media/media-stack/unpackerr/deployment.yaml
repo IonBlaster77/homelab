@@ -17,6 +17,9 @@ spec:
     spec:
       serviceAccountName: unpackerr
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: unpackerr
           image: golift/unpackerr:v1.0.1

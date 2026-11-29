@@ -20,6 +20,9 @@ spec:
     spec:
       serviceAccountName: arr-dashboard
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: arr-dashboard
           image: khak1s/arr-dashboard:2.25.3

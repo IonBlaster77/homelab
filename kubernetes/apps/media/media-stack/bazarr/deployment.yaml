@@ -20,6 +20,9 @@ spec:
     spec:
       serviceAccountName: bazarr
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: bazarr
           image: ghcr.io/linuxserver/bazarr:v1.6.2-ls374
