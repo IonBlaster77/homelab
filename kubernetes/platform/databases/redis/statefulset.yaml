@@ -69,6 +69,10 @@ spec:
         # Configs go in an emptyDir (Sentinel rewrites its file at runtime
         # and the password must not land on the PVC).
         - name: config
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
           image: redis:8.12.0-alpine
           env:
             - name: REDIS_PASSWORD
