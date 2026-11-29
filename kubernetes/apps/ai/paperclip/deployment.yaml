@@ -12,7 +12,10 @@ metadata:
   name: paperclip
   namespace: paperclip
 spec:
-  replicas: 1
+  # Scaled to 0 on 2026-11-29: project parked, and its image carried ~90 Critical/High
+  # findings (Node/Go, already on the newest release). Data stays in paperclip-db
+  # and the PVC. Set back to 1 to resume.
+  replicas: 0
   # One RWO volume: never two pods at once.
   strategy:
     type: Recreate
