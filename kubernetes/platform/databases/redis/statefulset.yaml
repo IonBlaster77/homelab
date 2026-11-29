@@ -73,7 +73,7 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          image: redis:8.12.0-alpine
+          image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
           env:
             - name: REDIS_PASSWORD
               valueFrom:
@@ -166,7 +166,7 @@ spec:
               drop: [ALL]
       containers:
         - name: redis
-          image: redis:8.12.0-alpine
+          image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
           command: ["redis-server", "/etc/redis/redis.conf"]
           env:
             - name: REDIS_PASSWORD
@@ -206,7 +206,7 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 20
         - name: sentinel
-          image: redis:8.12.0-alpine
+          image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
           command: ["redis-sentinel", "/etc/redis/sentinel.conf"]
           ports:
             - containerPort: 26379
@@ -251,7 +251,7 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
-          image: oliver006/redis_exporter:v1.99.0-alpine
+          image: oliver006/redis_exporter:v1.99.0-alpine@sha256:7c3fbd30b73ffa151654f092713ff7b39a98dcbf35266439c4e8f08ad93b005e
           env:
             - name: REDIS_PASSWORD
               valueFrom:
