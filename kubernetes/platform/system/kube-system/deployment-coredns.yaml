@@ -51,9 +51,6 @@ spec:
         k8s-app: kube-dns
     spec:
       automountServiceAccountToken: true
-      securityContext:
-        seccompProfile:
-          type: RuntimeDefault
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -131,7 +128,9 @@ spec:
       priorityClassName: system-cluster-critical
       restartPolicy: Always
       schedulerName: default-scheduler
-      securityContext: {}
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: coredns
       terminationGracePeriodSeconds: 30
       tolerations:
