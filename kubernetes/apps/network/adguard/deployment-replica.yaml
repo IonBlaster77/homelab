@@ -30,6 +30,11 @@ spec:
               topologyKey: kubernetes.io/hostname
       # Household DNS: evicted after ordinary pods (docs/projects/oom-protection.md).
       priorityClassName: homelab-critical
+      serviceAccountName: adguard-replica
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: adguard
           image: adguard/adguardhome:v1.0.0
