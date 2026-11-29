@@ -63,6 +63,7 @@ existingSecretSecretKey: harbor-secrets
 # chart when it ships. 2.16 migrates the registry DB on first start (one-way;
 # backup harbor-db-pre-2-16 taken first).
 core:
+  serviceAccountName: harbor-core  # MS-15: own account (serviceaccounts.yaml)
   image:
     repository: docker.io/goharbor/harbor-core
     tag: v2.16.0
@@ -80,6 +81,7 @@ core:
       memory: 768Mi
 
 jobservice:
+  serviceAccountName: harbor-jobservice  # MS-15: own account (serviceaccounts.yaml)
   image:
     repository: docker.io/goharbor/harbor-jobservice
     tag: v2.16.0
@@ -94,6 +96,7 @@ jobservice:
       memory: 128Mi
 
 registry:
+  serviceAccountName: harbor-registry  # MS-15: own account (serviceaccounts.yaml)
   existingSecret: harbor-secrets
   existingSecretKey: REGISTRY_HTTP_SECRET
   credentials:
@@ -124,6 +127,7 @@ registry:
         memory: 128Mi
 
 nginx:
+  serviceAccountName: harbor-nginx  # MS-15: own account (serviceaccounts.yaml)
   image:
     repository: docker.io/goharbor/nginx-photon
     tag: v2.16.0
@@ -137,6 +141,7 @@ nginx:
       memory: 384Mi
 
 portal:
+  serviceAccountName: harbor-portal  # MS-15: own account (serviceaccounts.yaml)
   image:
     repository: docker.io/goharbor/harbor-portal
     tag: v2.16.0
@@ -149,6 +154,7 @@ portal:
       memory: 128Mi
 
 exporter:
+  serviceAccountName: harbor-exporter  # MS-15: own account (serviceaccounts.yaml)
   image:
     repository: docker.io/goharbor/harbor-exporter
     tag: v2.16.0
@@ -203,6 +209,7 @@ redis:
 
 # --- Scanning and metrics ----------------------------------------------------
 trivy:
+  serviceAccountName: harbor-trivy  # MS-15: own account (serviceaccounts.yaml)
   enabled: true
   image:
     repository: docker.io/goharbor/trivy-adapter-photon

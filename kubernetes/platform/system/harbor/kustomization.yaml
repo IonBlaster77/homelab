@@ -15,6 +15,7 @@ helmCharts:
       - values-secret.sops.yaml
 resources:
   - namespace.yaml
+  - serviceaccounts.yaml
   - secret-harbor.sops.yaml
   - secret-harbor-signing.sops.yaml
   - cluster-harbor-db.yaml
