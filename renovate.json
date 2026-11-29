@@ -243,6 +243,14 @@
       "groupName": "external-snapshotter"
     },
     {
+      "description": "VPA: the vertical-pod-autoscaler chart (kustomize helmCharts) and the recommender image (pinned by digest in values.yaml, MS-17) must move together.",
+      "matchPackageNames": [
+        "vertical-pod-autoscaler",
+        "registry.k8s.io/autoscaling/vpa-recommender"
+      ],
+      "groupName": "vertical-pod-autoscaler"
+    },
+    {
       "description": "Trivy Operator: the trivy-operator chart and the operator and Trivy images (pinned by digest in values.yaml, MS-17) must move together.",
       "matchPackageNames": [
         "trivy-operator",

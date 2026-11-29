@@ -23,6 +23,10 @@ containerSecurityContext:
       - ALL
 
 recommender:
+  # MS-17: pinned by digest; renovate.json groups it with the chart.
+  image:
+    repository: registry.k8s.io/autoscaling/vpa-recommender
+    tag: "1.8.1@sha256:edf874b830984d1df9d60f839874eba42de3465051922b929754edc42ea0f69b"
   # One replica: a restart only delays recommendations (history is kept in
   # VerticalPodAutoscalerCheckpoint objects), so no need for two.
   replicas: 1
