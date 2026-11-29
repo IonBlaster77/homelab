@@ -22,6 +22,9 @@ spec:
         research-worker/entrypoint-rev: "2026-10-28-gnu-tools-skill-path"
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: research-worker-sa
       restartPolicy: Always
       affinity:
