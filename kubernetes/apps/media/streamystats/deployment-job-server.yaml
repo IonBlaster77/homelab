@@ -21,6 +21,9 @@ spec:
     spec:
       serviceAccountName: job-server
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: job-server
           # Our Copacetic-patched copy of ghcr.io/fredrikburmester/streamystats-job-server:v2.22.3 (OS packages; fixable

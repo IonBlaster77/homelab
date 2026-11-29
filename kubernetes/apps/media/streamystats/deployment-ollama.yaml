@@ -30,6 +30,9 @@ spec:
     spec:
       serviceAccountName: ollama
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: ollama
           image: ollama/ollama:0.40.19
