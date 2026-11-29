@@ -206,6 +206,22 @@ trivy:
           - "/root/.npm/**"
           - "root/.npm/**"
   server:
+    # Pod Security restricted (MS-08): what the server already runs as
+    # (uid 65534, no capabilities, the runtime default seccomp filter),
+    # now written down. Chart defaults lack seccomp and the no-escalation
+    # and drop-ALL settings.
+    podSecurityContext:
+      runAsUser: 65534
+      runAsNonRoot: true
+      fsGroup: 65534
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      privileged: false
+      readOnlyRootFilesystem: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
     resources:
       requests:
         cpu: 100m
@@ -218,3 +234,13 @@ trivy:
 # copy of Docker Hub: same digest), so the pull goes through Harbor (MS-16).
 image:
   registry: docker.io
+
+# Pod Security restricted (MS-08) for the operator pod: it already runs as
+# uid 10000 (the image user) under the runtime default seccomp filter; the
+# chart leaves the pod securityContext empty. The container securityContext
+# (no escalation, drop ALL, read-only root) is already the chart default.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10000
+  seccompProfile:
+    type: RuntimeDefault
