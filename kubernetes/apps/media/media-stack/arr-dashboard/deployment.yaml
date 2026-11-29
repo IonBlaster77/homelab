@@ -20,12 +20,22 @@ spec:
     spec:
       serviceAccountName: arr-dashboard
       automountServiceAccountToken: false
+      # Pod Security restricted (MS-08): the image has a rootless mode (start.sh
+      # skips user management when not root) and /config is already owned by
+      # 1000:1000, the node user its processes ran as. PUID/PGID below match.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: arr-dashboard
           image: khak1s/arr-dashboard:2.25.3@sha256:df7f1a5ce62a32944f5fc7e93d04c6b828ab317d196634f42204f6674ba77341
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           ports:
             - name: web
               containerPort: 3000
