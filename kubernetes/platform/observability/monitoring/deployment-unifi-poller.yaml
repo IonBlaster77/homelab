@@ -17,6 +17,9 @@ spec:
     spec:
       serviceAccountName: unifi-poller
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: unifi-poller
           image: ghcr.io/unpoller/unpoller:v5.10.2

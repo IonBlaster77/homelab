@@ -22,6 +22,9 @@ spec:
     spec:
       serviceAccountName: blackbox-exporter
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: blackbox-exporter
           image: prom/blackbox-exporter:v0.29.1
