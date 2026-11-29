@@ -1,6 +1,6 @@
 # Policy remediation backlog (Kyverno MS-xx)
 
-**Status:** batches 1 and 2 done 2026-11-29 (below). Everything else is listed here
+**Status:** batches 1-3 done 2026-11-29 (below). Everything else is listed here
 with what it needs, so it can be picked up one item at a time. The rules are
 in [`manifest-standards.md`](manifest-standards.md) and
 [`kubernetes/platform/security/kyverno/README.md`](../../kubernetes/platform/security/kyverno/README.md).
@@ -48,15 +48,16 @@ the whole app. A second pod `securityContext:` key in CoreDNS (the file had
 until fixed (d3543c50); nothing was applied meanwhile. Build the app (or the
 file in a scratch kustomization) before pushing.
 
-## Ready, but needs a quiet window
+## Batch 3: done (2026-11-29)
 
-Same edit as batch 1, held back because these restart LAN-critical services
-with `strategy: Recreate`, so each restart is a short outage.
+517 -> 496 failing workload results (21 closed, 0 new).
 
-| Workload | Change | Why wait |
+| Rule | What changed | Notes |
 |---|---|---|
-| `adguard-primary`, `adguard-replica` | MS-14 `false` + MS-15 own ServiceAccount (no RBAC today) + seccomp RuntimeDefault | Both are `Recreate` and would restart together in one sync: LAN DNS down for ~30 s. Do them in two commits, replica first, checking DNS between |
-| `kea-dhcp4` | Same, plus requests for the `db-schema` init container (10m / 16Mi; ~5 MiB peak) | DHCP blip; leases renew, but do it outside busy hours |
+| MS-14, MS-15, seccomp, MS-03 | `adguard-primary`, `adguard-replica`, `kea-dhcp4`: own ServiceAccount, no token, RuntimeDefault seccomp; Kea's `db-schema` init container 10m / 16Mi | One pod per push. The DNS VIP (10.77.20.53) is L2-announced from one node and BGP-advertised from every node with a ready pod (`externalTrafficPolicy: Local`): restart the pod **not** holding the `cilium-l2announce-adguard.adguard-dns` lease first. A half-second query loop from VLAN 110 saw no gap from either restart (its only misses were a 56 s periodic drop on that client's path, also seen with nothing changing). Kea had no leases in its database and none logged in 7 days, so its restart touched no clients |
+| MS-14 (`true`) | cert-manager controller, webhook, cainjector (chart values); VPA recommender and descheduler (kustomize `patches` on their `helmCharts`); snapshot-controller (its app.yaml patch). All already mounted the token by default | cnpg, barman-cloud, metrics-server and argo-workflows charts have no value for it and are Helm sources in Argo CD (no kustomize step): exception, or move them to `helmCharts` |
+| MS-13 | `readOnlyRootFilesystem: true` on blackbox-exporter, mikrotik-exporter, unifi-poller, log-digest | Checked first: no files written since start, stdout-only logging, a pipes-only script. log-digest tested with a throwaway Job from its own spec (curl to Loki OK, writes refused) |
+| MS-11 | `argocd` namespace: `enforce: restricted` via `managedNamespaceMetadata` | Every pod and the redis-secret-init hook Job already met it; applied with a no-prune sync |
 
 ## Needs a design decision or more work
 
@@ -131,16 +132,16 @@ kube-system (needs `privileged`), default, kube-public, kube-node-lease
 managing kube-system's Namespace object from Argo CD risks a prune deleting it.
 Decision: label them in the Talos machine config / once by hand, or add
 Namespace manifests with `Prune=false,Delete=false`.
-argocd (`restricted` passes the dry run) waits for a deliberate Argo CD sync.
 
 ### MS-14 / MS-15: chart-managed workloads
 
 Set through chart values where the chart offers them, a reviewed exception
 otherwise. `true` for the API users, `false` for the rest:
-- **Call the API (`true`):** argo-workflows (server, controller),
-  cert-manager (3), cnpg operator, barman-cloud plugin, metrics-server,
-  snapshot-controller, vpa recommender, alloy, descheduler, Longhorn (manager,
-  CSI, driver, backups), authentik-worker (outpost management).
+- **Call the API (`true`), still to do:** argo-workflows (server, controller),
+  cnpg operator, barman-cloud plugin, metrics-server (no chart value; see
+  batch 3), alloy, Longhorn (manager, CSI, driver, backups), authentik-worker
+  (outpost management). Done in batch 3: cert-manager (3), snapshot-controller,
+  vpa recommender, descheduler.
 - **Don't (`false` + own ServiceAccount):** authentik-server, longhorn-ui,
   forgejo, nextcloud (+ cron), Harbor (7), pgadmin.
 
