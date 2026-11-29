@@ -24,6 +24,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mikrotik-exporter
+          securityContext:
+            readOnlyRootFilesystem: true
           readinessProbe:
             tcpSocket:
               port: 9436

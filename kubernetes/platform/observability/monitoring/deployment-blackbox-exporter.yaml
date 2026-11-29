@@ -27,6 +27,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: blackbox-exporter
+          securityContext:
+            readOnlyRootFilesystem: true
           readinessProbe:
             httpGet:
               path: /-/healthy

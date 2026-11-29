@@ -37,6 +37,7 @@ spec:
                   memory: 32Mi
               image: curlimages/curl:8.23.0
               securityContext:
+                readOnlyRootFilesystem: true
                 allowPrivilegeEscalation: false
                 capabilities:
                   drop: ["ALL"]

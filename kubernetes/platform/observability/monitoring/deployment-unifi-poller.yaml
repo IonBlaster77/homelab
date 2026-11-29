@@ -22,6 +22,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: unifi-poller
+          securityContext:
+            readOnlyRootFilesystem: true
           readinessProbe:
             httpGet:
               path: /health
