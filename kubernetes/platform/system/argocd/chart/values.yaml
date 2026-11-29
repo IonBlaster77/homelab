@@ -261,8 +261,10 @@ argo-cd:
     # repository = the chart's default, spelled out so Renovate can identify
     # the image (a bare tag is invisible to it). Minors arrive as normal PRs
     # (renovate.json); check upstream Argo CD's tested Redis before merging.
+    # public.ecr.aws, not the chart default ecr-public.aws.com: the same
+    # registry (same digest), but only public.ecr.aws is Harbor-mirrored (MS-16).
     image:
-      repository: ecr-public.aws.com/docker/library/redis
+      repository: public.ecr.aws/docker/library/redis
       tag: 8.12.0-alpine
     # ~16 MiB typical, 52 MiB peak
     resources:
