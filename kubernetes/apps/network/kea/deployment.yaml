@@ -39,7 +39,9 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          image: jonasal/kea-admin:3.2.1-alpine
+          # Our Copacetic-patched copy of jonasal/kea-admin:3.2.1-alpine (OS packages; fixable
+          # Critical/High 106 -> 0). Upstream, results, rollback: supply-chain/kea-admin.patch.yaml.
+          image: registry.jupitertech.net/homelab/patched/kea-admin:3.2.1-alpine-patched.20261129@sha256:52a7823e11a63a5b40f0b9bc5822f424d616600cb13a8443eea8a75397303b43
           command: ["/bin/sh", "-c"]
           args:
             - |
@@ -61,7 +63,9 @@ spec:
                   key: password
       containers:
         - name: kea-dhcp4
-          image: jonasal/kea-dhcp4:3.2.1-alpine
+          # Our Copacetic-patched copy of jonasal/kea-dhcp4:3.2.1-alpine (OS packages; fixable
+          # Critical/High 62 -> 0). Upstream, results, rollback: supply-chain/kea-dhcp4.patch.yaml.
+          image: registry.jupitertech.net/homelab/patched/kea-dhcp4:3.2.1-alpine-patched.20261129@sha256:7b9d0baea394780edec0c1e4f602a275b19521c7e1176a31aa7f5f904e890768
           command: ["/bin/sh", "-c"]
           args:
             - |
