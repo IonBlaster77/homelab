@@ -42,6 +42,11 @@ spec:
                 requests:
                   cpu: 10m
                   memory: 64Mi
+            # MS-14: it watches VolumeSnapshots through the API (it already
+            # had the token by default); the pod field now says so.
+            - op: add
+              path: /spec/template/spec/automountServiceAccountToken
+              value: true
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
