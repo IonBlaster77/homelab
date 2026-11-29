@@ -25,7 +25,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: prowlarr
-          image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls170
+          # Our Copacetic-patched copy of ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls170 (OS packages; fixable
+          # Critical/High 6 -> 0). Upstream, results, rollback: supply-chain/prowlarr.patch.yaml.
+          image: registry.jupitertech.net/homelab/patched/prowlarr:3.1.0.5799-ls170-patched.20261129@sha256:43e7f672484aa687277bc28ff8875e14981030b3a345e9ff89adaf75d655fe43
           ports:
             - containerPort: 9696
           env:

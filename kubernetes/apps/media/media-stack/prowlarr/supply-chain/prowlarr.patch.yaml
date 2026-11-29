@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls170
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/prowlarr:3.1.0.5799-ls170-patched.20261129@sha256:43e7f672484aa687277bc28ff8875e14981030b3a345e9ff89adaf75d655fe43
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 6}
+  after: {fixable: 0}
+  remaining: "none"
+check: "UI loads; /ping ok; indexers listed and apps synced"
+files:
+  packages: prowlarr.packages.txt   # every OS package in the patched image
+  changes: prowlarr.changes.txt     # what the patch changed (- upstream, + ours)
