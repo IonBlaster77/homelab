@@ -2,6 +2,10 @@ installCRDs: true
 # OOM protection (docs/projects/oom-protection.md): evicted after ordinary
 # pods; requests from 7-day use, memory limit ~2x the 30-day peak, never a CPU
 # limit. Sized 2026-11-07.
+# MS-14: the controller pod calls the API (it already had the token by
+# default); the pod field now says so.
+automountServiceAccountToken: true
+
 global:
   priorityClassName: homelab-critical
 # controller: ~38 MiB typical, 87 MiB peak
@@ -24,6 +28,8 @@ tolerations:
     operator: "Exists"
     effect: "NoSchedule"
 webhook:
+  # MS-14: the webhook reads its serving Secret through the API.
+  automountServiceAccountToken: true
   # ~26 MiB typical, 62 MiB peak
   resources:
     requests:
@@ -36,6 +42,8 @@ webhook:
       operator: "Exists"
       effect: "NoSchedule"
 cainjector:
+  # MS-14: cainjector patches CA bundles through the API.
+  automountServiceAccountToken: true
   # ~145 MiB typical, 167 MiB peak
   resources:
     requests:
