@@ -98,18 +98,51 @@ cilium:
             cpu: 10m
             memory: 32Mi
     metrics:
-      enabled:
-        - dns
-        - drop
-        - tcp
-        - flow
-        - icmp
-        - http
-        - policy
+      # All Hubble metrics are dynamic (2026-11-29): read from the
+      # cilium-dynamic-metrics-config ConfigMap and reloaded without agent
+      # restarts. Cilium's docs clear the static list when dynamic is used.
+      enabled: []
       serviceMonitor:
         enabled: true
         labels:
           release: monitoring
+      dynamic:
+        enabled: true
+        config:
+          content:
+            # Same metrics as the old static list, same labels.
+            - name: drop
+            - name: tcp
+            - name: flow
+            - name: icmp
+            - name: http
+            - name: policy
+            # Names each workload looks up (for toFQDNs egress rules, MS-10).
+            - name: dns
+              contextOptions:
+                - name: query
+                - name: ignoreAAAA
+                - name: sourceContext
+                  values: [workload-name, reserved-identity]
+                - name: labelsContext
+                  values: [source_namespace]
+            # Who talks to whom on which port, for writing the default-deny
+            # CiliumNetworkPolicies (MS-10) from real traffic. New-direction
+            # flows only (replies excluded, so return ports never become
+            # series). Kept 60 days by Prometheus:
+            # hubble_port_distribution_total by source/destination(_namespace).
+            # It cannot tell NodePort from LoadBalancer traffic (both arrive
+            # SNATed from a node IP), so it is no evidence for MS-24.
+            - name: port-distribution
+              contextOptions:
+                - name: sourceContext
+                  values: [workload-name, reserved-identity]
+                - name: destinationContext
+                  values: [workload-name, reserved-identity]
+                - name: labelsContext
+                  values: [source_namespace, destination_namespace]
+              includeFilters:
+                - reply: [false]
   cgroup:
     autoMount:
       enabled: false
