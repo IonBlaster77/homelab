@@ -38,7 +38,7 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
-          image: ghcr.io/unpoller/unpoller:v5.10.2
+          image: ghcr.io/unpoller/unpoller:v5.10.2@sha256:1bd77eecb10f00c2f57d33a63fc1b3ccca73f3b5f0a9d13d2f9ab467e32bd6fb
           ports:
             - containerPort: 9130
               name: metrics

@@ -43,7 +43,7 @@ spec:
             requests:
               cpu: 10m
               memory: 32Mi
-          image: nshttpd/mikrotik-exporter:1.0.11
+          image: nshttpd/mikrotik-exporter:1.0.11@sha256:a8b49db9adefb8a1a005a5422b94c7eb7b24e7f577f7b5710183c8adf5bc84e3
           # The image entrypoint (scripts/start.sh) ignores container args and
           # branches on the CONFIG_FILE env var: if unset it runs broken
           # single-device mode ("missing required param..."); if set it runs
