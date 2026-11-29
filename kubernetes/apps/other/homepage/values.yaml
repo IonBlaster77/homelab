@@ -16,6 +16,14 @@ podSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 
+# MS-03: ~150-190 MiB typical, 330 MiB 7-day peak, ~19m CPU p95 (2026-11-29).
+# Requests only for now (it had none: BestEffort); a memory limit is a
+# separate decision (docs/projects/oom-protection.md).
+resources:
+  requests:
+    cpu: 25m
+    memory: 256Mi
+
 env:
   - name: HOMEPAGE_ALLOWED_HOSTS
     value: "home.jupitertech.net,home.jupitertech.net:443,home.jupitertech.net:80"
