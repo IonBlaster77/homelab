@@ -161,6 +161,12 @@ grafana:
       memory: 768Mi
     limits:
       memory: 2Gi
+  # The download-dashboards init container (MS-03): ~11 MiB peak.
+  downloadDashboards:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
   # The dashboard/datasource sidecars: ~90 MiB each, flat
   sidecar:
     resources:
