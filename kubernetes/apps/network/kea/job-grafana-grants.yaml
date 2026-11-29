@@ -12,7 +12,10 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: grants
-          image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+          # Only psql is needed: reuse the patched kea-admin image (postgresql18-client,
+          # 0 fixable Critical/High; already pulled for Kea's schema init container).
+          # Was postgres:19-alpine, whose Go binaries kept 26 findings after patching.
+          image: registry.jupitertech.net/homelab/patched/kea-admin:3.2.1-alpine-patched.20261129@sha256:52a7823e11a63a5b40f0b9bc5822f424d616600cb13a8443eea8a75397303b43
           command: ["/bin/sh", "-c"]
           args:
             - |
