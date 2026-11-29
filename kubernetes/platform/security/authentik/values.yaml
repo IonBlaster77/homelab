@@ -10,6 +10,11 @@ authentik:
 # requests from 7-day use, limits ~2x the 30-day peak, CPU requests from the
 # 7-day average, never a CPU limit.
 global:
+  # MS-17: server and worker image pinned by digest; renovate.json groups it
+  # with the chart.
+  image:
+    repository: ghcr.io/goauthentik/server
+    tag: "2026.8.7@sha256:1675a017c46ba7f4f15333aeafeeb64538c581673bcbcd36af872cdf7de4e7f7"
   priorityClassName: homelab-critical
   # Pod Security restricted (MS-08): declare the RuntimeDefault seccomp profile
   # on the server and worker pods (every kubelet already defaults to it).

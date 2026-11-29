@@ -243,6 +243,14 @@
       "groupName": "external-snapshotter"
     },
     {
+      "description": "authentik: the chart and the server image (pinned by digest in values.yaml, MS-17) share a version and must move together.",
+      "matchPackageNames": [
+        "authentik",
+        "ghcr.io/goauthentik/server"
+      ],
+      "groupName": "authentik"
+    },
+    {
       "description": "descheduler: the chart (kustomize helmCharts) and its image (pinned by digest in values.yaml, MS-17) must move together.",
       "matchPackageNames": [
         "descheduler",
