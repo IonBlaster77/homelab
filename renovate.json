@@ -243,6 +243,17 @@
       "groupName": "external-snapshotter"
     },
     {
+      "description": "kube-prometheus-stack: the chart and the operator and config-reloader images (pinned by digest in values.yaml, MS-17) must move together; the chart's other images follow the chart.",
+      "matchPackageNames": [
+        "kube-prometheus-stack",
+        "quay.io/prometheus-operator/prometheus-operator",
+        "quay.io/prometheus-operator/prometheus-config-reloader",
+        "prometheus-operator/prometheus-operator",
+        "prometheus-operator/prometheus-config-reloader"
+      ],
+      "groupName": "kube-prometheus-stack"
+    },
+    {
       "description": "Grafana Alloy: the alloy chart and its image (pinned by digest in values.yaml, MS-17) must move together.",
       "matchPackageNames": [
         "alloy",

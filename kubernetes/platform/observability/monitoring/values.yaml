@@ -95,6 +95,14 @@ kube-state-metrics:
 
 # ~43 MiB typical, 79 MiB peak
 prometheusOperator:
+  # MS-17: operator and config-reloader pinned by digest (tag@digest so
+  # Renovate updates both; renovate.json groups them with the chart).
+  # Prometheus and Alertmanager are NOT pinned: the chart copies their tag
+  # into the CR version field, which must stay a plain version.
+  image:
+    registry: quay.io
+    repository: prometheus-operator/prometheus-operator
+    tag: "v0.95.2@sha256:7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29"
   resources:
     requests:
       cpu: 10m
@@ -105,6 +113,10 @@ prometheusOperator:
   # Alertmanager pods (MS-03): ~22 MiB in Alertmanager and Prometheus, <1m CPU
   # over 7 days (2026-11-29).
   prometheusConfigReloader:
+    image:
+      registry: quay.io
+      repository: prometheus-operator/prometheus-config-reloader
+      tag: "v0.95.2@sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304"
     resources:
       requests:
         cpu: 10m
