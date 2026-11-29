@@ -6,6 +6,12 @@ loki:
   image:
     repository: grafana/loki
     tag: 3.7.11
+  # Pod Security restricted (MS-08): add the RuntimeDefault seccomp profile
+  # (every kubelet already defaults to it) to the chart defaults, which
+  # Helm merges in: uid/gid 10001, runAsNonRoot, fsGroup.
+  podSecurityContext:
+    seccompProfile:
+      type: RuntimeDefault
   auth_enabled: false
   commonConfig:
     replication_factor: 1
