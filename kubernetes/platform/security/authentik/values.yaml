@@ -11,6 +11,11 @@ authentik:
 # 7-day average, never a CPU limit.
 global:
   priorityClassName: homelab-critical
+  # Pod Security restricted (MS-08): declare the RuntimeDefault seccomp profile
+  # on the server and worker pods (every kubelet already defaults to it).
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
   env:
     - name: AUTHENTIK_SECRET_KEY
       valueFrom:
