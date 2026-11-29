@@ -17,13 +17,21 @@ spec:
     spec:
       serviceAccountName: unifi-poller
       automountServiceAccountToken: false
+      # Pod Security restricted (MS-08): a static Go binary on port 9130
+      # reading a world-readable (0644) Secret, so it runs as nobody.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: unifi-poller
           securityContext:
             readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           readinessProbe:
             httpGet:
               path: /health
