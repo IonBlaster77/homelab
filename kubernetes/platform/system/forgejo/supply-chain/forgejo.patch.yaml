@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version and update `patched` (and the .txt files) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: code.forgejo.org/forgejo/forgejo:17.0.2-rootless
+# Pulled for patching straight from code.forgejo.org (Harbor has no proxy for it)
+sourceProxy: code.forgejo.org (direct, no Harbor proxy for this registry)
+patched: registry.jupitertech.net/homelab/patched/forgejo:17.0.2-rootless-patched.20261129@sha256:2195ff711b1eb5dcbf1f3e81905f2138231805af6990191fb1753341cc73f43d
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+results:
+  # Critical/High, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 7}
+  after: {fixable: 0}
+  remaining: "none"
+check: "/api/healthz pass; web UI loads; git clone over HTTPS works"
+files:
+  packages: forgejo.packages.txt   # every OS package in the patched image
+  changes: forgejo.changes.txt     # what the patch changed (- upstream, + ours)
