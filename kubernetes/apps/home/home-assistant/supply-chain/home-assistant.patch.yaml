@@ -7,7 +7,7 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/home-assistant/home-assistant:2026.11.3
+upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.0
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.11.3-patched.20261129@sha256:3c993679abf18c5f84d4dd95a13ce95cb018a23a2b067b5437b192f12a2f3f85
