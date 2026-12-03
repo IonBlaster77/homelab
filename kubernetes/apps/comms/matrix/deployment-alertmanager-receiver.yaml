@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: receiver
-          image: docker.io/metio/matrix-alertmanager-receiver:2026.11.25@sha256:c4769eb758fe430ac42d25dbc83b6427f01917404131614e0b4c0436b36f83ab
+          image: docker.io/metio/matrix-alertmanager-receiver:2026.12.3@sha256:632cf84f1b20eb54d96cd0997ac4aa45630283e865a06ef116f5a138f085ed7b
           args:
             - --config-path=/config/config.yaml
           envFrom:
