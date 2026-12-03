@@ -68,6 +68,7 @@ The root Application (`bootstrap/bootstrap-apps.yaml`) picks up every
 - [Whole-home zoned audio](docs/projects/zoned-audio.md)
 - [Agent observability, object storage and lightweight agents](docs/projects/agent-observability.md)
 - [Forgejo: self-hosted forge and source of truth](docs/projects/forgejo.md)
+- [Upgrade automation: assessed, backed-up, health-checked updates](docs/projects/upgrade-automation.md)
 
 ## Licence
 

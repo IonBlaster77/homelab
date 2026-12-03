@@ -9,6 +9,7 @@
 # Usage: render-diff.sh <base-ref> <report.md> [full-diff-file]
 #   Needs render-apps.sh's tools plus git. Run from the repo root.
 #   HEAD_RENDERED=<dir> reuses an existing render-apps.sh output for this tree.
+#   BASE_RENDERED_OUT=<dir> keeps a copy of the base render (for upgrade-review.sh).
 #
 # Secret and ConfigMap-style noise: Secret data/stringData values are replaced
 # with "<redacted>" in both renders (charts that generate random passwords
@@ -29,6 +30,7 @@ trap 'git -C "$ROOT" worktree remove --force "$WORK/base-tree" >/dev/null 2>&1; 
 
 git -C "$ROOT" worktree add -q --detach "$WORK/base-tree" "$BASE"
 bash "$HERE/render-apps.sh" "$WORK/base" "$WORK/base-tree" > "$WORK/base.log" 2>&1
+[ -n "${BASE_RENDERED_OUT:-}" ] && { rm -rf "$BASE_RENDERED_OUT"; cp -r "$WORK/base" "$BASE_RENDERED_OUT"; }
 if [ -n "${HEAD_RENDERED:-}" ]; then
   # Reuse a render of this tree made earlier in the same job.
   cp -r "$HEAD_RENDERED" "$WORK/head"
