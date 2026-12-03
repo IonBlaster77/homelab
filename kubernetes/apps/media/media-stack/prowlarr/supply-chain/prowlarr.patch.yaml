@@ -7,7 +7,7 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls170
+upstreamImage: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls171
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 patched: registry.jupitertech.net/homelab/patched/prowlarr:3.1.0.5799-ls170-patched.20261129@sha256:43e7f672484aa687277bc28ff8875e14981030b3a345e9ff89adaf75d655fe43
