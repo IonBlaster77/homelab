@@ -44,10 +44,10 @@ spec:
         kubernetes.io/hostname: talos4
       containers:
         - name: music-assistant
-          # Our Copacetic-patched copy of ghcr.io/music-assistant/server:2.10.14 (OS
+          # Our Copacetic-patched copy of ghcr.io/music-assistant/server:2.10.15 (OS
           # packages; fixable Critical/High 187 -> 48). Upstream, results, rollback:
           # supply-chain/music-assistant-server.patch.yaml.
-          image: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.14-patched.20261129@sha256:010dd044e47f18a622f7e5226ea10c802bbcaacbef258c707a93f4fb0a11270c
+          image: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.15-patched.20261203@sha256:8e772f7eae370818badebfa490a694d5c76e78063f7b0dbf9821e3b182dafba7
           # No `ports:` block — with hostNetwork these are informational only,
           # and MA opens a range of ephemeral stream ports that cannot be
           # meaningfully enumerated here. The web UI/API is on 8095.
