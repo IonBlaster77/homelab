@@ -1,0 +1,129 @@
+# Script for deployment-expiry-exporter.yaml. Turns everything that expires
+# and isn't already a Prometheus metric into one: hand-tracked dates
+# (configmap-expiry-items.yaml), domain registrations (live RDAP), and the
+# admin client certs, which scripts/renew-client-certs.sh --report writes to
+# the ConfigMap `expiry-admin-client-certs` (not in Git; Argo CD leaves it
+# alone). Stdlib only. Plan: docs/projects/expiry-and-drift-tracking.md.
+#
+# Item format (JSON list in items.json, either ConfigMap):
+#   {"item": "github-pat-wsl", "kind": "token", "renews": "manual",
+#    "expires": "2027-03-02", "runbook": "docs/runbooks/..."}
+#   {"item": "jupitertech.net", "kind": "domain", "renews": "auto",
+#    "rdap": "https://rdap.verisign.com/net/v1/domain/jupitertech.net"}
+# "expires" is a date or an RFC 3339 time (UTC if no offset). An "rdap" item
+# takes its date from the registry instead, and keeps the last good answer
+# if a lookup fails.
+#
+# Metrics:
+#   expiry_timestamp_seconds{item, kind, renews, source, runbook}
+#   expiry_check_success{item}   0 = date missing/unparseable or RDAP failed
+#   expiry_exporter_last_run_timestamp_seconds
+# prometheusrule-expiry.yaml merges these with cert-manager's own metric into
+# expiry:timestamp_seconds / expiry:days_left, which Homepage (Patch Ops →
+# Renewals & Expiry) and, later, Atlas read.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: expiry-exporter
+  namespace: monitoring
+data:
+  exporter.py: |
+    import datetime, glob, json, threading, time, urllib.request
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    INTERVAL = 15 * 60
+    RDAP_TTL = 12 * 3600
+    SOURCES = "/items/*/items.json"  # globbed every run: optional ConfigMaps can appear later
+    rdap_cache = {}  # url -> (fetched_at, timestamp)
+    state = {"body": "# no run yet\n"}
+
+    def esc(v):
+        return str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
+
+    def parse(s):
+        s = s.strip().replace("Z", "+00:00")
+        if len(s) == 10:
+            s += "T00:00:00+00:00"
+        d = datetime.datetime.fromisoformat(s)
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=datetime.timezone.utc)
+        return d.timestamp()
+
+    def rdap(url):
+        now = time.time()
+        c = rdap_cache.get(url)
+        if c and now - c[0] < RDAP_TTL:
+            return c[1]
+        req = urllib.request.Request(url, headers={
+            "Accept": "application/rdap+json", "User-Agent": "homelab-expiry-exporter"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                events = json.load(r).get("events", [])
+            ts = next(parse(e["eventDate"]) for e in events if e.get("eventAction") == "expiration")
+            rdap_cache[url] = (now, ts)
+            return ts
+        except Exception as e:
+            print(f"rdap {url}: {e}", flush=True)
+            return c[1] if c else None  # keep the last good answer
+
+    def run():
+        out = ["# HELP expiry_timestamp_seconds When the item expires (Unix time).",
+               "# TYPE expiry_timestamp_seconds gauge"]
+        ok = ["# HELP expiry_check_success 0 if the date could not be read.",
+              "# TYPE expiry_check_success gauge"]
+        seen = set()
+        for path in sorted(glob.glob(SOURCES)):
+            source = path.split("/")[-2]
+            try:
+                with open(path) as f:
+                    items = json.load(f)
+            except FileNotFoundError:
+                continue  # optional ConfigMap not created yet
+            except Exception as e:
+                print(f"{path}: {e}", flush=True)
+                continue
+            for it in items:
+                name = it.get("item")
+                if not name or name in seen:
+                    continue
+                seen.add(name)
+                try:
+                    ts = rdap(it["rdap"]) if it.get("rdap") else parse(it["expires"])
+                except Exception as e:
+                    print(f"{name}: {e}", flush=True)
+                    ts = None
+                ok.append(f'expiry_check_success{{item="{esc(name)}"}} {0 if ts is None else 1}')
+                if ts is None:
+                    continue
+                lbl = ",".join(f'{k}="{esc(v)}"' for k, v in (
+                    ("item", name), ("kind", it.get("kind", "other")),
+                    ("renews", it.get("renews", "manual")), ("source", source),
+                    ("runbook", it.get("runbook", ""))))
+                out.append(f"expiry_timestamp_seconds{{{lbl}}} {ts:.0f}")
+        out += ok
+        out += ["# TYPE expiry_exporter_last_run_timestamp_seconds gauge",
+                f"expiry_exporter_last_run_timestamp_seconds {time.time():.0f}"]
+        state["body"] = "\n".join(out) + "\n"
+        print(f"{len(seen)} items", flush=True)
+
+    def loop():
+        while True:
+            try:
+                run()
+            except Exception as e:
+                print(f"run failed: {e}", flush=True)
+            time.sleep(INTERVAL)
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = state["body"].encode()
+            self.send_response(200 if self.path == "/metrics" else 404)
+            self.send_header("Content-Type", "text/plain; version=0.0.4")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    threading.Thread(target=loop, daemon=True).start()
+    ThreadingHTTPServer(("", 9107), H).serve_forever()

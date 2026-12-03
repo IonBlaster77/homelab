@@ -63,7 +63,10 @@ checks the result and keeps backups.
    ```
 
 4. Check both expiry dates (commands above). Update the table at the top of
-   this file and the entry in `expiry-and-drift-tracking.md`.
+   this file and the entry in `expiry-and-drift-tracking.md`. Then publish
+   the new dates for the Homepage card and the alerts:
+   `scripts/renew-client-certs.sh --report`. The script does this itself
+   after a renewal.
 
 ## B. Recovery (certificates already expired)
 

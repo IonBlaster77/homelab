@@ -30,6 +30,13 @@ resources:
   - configmap-image-update-exporter.yaml
   - serviceaccount-image-update-exporter.yaml
   - deployment-image-update-exporter.yaml
+  # Expiry dates not already in Prometheus (domain, tokens, CAs, admin client
+  # certs) + alerts; feeds the Homepage Renewals & Expiry cards
+  - configmap-expiry-exporter.yaml
+  - configmap-expiry-items.yaml
+  - serviceaccount-expiry-exporter.yaml
+  - deployment-expiry-exporter.yaml
+  - prometheusrule-expiry.yaml
   # Trivy Operator vulnerability alerts + the weekly outstanding digest
   - prometheusrule-trivy.yaml
   - configmap-vulnerability-digest.yaml

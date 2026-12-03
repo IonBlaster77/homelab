@@ -41,19 +41,33 @@ well beforehand. It came out of finding that the admin `talosconfig` and
 
 ## Plan (one PR each, health check between)
 
-1. **`expiry-exporter`** (`kubernetes/platform/observability/monitoring/`,
-   stdlib Python, the same pattern as `image-update-exporter`). Exports
-   `expiry_timestamp_seconds{item, kind, runbook}` from:
-   - a ConfigMap of hand-tracked dates: the PAT, the payment card month,
-     the UPS battery;
-   - live RDAP for `jupitertech.net`;
-   - every `kubernetes.io/tls` Secret in the cluster (read-only RBAC on
-     Secrets of that type);
-   - the client-cert dates. `renew-client-certs.sh` writes them to a
-     ConfigMap that Argo CD ignores, so a renewal updates the alert by itself.
+1. **`expiry-exporter` + Homepage cards. Built in this PR.**
+   `kubernetes/platform/observability/monitoring/`, stdlib Python, the same
+   pattern as `image-update-exporter` (no RBAC, no token). Exports
+   `expiry_timestamp_seconds{item, kind, renews, source, runbook}` from:
+   - `configmap-expiry-items.yaml`: hand-tracked dates (the GitHub PAT, both
+     CAs) and the domain, whose date comes live from RDAP;
+   - `monitoring/expiry-admin-client-certs`: the admin client-cert dates,
+     written by `scripts/renew-client-certs.sh` after every renewal and by
+     `--report`. It's not in Git, and Argo CD leaves it alone.
 
-   Alerts: warning at 30 days, critical at 7 days, and critical if the
-   exporter's last run is over 2 h old.
+   `prometheusrule-expiry.yaml` merges that with cert-manager's own metric
+   into `expiry:timestamp_seconds` and `expiry:days_left`. Alerts:
+   - `ManualRenewalDueSoon`: under 30 days, warning.
+   - `ExpiryImminent`: under 7 days, critical. For something that renews
+     automatically, this means the renewal failed.
+   - `ExpiryExporterStale` and `ExpiryCheckFailing`.
+
+   Homepage → Patch Ops → **Renewals & Expiry**: next to expire, manual
+   renewals due within 60 days, admin client certs, domain, and auto-renewals
+   that are stuck.
+
+   Left out on purpose: the CNPG, Kyverno and Longhorn TLS Secrets. Reading
+   them would need cluster-wide `get secrets`, and RBAC can't limit that to
+   one Secret type, so the exporter could read every password in the
+   cluster. Their operators renew them; if one ever fails, the app breaks
+   loudly, and a targeted check can come later. To add later: the payment
+   card month and the UPS battery date (append to `configmap-expiry-items.yaml`).
 2. **Dead man's switch.** Route `Watchdog` to an external heartbeat service
    (healthchecks.io free tier, or Uptime Kuma on something outside the
    cluster) that alerts your phone directly (push, email) when the heartbeat
@@ -71,9 +85,19 @@ well beforehand. It came out of finding that the admin `talosconfig` and
    volume, that also takes every CNPG backup off-site. Alternatively, a
    second Barman ObjectStore in R2/B2, as `agent-observability.md` defers.
 
-## Periodic manual checks (until phase 1 covers them)
+## Where it shows: Homepage now, Atlas later
 
-- Monthly: `scripts/renew-client-certs.sh --check`.
+Homepage's Patch Ops tab is the console for now, like the Vulnerabilities and
+Compliance groups. The end state is **Atlas**: the collector already queries
+Prometheus (`services/atlas/src/collector/prom.ts`). An `expiries` table fed
+from `expiry:timestamp_seconds` would add history (renewed when, by what), a
+Renewals tab and the same P-style ranking. The metric is the interface: the
+exporter and the rules stay as they are; only the Homepage cards' `href` (and
+maybe their queries) change to point at Atlas.
+
+## Periodic manual checks
+
+- Monthly: `scripts/renew-client-certs.sh --report` (also keeps the card current).
 - Before 2027-03-02: new GitHub PAT; update `gh` on the admin host.
 - Before 2027-04-12: Cloudflare Registrar auto-renew is on and the card is valid.
 - Whenever the age key changes: update Bitwarden the same day.
