@@ -1,0 +1,72 @@
+# Everything with an expiry date, in one series: the expiry exporter's items
+# (domain, tokens, CAs, admin client certs) plus cert-manager certificates.
+# expiry:timestamp_seconds / expiry:days_left{item, kind, renews} feed the
+# Homepage Patch Ops → Renewals & Expiry cards, and are what Atlas will read
+# later. Plan: docs/projects/expiry-and-drift-tracking.md.
+#
+# Alerting: things nobody renews automatically warn at 30 days and go
+# critical at 7. Auto-renewed things (cert-manager, the domain) only alert
+# at 7 days, which means their renewal has failed; cert-manager's own
+# CertificateExpiringSoon (14 d, prometheusrule-infra.yaml) still fires too.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: expiry
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: expiry-recording
+      interval: 5m
+      rules:
+        - record: expiry:timestamp_seconds
+          expr: max by (item, kind, renews, runbook) (expiry_timestamp_seconds)
+        - record: expiry:timestamp_seconds
+          expr: |
+            max by (item, kind, renews, runbook) (
+              label_replace(
+                label_replace(
+                  label_replace(certmanager_certificate_expiration_timestamp_seconds,
+                    "item", "$1", "name", "(.*)"),
+                  "kind", "tls-cert-manager", "", ""),
+                "renews", "auto", "", "")
+            )
+        - record: expiry:days_left
+          expr: (expiry:timestamp_seconds - time()) / 86400
+    - name: expiry
+      rules:
+        - alert: ManualRenewalDueSoon
+          expr: expiry:days_left{renews="manual"} < 30
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.item }} expires in {{ $value | humanize }} days"
+            description: "Nothing renews {{ $labels.kind }} {{ $labels.item }} automatically. Runbook: {{ $labels.runbook }}"
+        - alert: ExpiryImminent
+          expr: expiry:days_left < 7
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.item }} expires in {{ $value | humanize }} days"
+            description: "{{ $labels.kind }} {{ $labels.item }} (renews: {{ $labels.renews }}). If it renews automatically, the renewal has failed. Runbook: {{ $labels.runbook }}"
+        - alert: ExpiryExporterStale
+          expr: |
+            (time() - expiry_exporter_last_run_timestamp_seconds > 2 * 3600)
+              or absent(expiry_exporter_last_run_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "expiry-exporter hasn't produced data for over 2 h"
+            description: "The Renewals & Expiry cards and expiry alerts are out of date. Check the expiry-exporter pod in monitoring."
+        - alert: ExpiryCheckFailing
+          expr: expiry_check_success == 0
+          for: 24h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Can't read the expiry date of {{ $labels.item }}"
+            description: "Bad date in configmap-expiry-items.yaml, or the RDAP lookup has failed for a day (the last good date is still used)."

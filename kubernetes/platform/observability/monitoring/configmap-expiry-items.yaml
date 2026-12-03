@@ -1,0 +1,27 @@
+# Hand-tracked expiry dates for the expiry exporter (format: see
+# configmap-expiry-exporter.yaml). Edit a date here when you renew something,
+# and bump monitoring/expiry-exporter-rev in deployment-expiry-exporter.yaml
+# so the pod picks it up on the next sync. Things already in Prometheus
+# (cert-manager certificates) don't belong here; the admin client certs are
+# reported by scripts/renew-client-certs.sh --report.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: expiry-items
+  namespace: monitoring
+data:
+  items.json: |
+    [
+      {"item": "jupitertech.net", "kind": "domain", "renews": "auto",
+       "rdap": "https://rdap.verisign.com/net/v1/domain/jupitertech.net",
+       "runbook": "docs/projects/expiry-and-drift-tracking.md"},
+      {"item": "github-pat-wsl-admin", "kind": "token", "renews": "manual",
+       "expires": "2027-03-02",
+       "runbook": "docs/projects/expiry-and-drift-tracking.md"},
+      {"item": "talos-ca", "kind": "ca", "renews": "manual",
+       "expires": "2036-01-20T12:10:09Z",
+       "runbook": "docs/runbooks/client-cert-renewal.md"},
+      {"item": "kubernetes-ca", "kind": "ca", "renews": "manual",
+       "expires": "2036-01-20T12:10:09Z",
+       "runbook": "docs/runbooks/client-cert-renewal.md"}
+    ]

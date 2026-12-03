@@ -144,6 +144,13 @@ config:
         # then score and trend. Two rows of five.
         columns: 5
         icon: mdi-clipboard-check
+      Renewals & Expiry:
+        tab: Patch Ops
+        style: row
+        # 5 cards: next to expire, manual renewals due, admin certs, domain,
+        # stuck auto-renewals. One row.
+        columns: 5
+        icon: mdi-calendar-clock
 
   bookmarks:
     - Quick Links:
@@ -1347,6 +1354,80 @@ config:
               mappings:
                 - field: data.result.0.value.1
                   label: New
+                  format: number
+
+    # Renewals & Expiry: everything with an expiry date, from the
+    # expiry:days_left recording rule (prometheusrule-expiry.yaml): the expiry
+    # exporter's items (domain, tokens, CAs, admin client certs) plus
+    # cert-manager certificates. Atlas takes this over later; the cards only
+    # need their href and query changed then.
+    - Renewals & Expiry:
+        - Next to expire:
+            id: expiry-next-card
+            description: Soonest expiry of anything tracked
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/expiry-and-drift-tracking.md
+            icon: mdi-calendar-alert
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=bottomk(1%2C%20floor(expiry%3Adays_left))"
+              refreshInterval: 300000
+              mappings:
+                - field: data.result.0.metric.item
+                  label: Item
+                - field: data.result.0.value.1
+                  label: Days
+                  format: number
+        - Manual renewals due:
+            id: expiry-manual-due-card
+            description: Nothing renews these — due within 60 days
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/expiry-and-drift-tracking.md
+            icon: mdi-calendar-clock
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=count(expiry%3Adays_left%7Brenews%3D%22manual%22%7D%20%3C%2060)%20or%20vector(0)"
+              refreshInterval: 300000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Due
+                  format: number
+        - Admin client certs:
+            id: expiry-admin-certs-card
+            description: talosconfig + kubeconfig — renew-client-certs.sh
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/runbooks/client-cert-renewal.md
+            icon: mdi-certificate
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=floor(min(expiry%3Adays_left%7Bkind%3D%22admin-client-cert%22%7D))"
+              refreshInterval: 300000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Days left
+                  format: number
+        - Domain:
+            id: expiry-domain-card
+            description: jupitertech.net — Cloudflare Registrar auto-renew
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/expiry-and-drift-tracking.md
+            icon: mdi-web
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=floor(min(expiry%3Adays_left%7Bkind%3D%22domain%22%7D))"
+              refreshInterval: 300000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Days left
+                  format: number
+        - Auto-renewals stuck:
+            id: expiry-auto-stuck-card
+            description: Auto-renewed but under 14 days — renewal failing
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/expiry-and-drift-tracking.md
+            icon: mdi-autorenew-off
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=count(expiry%3Adays_left%7Brenews%3D%22auto%22%7D%20%3C%2014)%20or%20vector(0)"
+              refreshInterval: 300000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Stuck
                   format: number
 
   widgets:

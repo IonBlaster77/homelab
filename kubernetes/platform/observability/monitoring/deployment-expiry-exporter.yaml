@@ -1,0 +1,121 @@
+# Exports expiry dates that aren't already Prometheus metrics (domain, tokens,
+# CAs, admin client certs) for the Homepage Patch Ops → Renewals & Expiry
+# cards and the alerts in prometheusrule-expiry.yaml.
+# Script and metric docs: configmap-expiry-exporter.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: expiry-exporter
+  namespace: monitoring
+  labels:
+    app: expiry-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: expiry-exporter
+  template:
+    metadata:
+      labels:
+        app: expiry-exporter
+      annotations:
+        # The script and items.json are read at start (items.json also every
+        # run, but a ConfigMap volume update can lag); bump on either change.
+        monitoring/expiry-exporter-rev: "2026-12-03"
+    spec:
+      serviceAccountName: expiry-exporter
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: exporter
+          # Lenient: restarts only after ~2.5 min unresponsive (MS-07).
+          livenessProbe:
+            tcpSocket:
+              port: 9107
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          image: python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+          command: ["python", "-I", "-u", "/script/exporter.py"]
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          ports:
+            - containerPort: 9107
+              name: metrics
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+          # Memory request = limit (OOM protection, docs/projects/oom-protection.md).
+          resources:
+            requests:
+              cpu: 5m
+              memory: 64Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: script
+              mountPath: /script
+              readOnly: true
+            - name: items
+              mountPath: /items/expiry-items
+              readOnly: true
+            - name: admin-client-certs
+              mountPath: /items/admin-client-certs
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: expiry-exporter
+        - name: items
+          configMap:
+            name: expiry-items
+        # Written by scripts/renew-client-certs.sh --report from the admin
+        # host; not in Git. Optional, so the pod starts before the first report.
+        - name: admin-client-certs
+          configMap:
+            name: expiry-admin-client-certs
+            optional: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: expiry-exporter
+  namespace: monitoring
+  labels:
+    app: expiry-exporter
+spec:
+  selector:
+    app: expiry-exporter
+  ports:
+    - port: 9107
+      targetPort: 9107
+      name: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: expiry-exporter
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: expiry-exporter
+  endpoints:
+    - port: metrics
+      # Under Prometheus' 5m lookback, so the series never goes stale between
+      # scrapes (the values change at most every 15 min).
+      interval: 2m
