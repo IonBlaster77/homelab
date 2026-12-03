@@ -34,6 +34,16 @@ spec:
             )
         - record: expiry:days_left
           expr: (expiry:timestamp_seconds - time()) / 86400
+        # When cert-manager will next renew each certificate (it renews at
+        # two thirds of the lifetime, well before expiry). Feeds the Homepage
+        # "Next auto renewal" card. The domain has no such date; it has its
+        # own card.
+        - record: expiry:renews_in_days
+          expr: |
+            max by (item) (
+              label_replace(certmanager_certificate_renewal_timestamp_seconds,
+                "item", "$1", "name", "(.*)")
+            ) / 86400 - time() / 86400
     - name: expiry
       rules:
         - alert: ManualRenewalDueSoon

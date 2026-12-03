@@ -12,8 +12,8 @@ well beforehand. It came out of finding that the admin `talosconfig` and
 
 | Item | Expires | Renews itself? | Alert today? | Action |
 |---|---|---|---|---|
-| Admin talosconfig client cert | **2027-01-22** | No | No | Renew now; `scripts/renew-client-certs.sh`; track (phase 1) |
-| Admin kubeconfig client cert | **2027-01-22** | No | No | Same |
+| Admin talosconfig client cert | 2027-12-03 (renewed 2026-12-03) | No | Yes: `ManualRenewalDueSoon` (30 d) | `scripts/renew-client-certs.sh` when under 60 d |
+| Admin kubeconfig client cert | 2027-12-03 (renewed 2026-12-03) | No | Yes, same | Same |
 | Talos CA, Kubernetes CA | 2036-01-20 | No | No | Track (phase 1); rotation is a 2035 problem |
 | `jupitertech-wildcard` (Let's Encrypt, DNS-01 via Cloudflare) | 2027-02-19 | Yes, cert-manager (renewal 2027-01-20) | Yes: `CertificateExpiringSoon` (<14 d), `CertificateNotReady` | None. Let's Encrypt no longer emails expiry warnings, so this alert is the only signal |
 | Barman Cloud plugin certs (cert-manager, self-signed) | 2027-01-22 | Yes, cert-manager | Yes, same alerts | None |

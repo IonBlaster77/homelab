@@ -147,9 +147,10 @@ config:
       Renewals & Expiry:
         tab: Patch Ops
         style: row
-        # 5 cards: next to expire, manual renewals due, admin certs, domain,
-        # stuck auto-renewals. One row.
-        columns: 5
+        # 6 cards, two rows of three. Top: what you renew by hand (next one,
+        # how many due within 60 d, admin certs). Bottom: what renews itself
+        # (next cert-manager renewal, domain, auto-renewals that are stuck).
+        columns: 3
         icon: mdi-calendar-clock
 
   bookmarks:
@@ -1359,23 +1360,23 @@ config:
     # Renewals & Expiry: everything with an expiry date, from the
     # expiry:days_left recording rule (prometheusrule-expiry.yaml): the expiry
     # exporter's items (domain, tokens, CAs, admin client certs) plus
-    # cert-manager certificates. Atlas takes this over later; the cards only
+    # cert-manager certificates; "Next auto renewal" uses expiry:renews_in_days. Atlas takes this over later; the cards only
     # need their href and query changed then.
     - Renewals & Expiry:
-        - Next to expire:
-            id: expiry-next-card
-            description: Soonest expiry of anything tracked
+        - Next manual renewal:
+            id: expiry-next-manual-card
+            description: Soonest thing nobody renews for you
             href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/expiry-and-drift-tracking.md
             icon: mdi-calendar-alert
             widget:
               type: customapi
-              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=bottomk(1%2C%20floor(expiry%3Adays_left))"
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=bottomk(1%2C%20floor(expiry%3Adays_left%7Brenews%3D%22manual%22%7D))"
               refreshInterval: 300000
               mappings:
                 - field: data.result.0.metric.item
                   label: Item
                 - field: data.result.0.value.1
-                  label: Days
+                  label: Days left
                   format: number
         - Manual renewals due:
             id: expiry-manual-due-card
@@ -1402,6 +1403,21 @@ config:
               mappings:
                 - field: data.result.0.value.1
                   label: Days left
+                  format: number
+        - Next auto renewal:
+            id: expiry-next-auto-card
+            description: cert-manager's next scheduled renewal — nothing to do
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/expiry-and-drift-tracking.md
+            icon: mdi-autorenew
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=bottomk(1%2C%20floor(expiry%3Arenews_in_days))"
+              refreshInterval: 300000
+              mappings:
+                - field: data.result.0.metric.item
+                  label: Item
+                - field: data.result.0.value.1
+                  label: Renews in
                   format: number
         - Domain:
             id: expiry-domain-card
