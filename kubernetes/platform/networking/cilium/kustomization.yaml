@@ -10,3 +10,5 @@ resources:
   # Hubble UI behind the shared Gateway
   - httproute-hubble.yaml
   - referencegrant-hubble.yaml
+  # CA chain for Hubble's mTLS certs (cert-manager renews them)
+  - issuer-hubble-ca.yaml

@@ -27,6 +27,7 @@ If Cilium breaks, *everything* breaks at once: pod networking, AdGuard DNS
 | `ciliuml2announcementpolicy.yaml` | How those IPs are announced on the LAN (ARP from one node per IP) |
 | `ciliumbgp.yaml` | BGP peering to the MikroTik (BGP control plane v2: ClusterConfig, PeerConfig, Advertisement; see its comments) |
 | `httproute-hubble.yaml`, `referencegrant-hubble.yaml` | `hubble.jupitertech.net` → Hubble UI |
+| `issuer-hubble-ca.yaml` | cert-manager CA chain (self-signed Issuer → 10-year `hubble-ca` → CA Issuer) that signs Hubble's mTLS certs |
 
 ## Why an umbrella chart in git
 
@@ -42,7 +43,8 @@ helm.cilium.io at sync time.
   very first `helm install`, before Argo CD exists.
 
 They must hold the same settings (today they do: same keys, slightly
-different order). Change both together.
+different order), with one deliberate exception: Hubble TLS (see Gotchas).
+Change both together.
 
 ## Gotchas
 
@@ -61,5 +63,15 @@ different order). Change both together.
 - **Network policies use container ports**, and Gateway traffic carries the
   `ingress` identity (`fromEntities: ingress`).
 - **Never ping a LoadBalancer IP**; it won't answer ICMP. Test the service port.
-- **certgen secrets** (`cilium-ca`, `hubble-*-certs`) render with fresh data
-  every time; `ignoreDifferences` hides that, and certgen keeps the live certs.
+- **Hubble certs come from cert-manager** (since 2026-12). `hubble-server-certs`
+  (every agent) and `hubble-relay-client-certs` are one-year Certificates from
+  the `hubble-ca` Issuer (`issuer-hubble-ca.yaml`, 10-year CA), renewed at two
+  thirds of their life. The agents and the relay reload them from disk, with
+  no restart. Before that, Helm generated them once and `ignoreDifferences`
+  hid the Secret data, so nothing renewed them.
+- **Bootstrap is the deliberate exception.** `bootstrap/cilium-values.yaml`
+  keeps the chart default (`hubble.tls.auto.method: helm`), because
+  cert-manager doesn't exist yet when Cilium is installed. When Argo CD first
+  syncs this app (bootstrap phase 8), the Hubble `Certificate`/`Issuer`
+  resources fail until cert-manager is synced (phase 12b). Sync this app once
+  more after that, and cert-manager takes the two Secrets over.

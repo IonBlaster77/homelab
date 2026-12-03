@@ -77,6 +77,19 @@ cilium:
       rollingUpdate:
         maxUnavailable: 1
   hubble:
+    # Hubble mTLS certs (server on each agent, relay client) come from
+    # cert-manager, which renews them. Before 2026-12, method "helm" generated
+    # them once at render time and Argo CD ignored the Secret data, so nothing
+    # ever renewed them (they'd have expired 2027-08-02). The CA chain is
+    # issuer-hubble-ca.yaml in the folder above. Tracked by cert-manager's
+    # metrics, so they show in Patch Ops → Renewals & Expiry.
+    tls:
+      auto:
+        method: certmanager
+        certManagerIssuerRef:
+          group: cert-manager.io
+          kind: Issuer
+          name: hubble-ca
     relay:
       enabled: true
       # MS-03: ~17 MiB peak, <1m CPU over 7 days (2026-11-29).

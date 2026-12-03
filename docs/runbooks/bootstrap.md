@@ -427,6 +427,12 @@ Then sync `cert-manager-config` from the UI. This creates:
 - `cloudflare-api-token` secret (SOPS-encrypted in git, decrypted by ArgoCD CMP)
 - Let's Encrypt staging and production ClusterIssuers
 
+Then **sync `cilium` once more** (check `argocd app diff cilium` first). Its
+Hubble `Issuer`/`Certificate` resources failed in phase 8 because cert-manager
+didn't exist yet; until now Hubble runs on the Helm-generated certs from
+phase 5. This sync lets cert-manager take over and renew them
+(`kubernetes/platform/networking/cilium/README.md`, Gotchas).
+
 ### 12c. cnpg (CloudNativePG operator)
 
 > **⚠️ CRD annotation size limit:** cnpg CRDs exceed Kubernetes' 262144-byte annotation
