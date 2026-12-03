@@ -238,10 +238,10 @@ spec:
             requests:
               cpu: 50m
               memory: 128Mi
-          # Our Copacetic-patched copy of nousresearch/hermes-agent:v0.23.5 (OS packages; fixable
-          # Critical/High 174 -> 12). Upstream, results, rollback:
+          # Our Copacetic-patched copy of nousresearch/hermes-agent:v0.23.6 (OS packages; fixable
+          # Critical/High 218 -> 29). Upstream, results, rollback:
           # supply-chain/hermes-agent.patch.yaml.
-          image: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.5-patched.20261129@sha256:fb6c31b6ec58da743536e1d88340d359b8a3741298c073c833cd834947c7b62a
+          image: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000
@@ -325,7 +325,7 @@ spec:
             requests:
               cpu: 10m
               memory: 32Mi
-          image: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.5-patched.20261129@sha256:fb6c31b6ec58da743536e1d88340d359b8a3741298c073c833cd834947c7b62a
+          image: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
           command:
             - sh
             - -c
@@ -344,7 +344,7 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          image: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.5-patched.20261129@sha256:fb6c31b6ec58da743536e1d88340d359b8a3741298c073c833cd834947c7b62a
+          image: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
           command:
             - sh
             - -c
@@ -403,7 +403,7 @@ spec:
 
       containers:
         - name: hermes-agent
-          image: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.5-patched.20261129@sha256:fb6c31b6ec58da743536e1d88340d359b8a3741298c073c833cd834947c7b62a
+          image: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
           imagePullPolicy: IfNotPresent
           args: ["gateway", "run"]
           envFrom:

@@ -7,16 +7,16 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: nousresearch/hermes-agent:v0.23.5
+upstreamImage: nousresearch/hermes-agent:v0.23.6
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.5-patched.20261129@sha256:fb6c31b6ec58da743536e1d88340d359b8a3741298c073c833cd834947c7b62a
-patchedOn: "2026-11-29"
+patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
+patchedOn: "2026-12-03"
 patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 174}
-  after: {fixable: 12}
+  before: {fixable: 218}
+  after: {fixable: 29}
   remaining: "Python/Node libraries in Hermes: upstream"
 check: "Pod 2/2; Matrix sync and a DM reply; Langfuse traces arrive"
 files:
