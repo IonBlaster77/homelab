@@ -7,6 +7,10 @@ name: manifest-checks
 #   repo      repo-specific checks from past incidents (scripts/ci/repo-lint.sh)
 #   diff      PRs only: rendered before/after, posted as one PR comment that
 #             is updated in place
+#   review    PRs only: upgrade review (images, restarts/downtime, immutable
+#             fields, security changes, values drift, related PRs) from the
+#             same renders (scripts/ci/upgrade-review.sh,
+#             docs/projects/upgrade-automation.md), at the top of that comment
 #   lint      yamllint (syntax), actionlint, renovate config validator
 #
 # ADVISORY for now: failing steps show as warnings and in the PR comment, and
@@ -104,7 +108,19 @@ jobs:
         continue-on-error: true
         env:
           HEAD_RENDERED: ${{ runner.temp }}/rendered
+          BASE_RENDERED_OUT: ${{ runner.temp }}/rendered-base
+          # Room in the 65536-char comment for the upgrade review.
+          MAX_COMMENT: "45000"
         run: bash scripts/ci/render-diff.sh "${{ github.event.pull_request.base.sha }}" "$RUNNER_TEMP/diff.md" "$RUNNER_TEMP/diff-full.md"
+
+      - name: Upgrade review
+        id: review
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bash scripts/ci/upgrade-review.sh "$RUNNER_TEMP/rendered-base" "$RUNNER_TEMP/rendered" "$RUNNER_TEMP/review.md" "${{ github.event.pull_request.base.sha }}"
 
       - name: Report
         if: always()
@@ -119,7 +135,14 @@ jobs:
             case $1 in success) echo "✅" ;; skipped) echo "➖" ;; *) echo "⚠️" ;; esac
           }
           {
-            if [ -s "$RUNNER_TEMP/diff.md" ]; then cat "$RUNNER_TEMP/diff.md"; else echo "<!-- render-diff -->"; echo "## Manifest checks"; echo; fi
+            # The upgrade review goes before the per-app diffs (the first
+            # <details>), so the decision facts are at the top.
+            if [ -s "$RUNNER_TEMP/diff.md" ]; then
+              awk -v rv="$RUNNER_TEMP/review.md" '!done && /^<details>/ { while ((getline l < rv) > 0) print l; print ""; done = 1 } { print } END { if (!done) while ((getline l < rv) > 0) print l }' "$RUNNER_TEMP/diff.md"
+            else
+              echo "<!-- render-diff -->"; echo "## Manifest checks"; echo
+              [ -s "$RUNNER_TEMP/review.md" ] && cat "$RUNNER_TEMP/review.md"
+            fi
             echo
             echo "### Checks (advisory)"
             echo
@@ -128,6 +151,7 @@ jobs:
             echo "| render all apps | $(icon "${{ steps.render.outcome }}") ${{ steps.render.outcome }} |"
             echo "| kubeconform -strict | $(icon "${{ steps.validate.outcome }}") $(tail -1 "$RUNNER_TEMP/validate.txt" 2>/dev/null || echo "${{ steps.validate.outcome }}") |"
             echo "| repo checks | $(icon "${{ steps.repo.outcome }}") ${{ steps.repo.outcome }} |"
+            echo "| upgrade review (immutable fields, values drift) | $(icon "${{ steps.review.outcome }}") ${{ steps.review.outcome }} |"
             echo
             [ -s "$RUNNER_TEMP/repo.md" ] && cat "$RUNNER_TEMP/repo.md"
           } > "$r"
