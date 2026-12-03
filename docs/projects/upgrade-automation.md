@@ -1,6 +1,6 @@
 # Upgrade automation: assessed, backed-up, health-checked updates
 
-**Status:** plan agreed 2026-12-03. Phase 1 in progress.
+**Status:** plan agreed 2026-12-03. Phase 1 done (#719). Phase 2 in progress.
 
 ## Goal
 
@@ -44,7 +44,7 @@ and dev environments are out of scope (see "Decided against for now").
 
 ## Phases
 
-### Phase 1: decision facts in the PR (in progress)
+### Phase 1: decision facts in the PR (done)
 
 This extends the existing `manifest-checks` workflow, which already renders
 every app at base and PR, runs kubeconform and posts one sticky comment.
@@ -65,22 +65,48 @@ table and these facts for each changed app:
 Pluto (APIs deprecated in later Kubernetes versions) comes later.
 kubeconform at the cluster's version already catches APIs removed today.
 
-### Phase 2: vulnerability and risk context
+### Phase 2: vulnerability and risk context (in progress)
 
-- Trivy scans the old and new image of each changed image and lists the
-  Critical/High findings fixed and introduced.
-- Each CVE is flagged by CISA KEV (known exploited) and EPSS (exploit
-  likelihood). A KEV fix means merge now.
-- Rollback cost: either a clean revert, or "migrations detected, rollback
-  means a database restore". Migrations are detected by diffing upstream
-  migration directories listed per app.
-- Labels: `tier/A`, `tier/B`, `tier/C`, `migrations`, `downtime`, `kev-fix`,
-  `needs-together`. The PR list becomes the triage view.
+Added to the same upgrade review, with two more columns in the summary
+table (vulns, rollback):
+
+- **Vulnerabilities** (`upgrade-review/image-scan.sh`): Trivy, at the
+  cluster's version, scans the old and new image of each change and lists
+  the Critical/High findings fixed and introduced.
+  - Each CVE gets CISA KEV (🔥, known exploited) and FIRST EPSS (chance of
+    exploitation in the next 30 days). A KEV fix means merge now.
+  - Harbor is LAN-only, so CI scans proxy-cache paths at their upstream
+    registry.
+  - A patched image is scanned as its upstream, found through its
+    `*.patch.yaml`. The patch file's own results show what patching removes.
+  - A Renovate bump of a patch file's `upstreamImage` gets an old vs new
+    upstream scan too.
+  - At most 10 images are scanned per PR.
+- **Migrations** (`upgrade-review/migrations.sh`): for apps whose
+  `upgrade.yaml` lists `risk.migrations`, the upstream migration paths are
+  compared between the old and new release tags. The check compares content
+  hashes through GitHub's API, so tags on release branches work.
+  - Configured so far: Langfuse (Prisma and ClickHouse), Home Assistant
+    (recorder), Grafana (sqlstore) and Synapse (storage schema).
+- **Rollback cost** for each app:
+  - **One-way:** migrations changed, so take a backup first and restore it
+    to roll back.
+  - **Revert, data stays:** the app has persistent state (PVC, StatefulSet
+    volumes, CNPG) and no migration check is configured.
+  - **Clean revert:** otherwise.
+- **Labels** (`upgrade-review/pr-labels.sh`): `downtime`, `migrations`,
+  `kev-fix`, `new-vulns`, `immutable-change`, `values-drift`, `stale-patch`
+  and `related-prs`. Only these are added or removed; Renovate's and
+  people's labels are left alone. Tier labels come with the score in
+  phase 5.
+
+`upgrade.yaml` starts here with only `risk.migrations`. Phase 3 adds the
+rest of the schema below to the same files.
 
 ### Phase 3: per-app check files and hooks
 
-`kubernetes/apps/<app>/upgrade.yaml` per app. It holds data only and follows
-the same schema for every app:
+`upgrade.yaml` next to each app's `app.yaml`. It holds data only, is not
+listed in `kustomization.yaml`, and follows the same schema for every app:
 
 ```yaml
 app: langfuse
@@ -192,4 +218,5 @@ failures), `pods`, `logs` (Loki), `promql` and `exec` (escape hatch).
 
 - 2026-12-03: plan agreed. Phase 1 built on branch `feat/upgrade-review`.
   Tested locally against #686, #697, #609 and #715, plus a synthetic case
-  for immutable fields, security changes and lost overrides.
+  for immutable fields, security changes and lost overrides. Merged as #719.
+- 2026-12-03: Phase 2 started on branch `feat/upgrade-review-phase2`.

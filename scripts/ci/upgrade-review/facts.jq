@@ -6,6 +6,7 @@
 #   template   k "<object>"               v pod template (JSON), info: kind/strategy/replicas
 #   immutable  k "<object> <field>"       v field value (JSON); changes Argo CD can't apply in place
 #   security   k "<object>"               v one fact line; compared as a set (added / removed)
+#   state      k "<object>"               v kind of persistent state (PVC, StatefulSet volumes, CNPG database)
 #
 # Object keys are Kind/namespace/name (Kind/name when cluster-scoped).
 
@@ -59,6 +60,13 @@ def core: if . == "" then "core" else . end;
       ( if ($o.kind | IN("ConfigMap", "Secret")) and $o.immutable == true then
           {c: "immutable", k: "\($id) data (immutable: true)", v: ([$o.data, $o.binaryData, $o.stringData] | tojson)}
         else empty end ),
+
+      # persistent state, for the rollback cost
+      ( if $o.kind == "PersistentVolumeClaim" then {c: "state", k: $id, v: "PVC"} else empty end ),
+      ( if $o.kind == "StatefulSet" and (($o.spec.volumeClaimTemplates // []) | length > 0) then
+          {c: "state", k: $id, v: "StatefulSet volumes"} else empty end ),
+      ( if $o.kind == "Cluster" and (($o.apiVersion // "") | startswith("postgresql.cnpg.io/")) then
+          {c: "state", k: $id, v: "CNPG database"} else empty end ),
 
       # security-relevant facts, compared as a set
       ( ( ( if $p then

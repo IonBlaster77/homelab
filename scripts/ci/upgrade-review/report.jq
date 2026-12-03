@@ -1,6 +1,6 @@
 # Compare one app's facts (facts.jq output) between base and PR.
 # Args: --arg app NAME --slurpfile base FILE --slurpfile head FILE
-# Output: {app, images, restarts, downtime, immutable, security_added,
+# Output: {app, image_pairs, stateful, state_kinds, images, restarts, downtime, immutable, security_added,
 #          security_removed, md}
 
 def m(c): map(select(.c == c));
@@ -40,6 +40,9 @@ $base[0] as $b | $head[0] as $h
 | def secline: split("\t") as $x | "- \($x[0] | code): \($x[1])\(if ($bobj | any(. == $x[0])) then "" else " (new object)" end)";
 
 { app: $app,
+  image_pairs: ($imgs | map({from, to})),
+  stateful: (($h | m("state") | length) > 0),
+  state_kinds: ($h | m("state") | map(.v) | unique),
   images: ($imgs | length),
   restarts: ($rs | length),
   downtime: ($rs | map(select(.down)) | length),
