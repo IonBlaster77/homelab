@@ -10,13 +10,13 @@
 upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.0
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.11.3-patched.20261129@sha256:3c993679abf18c5f84d4dd95a13ce95cb018a23a2b067b5437b192f12a2f3f85
-patchedOn: "2026-11-29"
+patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.0-patched.20261203@sha256:07b7a94050ed66a1c7351e8ac6f2f89355f448eb550e87a81d5a68ca6f327dce
+patchedOn: "2026-12-03"
 patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 71}
-  after: {fixable: 35}
+  before: {fixable: 154}
+  after: {fixable: 31}
   remaining: "Python libraries in Home Assistant: upstream"
 check: "Frontend loads on :8123; no setup errors in the log; recorder writes to home-assistant-db"
 files:
