@@ -7,16 +7,16 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.2-ls374
+upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.2-ls375
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.2-ls374-patched.20261129@sha256:18757667a0dcdbe38525b504344a3948628e8da59893d1114c89848e4428dff1
-patchedOn: "2026-11-29"
+patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.2-ls375-patched.20261203@sha256:3f16d2a2ed1cf10e5f9d994e0796c223d04a17b0eab378df65e321f56a2cea12
+patchedOn: "2026-12-03"
 patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 18}
-  after: {fixable: 11}
+  before: {fixable: 15}
+  after: {fixable: 12}
   remaining: "Python libraries in Bazarr: upstream"
 check: "UI loads; /api/system/status ok; Sonarr/Radarr connections green"
 files:

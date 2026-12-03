@@ -25,9 +25,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: bazarr
-          # Our Copacetic-patched copy of ghcr.io/linuxserver/bazarr:v1.6.2-ls374 (OS packages; fixable
-          # Critical/High 18 -> 11). Upstream, results, rollback: supply-chain/bazarr.patch.yaml.
-          image: registry.jupitertech.net/homelab/patched/bazarr:v1.6.2-ls374-patched.20261129@sha256:18757667a0dcdbe38525b504344a3948628e8da59893d1114c89848e4428dff1
+          # Our Copacetic-patched copy of ghcr.io/linuxserver/bazarr:v1.6.2-ls375 (OS packages; fixable
+          # Critical/High 15 -> 12). Upstream, results, rollback: supply-chain/bazarr.patch.yaml.
+          image: registry.jupitertech.net/homelab/patched/bazarr:v1.6.2-ls375-patched.20261203@sha256:3f16d2a2ed1cf10e5f9d994e0796c223d04a17b0eab378df65e321f56a2cea12
           ports:
             - containerPort: 6767
           env:
