@@ -1,0 +1,44 @@
+# CA chain for Hubble's mTLS certs (cilium chart values:
+# hubble.tls.auto.method=certmanager). A self-signed Issuer makes a 10-year
+# CA; the CA Issuer signs the one-year hubble-server-certs and
+# hubble-relay-client-certs, which cert-manager renews at two-thirds of their
+# life. Both leaf Secrets carry this CA in ca.crt, which is what the agents
+# and the relay trust, so the chain is self-contained.
+#
+# A new CA rather than the old cilium-ca: cert-manager's CA issuer needs
+# tls.crt/tls.key, and cilium-ca stores ca.crt/ca.key.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: hubble-selfsigned
+  namespace: kube-system
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: hubble-ca
+  namespace: kube-system
+spec:
+  isCA: true
+  commonName: hubble-ca.cilium.io
+  secretName: hubble-ca
+  duration: 87600h # 10 years
+  renewBefore: 8760h # renew in year 9; ExpiryImminent would fire long before it lapses
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: hubble-selfsigned
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: hubble-ca
+  namespace: kube-system
+spec:
+  ca:
+    secretName: hubble-ca
