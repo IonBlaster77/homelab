@@ -14,8 +14,8 @@ Talos docs: [`talosctl config new`](https://www.talos.dev/latest/reference/cli/#
 
 | | Valid until | Signed by | Renew with |
 |---|---|---|---|
-| `~/.talos/config` (role `os:admin`) | 2027-01-22 (issued 2026-01-22) | Talos CA (until 2036-01-20) | `talosctl config new` |
-| `~/.kube/config` (`system:masters`, CN `admin`) | 2027-01-22 (issued 2026-01-22) | Kubernetes CA (until 2036-01-20) | `talosctl kubeconfig` |
+| `~/.talos/config` (role `os:admin`) | 2027-12-03 (renewed 2026-12-03) | Talos CA (until 2036-01-20) | `talosctl config new` |
+| `$KUBECONFIG` (on the admin host: `~/homelab/talos building ground/kubeconfig`; `system:masters`, CN `admin`) | 2027-12-03 (renewed 2026-12-03) | Kubernetes CA (until 2036-01-20) | `talosctl kubeconfig` |
 | Talos CA and Kubernetes CA | 2036-01-20 | (self-signed) | Talos CA rotation. Not covered here |
 
 Check the dates at any time:
@@ -40,7 +40,8 @@ checks the result and keeps backups.
    ```bash
    ts=$(date +%Y%m%d)
    cp ~/.talos/config ~/.talos/config.bak-$ts
-   cp ~/.kube/config ~/.kube/config.bak-$ts
+   kc=${KUBECONFIG:-$HOME/.kube/config}   # the admin host sets KUBECONFIG
+   cp "$kc" "$kc.bak-$ts"
    ```
 
 2. **New talosconfig.** `talosctl config new` asks the cluster to sign a new
@@ -58,7 +59,7 @@ checks the result and keeps backups.
 3. **New kubeconfig.** Talos signs a fresh one-year admin kubeconfig:
 
    ```bash
-   talosctl kubeconfig ~/.kube/config --force --merge=false
+   talosctl kubeconfig "${KUBECONFIG:-$HOME/.kube/config}" --force --merge=false
    kubectl get nodes                                             # must list all 6 nodes
    ```
 
@@ -116,7 +117,7 @@ Steps:
 
    ```bash
    install -m 600 talosconfig ~/.talos/config
-   talosctl kubeconfig ~/.kube/config --force --merge=false && kubectl get nodes
+   talosctl kubeconfig "${KUBECONFIG:-$HOME/.kube/config}" --force --merge=false && kubectl get nodes
    ```
 
 5. Clean up: `cd ~ && rm -rf "$work"`. Then do step A4.
