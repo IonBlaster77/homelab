@@ -7,11 +7,11 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/music-assistant/server:2.10.14
+upstreamImage: ghcr.io/music-assistant/server:2.10.15
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.14-patched.20261129@sha256:010dd044e47f18a622f7e5226ea10c802bbcaacbef258c707a93f4fb0a11270c
-patchedOn: "2026-11-29"
+patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.15-patched.20261203@sha256:8e772f7eae370818badebfa490a694d5c76e78063f7b0dbf9821e3b182dafba7
+patchedOn: "2026-12-03"
 patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
