@@ -74,4 +74,23 @@ Change both together.
   cert-manager doesn't exist yet when Cilium is installed. When Argo CD first
   syncs this app (bootstrap phase 8), the Hubble `Certificate`/`Issuer`
   resources fail until cert-manager is synced (phase 12b). Sync this app once
-  more after that, and cert-manager takes the two Secrets over.
+  more after that, then force the switch to `hubble-ca` (below).
+- **Force a reissue after any switch to cert-manager.** cert-manager adopts an
+  existing valid Secret as "up to date" without checking which CA signed it.
+  The Helm-generated certs would stay until their first renewal, and only
+  then move to `hubble-ca`. Do both Secrets together, so the agents and the
+  relay end up on the same CA:
+
+  ```bash
+  kubectl -n kube-system delete secret hubble-server-certs hubble-relay-client-certs
+  # cert-manager recreates them within seconds; running pods keep their files until then
+  kubectl -n kube-system get secret hubble-server-certs -o jsonpath='{.data.tls\.crt}' \
+    | base64 -d | openssl x509 -noout -issuer          # issuer=CN=hubble-ca.cilium.io
+  cilium hubble port-forward & hubble status           # Connected Nodes: 6/6
+  ```
+
+  The relay logs "Keypair updated" and "Certificate authority updated", with
+  no restart. Done this way on 2026-12-03 (#711); Hubble saw no gap.
+- **Before a sync that stops rendering a Secret Argo CD tracks**, remove the
+  `argocd.argoproj.io/tracking-id` annotation from it if something else
+  (here cert-manager) will own it, or the prune deletes it first.

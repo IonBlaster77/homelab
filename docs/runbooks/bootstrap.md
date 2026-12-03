@@ -430,8 +430,16 @@ Then sync `cert-manager-config` from the UI. This creates:
 Then **sync `cilium` once more** (check `argocd app diff cilium` first). Its
 Hubble `Issuer`/`Certificate` resources failed in phase 8 because cert-manager
 didn't exist yet; until now Hubble runs on the Helm-generated certs from
-phase 5. This sync lets cert-manager take over and renew them
-(`kubernetes/platform/networking/cilium/README.md`, Gotchas).
+phase 5. After the sync, force cert-manager to reissue them from `hubble-ca`.
+It otherwise adopts the Helm certs as they are, until their first renewal:
+
+```bash
+kubectl -n kube-system delete secret hubble-server-certs hubble-relay-client-certs
+kubectl -n kube-system get certificate   # hubble-* Ready=True within seconds
+```
+
+Check: `cilium hubble port-forward & hubble status` → `Connected Nodes` equals
+the node count (`kubernetes/platform/networking/cilium/README.md`, Gotchas).
 
 ### 12c. cnpg (CloudNativePG operator)
 
