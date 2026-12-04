@@ -23,6 +23,8 @@ resources:
   - policies/validatingpolicy-ms-22-rbac-secrets.yaml
   - policies/validatingpolicy-ms-23-rbac-system-groups.yaml
   - policies/validatingpolicy-ms-24-service-exposure.yaml
+  - policies/validatingpolicy-ms-25-cert-key-strength.yaml
+  - policies/validatingpolicy-ms-26-gateway-pq-kex.yaml
   # Reviewed exceptions (MS-12: reason + expiry). See exceptions/README.md.
   - exceptions/exception-cilium.yaml
   - exceptions/exception-longhorn-data-plane.yaml
