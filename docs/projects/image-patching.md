@@ -12,8 +12,8 @@ and roll back with a git revert if anything breaks.
      patched image we run, how it was made, before/after counts, how to check
      it and how to roll back.
    - `<image>.packages.txt`: every OS package in the patched image
-     (name + version). The SBOM in short form; the full SBOM is Trivy's
-     SbomReport in the cluster.
+     (name + version). The SBOM in short form. (The operator's in-cluster
+     SbomReports were turned off on 2026-12-04; Harbor can produce a full SBOM.)
    - `<image>.changes.txt`: what the patch changed (`-` upstream, `+` ours).
 2. **The `patch-image` WorkflowTemplate** (Argo Workflows, namespace
    `argo-builds`, `kubernetes/platform/system/argo-workflows/`):
