@@ -34,6 +34,7 @@ kube-prometheus-stack:
 | `podmonitor-cnpg.yaml`, `prometheusrule-cnpg.yaml` | CNPG operator metrics and upstream CNPG alert rules |
 | `prometheusrule-{argocd,authentik,hubble,infra}.yaml` | Our alert rules |
 | `*-blackbox-exporter.yaml` | Active probes for things with no `/metrics`: AdGuard DNS, Kea API, NAS NFS, the Cilium Gateway |
+| `*-cert-inventory-exporter.yaml` | Key algorithm and size of every `kubernetes.io/tls` Secret, and whether TLS endpoints (Gateway, Kubernetes API, Talos API) offer post-quantum key exchange, as `cert_inventory_*` metrics. Covers what Kyverno MS-25/MS-26 can't see. Lists Secrets cluster-wide (MS-22 exception `cert-inventory-reads-tls-secrets`) |
 | `secret-mikrotik-exporter.sops.yaml` | Router API login (read-only) for `routeros-patch-check/`, which also exports the router and switch stats (the mikrotik-exporter was retired 2026-11-29) |
 | `*-unifi-poller*` | UniFi network metrics |
 | `cronjob-log-digest.yaml`, `secret-log-digest-matrix.sops.yaml` | Fallback daily error-count digest to Matrix #log-digest (see Gotchas) |

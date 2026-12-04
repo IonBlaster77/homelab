@@ -1,0 +1,243 @@
+# Script and endpoint list for deployment-cert-inventory-exporter.yaml.
+# What key every certificate in the cluster uses, and which TLS endpoints
+# offer post-quantum key exchange. Kyverno's MS-25 only sees cert-manager
+# Certificate objects; this covers every kubernetes.io/tls Secret (CNPG,
+# webhooks, chart-generated certs) plus live endpoints whose certificates
+# aren't Secrets at all (Kubernetes API, Talos API). Background: NSA advisory
+# PP-26-4956 (Dec 2026); docs/projects/manifest-standards.md (MS-25, MS-26).
+#
+# Stdlib only. Python 3.15's ssl module can pin the key-exchange groups
+# (SSLContext.set_groups) and report the one negotiated (SSLSocket.group()).
+# The Secret list response also carries tls.key; the script reads only
+# tls.crt and ca.crt and drops the rest unread. Nothing secret is exported.
+#
+# "Compliant" is the MS-25 rule: RSA 3072+, ECDSA P-384/P-521, or ML-DSA.
+#
+# Metrics:
+#   cert_inventory_key_info{namespace, secret, cert, algorithm, bits,
+#                           subject_cn, issuer_cn, managed_by}   1
+#       cert = leaf (first cert in tls.crt) or ca (first in ca.crt)
+#       managed_by = cert-manager | cnpg | <app.kubernetes.io/managed-by> | unknown
+#   cert_inventory_key_compliant{namespace, secret, cert}         0/1
+#   cert_inventory_endpoint_up{endpoint}                          0/1 TLS handshake worked
+#   cert_inventory_endpoint_pq_kex{endpoint}                      0/1 handshake works with
+#       only hybrid post-quantum groups offered (X25519MLKEM768 and friends)
+#   cert_inventory_endpoint_info{endpoint, address, tls_version, group,
+#                                algorithm, bits}                 1
+#       group = what a client offering X25519MLKEM768 first gets
+#   cert_inventory_endpoint_key_compliant{endpoint}               0/1
+#   cert_inventory_last_run_timestamp_seconds, cert_inventory_run_success
+#
+# endpoints.json: [{"name", "host", "port", "sni"?}]. Adding one: list it
+# here, and if the target namespace has a default-deny policy, allow
+# ingress from this pod (monitoring/cert-inventory-exporter).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cert-inventory-exporter
+  namespace: monitoring
+data:
+  endpoints.json: |
+    [
+      {"name": "gateway", "host": "cilium-gateway-homelab-gateway.networking.svc.cluster.local",
+       "port": 443, "sni": "home.jupitertech.net"},
+      {"name": "kubernetes-api", "host": "kubernetes.default.svc.cluster.local", "port": 443},
+      {"name": "talos-api", "host": "10.77.20.10", "port": 50000}
+    ]
+  exporter.py: |
+    import base64, json, socket, ssl, threading, time, urllib.request
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    INTERVAL = 15 * 60
+    SA = "/var/run/secrets/kubernetes.io/serviceaccount"
+    API = "https://kubernetes.default.svc"
+    ENDPOINTS = "/script/endpoints.json"
+    PQ_GROUPS = "X25519MLKEM768:SecP256r1MLKEM768:SecP384r1MLKEM1024"
+    CLIENT_GROUPS = "X25519MLKEM768:X25519:P-256:P-384:P-521"
+    state = {"body": "# no run yet\n"}
+
+    # --- minimal DER reader: just enough of X.509 to find the public key ---
+    def tlv(b, i):
+        tag, n = b[i], b[i + 1]
+        i += 2
+        if n & 0x80:
+            k = n & 0x7F
+            n = int.from_bytes(b[i:i + k], "big")
+            i += k
+        return tag, b[i:i + n], i + n
+
+    def kids(b):
+        out, i = [], 0
+        while i < len(b):
+            t, v, i = tlv(b, i)
+            out.append((t, v))
+        return out
+
+    def oid(v):
+        parts, n = [v[0] // 40, v[0] % 40], 0
+        for c in v[1:]:
+            n = (n << 7) | (c & 0x7F)
+            if not c & 0x80:
+                parts.append(n)
+                n = 0
+        return ".".join(map(str, parts))
+
+    def cn(name):
+        for _, rdn in kids(name):
+            for _, atv in kids(rdn):
+                a = kids(atv)
+                if oid(a[0][1]) == "2.5.4.3":
+                    return a[1][1].decode("utf-8", "replace")
+        return ""
+
+    CURVES = {"1.2.840.10045.3.1.7": ("P-256", 256), "1.3.132.0.34": ("P-384", 384),
+              "1.3.132.0.35": ("P-521", 521), "1.3.132.0.10": ("secp256k1", 256)}
+    OTHER = {"1.3.101.112": ("Ed25519", 256), "1.3.101.113": ("Ed448", 448),
+             "2.16.840.1.101.3.4.3.17": ("ML-DSA-44", 0),
+             "2.16.840.1.101.3.4.3.18": ("ML-DSA-65", 0),
+             "2.16.840.1.101.3.4.3.19": ("ML-DSA-87", 0)}
+
+    def key_of(der):
+        """(algorithm, bits, subject_cn, issuer_cn) of a DER certificate."""
+        tbs = kids(kids(tlv(der, 0)[1])[0][1])
+        if tbs[0][0] == 0xA0:  # explicit version
+            tbs = tbs[1:]
+        issuer, subject, spki = tbs[2][1], tbs[4][1], kids(tbs[5][1])
+        alg = kids(spki[0][1])
+        a = oid(alg[0][1])
+        if a in ("1.2.840.113549.1.1.1", "1.2.840.113549.1.1.10"):
+            mod = kids(tlv(spki[1][1][1:], 0)[1])[0][1]
+            name, bits = "RSA", int.from_bytes(mod, "big").bit_length()
+        elif a == "1.2.840.10045.2.1":
+            name, bits = CURVES.get(oid(alg[1][1]), ("EC-" + oid(alg[1][1]), 0))
+        else:
+            name, bits = OTHER.get(a, (a, 0))
+        return name, bits, cn(subject), cn(issuer)
+
+    def compliant(alg, bits):
+        return (alg == "RSA" and bits >= 3072) or alg in ("P-384", "P-521") or alg.startswith("ML-DSA")
+
+    def first_pem(pem):
+        s = pem.find("-----BEGIN CERTIFICATE-----")
+        e = pem.find("-----END CERTIFICATE-----", s)
+        if s < 0 or e < 0:
+            return None
+        body = pem[s + 27:e]
+        return base64.b64decode("".join(body.split()))
+
+    def esc(v):
+        return str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
+
+    def labels(d):
+        return ",".join(f'{k}="{esc(v)}"' for k, v in d.items())
+
+    # --- Secrets ---
+    def list_tls_secrets():
+        token = open(f"{SA}/token").read()
+        ctx = ssl.create_default_context(cafile=f"{SA}/ca.crt")
+        req = urllib.request.Request(
+            f"{API}/api/v1/secrets?fieldSelector=type%3Dkubernetes.io%2Ftls",
+            headers={"Authorization": f"Bearer {token}"})
+        with urllib.request.urlopen(req, context=ctx, timeout=30) as r:
+            items = json.load(r)["items"]
+        out = []
+        for s in items:
+            m, data = s["metadata"], s.get("data") or {}
+            ann, lab = m.get("annotations") or {}, m.get("labels") or {}
+            owners = m.get("ownerReferences") or []
+            if "cert-manager.io/certificate-name" in ann:
+                by = "cert-manager"
+            elif any(o.get("apiVersion", "").startswith("postgresql.cnpg.io") for o in owners):
+                by = "cnpg"
+            else:
+                by = lab.get("app.kubernetes.io/managed-by", "unknown")
+            certs = {k: data[f] for k, f in (("leaf", "tls.crt"), ("ca", "ca.crt")) if data.get(f)}
+            out.append((m["namespace"], m["name"], by, certs))
+            data.clear()  # drop tls.key and everything else now
+        return out
+
+    def secret_lines():
+        info = ["# TYPE cert_inventory_key_info gauge"]
+        ok = ["# TYPE cert_inventory_key_compliant gauge"]
+        for ns, name, by, certs in list_tls_secrets():
+            for which, b64 in certs.items():
+                try:
+                    der = first_pem(base64.b64decode(b64).decode("ascii", "replace"))
+                    if der is None:
+                        continue
+                    alg, bits, sub, iss = key_of(der)
+                except Exception as e:
+                    print(f"{ns}/{name} {which}: {e!r}", flush=True)
+                    continue
+                key = {"namespace": ns, "secret": name, "cert": which}
+                info.append(f"cert_inventory_key_info{{{labels(key | {'algorithm': alg, 'bits': bits, 'subject_cn': sub, 'issuer_cn': iss, 'managed_by': by})}}} 1")
+                ok.append(f"cert_inventory_key_compliant{{{labels(key)}}} {int(compliant(alg, bits))}")
+        return info + ok
+
+    # --- Endpoints ---
+    def handshake(host, port, sni, groups):
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        ctx.set_groups(groups)
+        with socket.create_connection((host, port), timeout=10) as raw:
+            with ctx.wrap_socket(raw, server_hostname=sni or None) as s:
+                return s.version(), s.group(), s.getpeercert(binary_form=True)
+
+    def endpoint_lines():
+        up = ["# TYPE cert_inventory_endpoint_up gauge"]
+        pq = ["# TYPE cert_inventory_endpoint_pq_kex gauge"]
+        info = ["# TYPE cert_inventory_endpoint_info gauge"]
+        ok = ["# TYPE cert_inventory_endpoint_key_compliant gauge"]
+        for e in json.load(open(ENDPOINTS)):
+            name, host, port, sni = e["name"], e["host"], int(e["port"]), e.get("sni", "")
+            ep = {"endpoint": name}
+            try:
+                ver, grp, der = handshake(host, port, sni, CLIENT_GROUPS)
+                alg, bits, _, _ = key_of(der)
+                up.append(f"cert_inventory_endpoint_up{{{labels(ep)}}} 1")
+                info.append(f"cert_inventory_endpoint_info{{{labels(ep | {'address': f'{host}:{port}', 'tls_version': ver, 'group': grp, 'algorithm': alg, 'bits': bits})}}} 1")
+                ok.append(f"cert_inventory_endpoint_key_compliant{{{labels(ep)}}} {int(compliant(alg, bits))}")
+            except Exception as ex:
+                print(f"endpoint {name}: {ex!r}", flush=True)
+                up.append(f"cert_inventory_endpoint_up{{{labels(ep)}}} 0")
+                continue
+            try:
+                handshake(host, port, sni, PQ_GROUPS)
+                pq.append(f"cert_inventory_endpoint_pq_kex{{{labels(ep)}}} 1")
+            except (ssl.SSLError, OSError):
+                pq.append(f"cert_inventory_endpoint_pq_kex{{{labels(ep)}}} 0")
+        return up + pq + info + ok
+
+    def run():
+        out, success = [], 1
+        for part in (secret_lines, endpoint_lines):
+            try:
+                out += part()
+            except Exception as e:
+                print(f"{part.__name__}: {e!r}", flush=True)
+                success = 0
+        out += ["# TYPE cert_inventory_run_success gauge", f"cert_inventory_run_success {success}",
+                "# TYPE cert_inventory_last_run_timestamp_seconds gauge",
+                f"cert_inventory_last_run_timestamp_seconds {time.time():.0f}"]
+        state["body"] = "\n".join(out) + "\n"
+        print(f"run done, success={success}, {len(out)} lines", flush=True)
+
+    def loop():
+        while True:
+            run()
+            time.sleep(INTERVAL)
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = state["body"].encode() if self.path == "/metrics" else b"not found\n"
+            self.send_response(200 if self.path == "/metrics" else 404)
+            self.send_header("Content-Type", "text/plain; version=0.0.4")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    threading.Thread(target=loop, daemon=True).start()
+    ThreadingHTTPServer(("", 9108), H).serve_forever()

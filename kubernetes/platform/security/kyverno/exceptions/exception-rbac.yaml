@@ -76,3 +76,29 @@ spec:
     - name: workloads
       expression: >-
         object.kind == 'ClusterRole' && object.metadata.name in ['cert-manager-cainjector', 'cert-manager-controller-certificates', 'cert-manager-controller-challenges', 'cert-manager-controller-clusterissuers', 'cert-manager-controller-issuers', 'cert-manager-controller-orders', 'cnpg-cloudnative-pg', 'barman-cloud-plugin-barman-cloud', 'cilium-operator', 'trivy-operator', 'monitoring-kube-prometheus-operator', 'longhorn-role', 'longhorn-csi-secret-role']
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: cert-inventory-reads-tls-secrets
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      The cert-inventory exporter (monitoring) reports the key algorithm and
+      size of every kubernetes.io/tls Secret, which Kyverno can't see (MS-25
+      covers only cert-manager Certificates). RBAC can't grant read by Secret
+      type, so its ClusterRole lists all Secrets. Mitigations: list only (no
+      get/watch), one dedicated ServiceAccount, the script asks the API for
+      type=kubernetes.io/tls only, reads tls.crt/ca.crt and drops the rest,
+      and exports no key material.
+    homelab/expires: "2027-12-04"
+    homelab/tracking: "manifest-standards.md: MS-25"
+spec:
+  expiresAt: "2027-12-04T00:00:00Z"
+  policyRefs:
+    - name: ms-22-rbac-secrets
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.kind == 'ClusterRole' && object.metadata.name == 'cert-inventory-exporter'
