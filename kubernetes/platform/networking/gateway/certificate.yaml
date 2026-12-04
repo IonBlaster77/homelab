@@ -28,3 +28,12 @@ spec:
     - "*.jupitertech.net"
   # Renew 30 days before expiry (Let's Encrypt certs are 90 days)
   renewBefore: 720h
+  # MS-25 (NSA advisory PP-26-4956, Dec 2026): RSA 3072, not cert-manager's
+  # RSA 2048 default. RSA rather than ECDSA P-384 so the chain stays the RSA
+  # one up to ISRG Root X1, which every client here already trusts (older TVs
+  # and phones may not trust the ECDSA root, ISRG Root X2). A new key on every
+  # renewal.
+  privateKey:
+    algorithm: RSA
+    size: 3072
+    rotationPolicy: Always
