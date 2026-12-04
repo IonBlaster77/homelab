@@ -87,12 +87,14 @@ spec:
           resources:
             requests:
               memory: 256Mi
-              cpu: 100m
+              # 7-day p95 201m, bursts to 448m; at a 500m limit it was
+              # CPU-throttled 50-60% of the time (CPUThrottlingHigh, 2026-12-04).
+              cpu: 200m
             limits:
               # .NET caps its heap at ~75% of this. At 1Gi, large release
               # batches threw OutOfMemoryException and failed searches.
               memory: 2Gi
-              cpu: 500m
+              cpu: 1500m
       volumes:
         - name: config
           persistentVolumeClaim:
