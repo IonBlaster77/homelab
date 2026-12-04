@@ -74,10 +74,14 @@ longhornManager:
   # ~1.27 GiB typical, 2.45 GiB 30-day peak, ~270m CPU average. Request only,
   # no limit: a kill here stalls every volume operation on the node. Priority
   # is already longhorn-critical (chart default).
+  # Memory request raised 2026-12-04 (CriticalPodOverMemoryRequest on
+  # talos5): 7-day p95 1457 MiB, max 1531 MiB, VPA target 1568 MiB. Partly
+  # driven by ~4,300 Backup objects every manager watches; revisit after
+  # backup retention is fixed.
   resources:
     requests:
       cpu: 270m
-      memory: 1Gi
+      memory: 1536Mi
   tolerations:
     - key: "node-role.kubernetes.io/control-plane"
       operator: "Exists"
