@@ -89,10 +89,12 @@ admissionController:
       registry: ghcr.io
       repository: kyverno/kyverno
       tag: "v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d"
+    # Request resized 2026-12-04 (CriticalPodOverMemoryRequest): 7-day p95
+    # 312 MiB, max 327 MiB per pod. The limit keeps ~1.5x headroom.
     resources:
       requests:
         cpu: 50m
-        memory: 192Mi
+        memory: 320Mi
       limits:
         memory: 512Mi
   serviceMonitor:
