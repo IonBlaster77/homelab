@@ -90,6 +90,11 @@ cilium:
           group: cert-manager.io
           kind: Issuer
           name: hubble-ca
+        # MS-25: ECDSA P-384 instead of cert-manager's RSA 2048 default. The
+        # chart merges this over rotationPolicy: Always.
+        privateKey:
+          algorithm: ECDSA
+          size: 384
     relay:
       enabled: true
       # MS-03: ~17 MiB peak, <1m CPU over 7 days (2026-11-29).
