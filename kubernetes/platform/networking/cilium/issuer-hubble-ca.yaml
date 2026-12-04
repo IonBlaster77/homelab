@@ -26,9 +26,12 @@ spec:
   secretName: hubble-ca
   duration: 87600h # 10 years
   renewBefore: 8760h # renew in year 9; ExpiryImminent would fire long before it lapses
+  # MS-25: P-384, not P-256 (NSA advisory PP-26-4956, Dec 2026). Changing the
+  # key reissues the CA; the leaves move to it on their next issue, so force
+  # both together (README, "Force a reissue").
   privateKey:
     algorithm: ECDSA
-    size: 256
+    size: 384
   issuerRef:
     group: cert-manager.io
     kind: Issuer
