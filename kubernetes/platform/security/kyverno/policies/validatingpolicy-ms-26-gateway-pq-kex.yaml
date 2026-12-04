@@ -1,0 +1,53 @@
+# MS-26: every TLS-terminating Gateway listener offers hybrid post-quantum key
+# exchange (X25519MLKEM768, RFC 10024) as its first choice. Traffic recorded
+# today can't then be decrypted later by a quantum computer or a classical
+# weakness in X25519/P-256 (NSA advisory PP-26-4956, December 2026).
+# - Set through the listener's `tls.options["cilium.io/tls-ecdh-curves"]`,
+#   which Cilium supports from 1.21. On 1.20 the option is ignored and every
+#   listener fails: that is the gap this rule reports.
+# - Fallback curves after the hybrid one are allowed, so older clients
+#   (TVs, old phones) still connect. Dropping X25519/P-256 entirely is a later
+#   decision.
+# - Passthrough listeners are skipped: the backend terminates TLS.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-26-gateway-pq-kex
+  annotations:
+    policies.kyverno.io/title: "MS-26 Post-quantum key exchange on the Gateway"
+    policies.kyverno.io/category: Cryptography
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Gateway
+    policies.kyverno.io/description: >-
+      HTTPS/TLS Gateway listeners that terminate TLS must list X25519MLKEM768
+      first in tls.options cilium.io/tls-ecdh-curves. See
+      docs/projects/manifest-standards.md.
+    homelab/controls: NIST 800-53 SC-8, SC-8(1), SC-12, SC-13
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [gateway.networking.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [gateways]
+  variables:
+    - name: terminating
+      expression: >-
+        object.spec.listeners.filter(l,
+          l.protocol in ['HTTPS', 'TLS'] &&
+          l.?tls.?mode.orValue('Terminate') == 'Terminate')
+    - name: missing
+      expression: >-
+        variables.terminating.filter(l,
+          l.?tls.?options[?'cilium.io/tls-ecdh-curves'].orValue('')
+            .split(',').map(c, c.trim())[0] != 'X25519MLKEM768')
+          .map(l, l.name)
+  validations:
+    - expression: size(variables.missing) == 0
+      messageExpression: >-
+        'MS-26: Gateway ' + object.metadata.name + ' listeners without ' +
+        'X25519MLKEM768 first in tls.options cilium.io/tls-ecdh-curves: ' +
+        variables.missing.join(', ')

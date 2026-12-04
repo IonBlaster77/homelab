@@ -1,0 +1,25 @@
+# Expected results for MS-25 against resources.yaml. Run from this folder:
+#   kyverno test .
+# MS-26 matches Gateways, a CRD `kyverno test` can't resolve offline (its
+# results come back "Not found"). Check it with the CRD supplied instead;
+# expect pq to pass, classical and hybrid-last to fail:
+#   kubectl get crd gateways.gateway.networking.k8s.io -o yaml > /tmp/gw-crd.yaml
+#   kyverno apply ../../validatingpolicy-ms-26-gateway-pq-kex.yaml \
+#     --resource resources.yaml --crd-paths /tmp/gw-crd.yaml
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: crypto-policies
+policies:
+  - ../../validatingpolicy-ms-25-cert-key-strength.yaml
+resources:
+  - resources.yaml
+results:
+  - policy: ms-25-cert-key-strength
+    kind: Certificate
+    resources: [fixtures/p384, fixtures/rsa3072]
+    result: pass
+  - policy: ms-25-cert-key-strength
+    kind: Certificate
+    resources: [fixtures/default-key, fixtures/p256, fixtures/ecdsa-nosize, fixtures/ed25519]
+    result: fail

@@ -1,0 +1,109 @@
+# Fixtures for MS-25 (Certificate key strength) and MS-26 (Gateway PQ key
+# exchange). Not applied to the cluster.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: p384, namespace: fixtures}
+spec:
+  secretName: p384-tls
+  issuerRef: {name: letsencrypt-prod, kind: ClusterIssuer}
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: rsa3072, namespace: fixtures}
+spec:
+  secretName: rsa3072-tls
+  issuerRef: {name: letsencrypt-prod, kind: ClusterIssuer}
+  privateKey:
+    algorithm: RSA
+    size: 3072
+---
+# Fails: no privateKey, so cert-manager uses RSA 2048.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: default-key, namespace: fixtures}
+spec:
+  secretName: default-key-tls
+  issuerRef: {name: letsencrypt-prod, kind: ClusterIssuer}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: p256, namespace: fixtures}
+spec:
+  secretName: p256-tls
+  issuerRef: {name: ca, kind: Issuer}
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+---
+# Fails: ECDSA with no size defaults to P-256.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: ecdsa-nosize, namespace: fixtures}
+spec:
+  secretName: ecdsa-nosize-tls
+  issuerRef: {name: ca, kind: Issuer}
+  privateKey:
+    algorithm: ECDSA
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: ed25519, namespace: fixtures}
+spec:
+  secretName: ed25519-tls
+  issuerRef: {name: ca, kind: Issuer}
+  privateKey:
+    algorithm: Ed25519
+---
+# MS-26 passes: hybrid first, classical fallback; passthrough and plain HTTP
+# listeners ignored.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: pq, namespace: fixtures}
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - {name: http, port: 80, protocol: HTTP}
+    - name: https
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs: [{kind: Secret, name: wildcard-tls}]
+        options:
+          cilium.io/tls-ecdh-curves: "X25519MLKEM768, X25519, P-256"
+    - name: passthrough
+      port: 8443
+      protocol: TLS
+      tls: {mode: Passthrough}
+---
+# MS-26 fails: no options (today's homelab-gateway).
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: classical, namespace: fixtures}
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: https
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs: [{kind: Secret, name: wildcard-tls}]
+---
+# MS-26 fails: hybrid offered but not first.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: hybrid-last, namespace: fixtures}
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: https
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs: [{kind: Secret, name: wildcard-tls}]
+        options:
+          cilium.io/tls-ecdh-curves: "X25519,X25519MLKEM768"

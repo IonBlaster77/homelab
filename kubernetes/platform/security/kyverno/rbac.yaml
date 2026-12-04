@@ -5,6 +5,8 @@
 # Reports controller (background scan, what PolicyReports show):
 #   - RBAC objects, for MS-19..MS-23
 #   - CiliumNetworkPolicies, for MS-10's lookup
+#   - Gateways, for MS-26 (cert-manager Certificates, MS-25, are already
+#     readable through the chart's role)
 # Admission controller: already reads RBAC objects; needs the CNP lookup for
 # MS-10 at admission time.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -19,6 +21,9 @@ rules:
     verbs: [get, list, watch]
   - apiGroups: [cilium.io]
     resources: [ciliumnetworkpolicies]
+    verbs: [get, list, watch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gateways]
     verbs: [get, list, watch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

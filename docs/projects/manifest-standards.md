@@ -124,8 +124,10 @@ Each rule has an ID that CI output, exceptions and the backfill tracker all use.
 | `MS-22 rbac-secrets` | No ClusterRole that can read every Secret (`resourceNames`-limited rules pass) | ClusterRole | Kyverno |
 | `MS-23 rbac-system-groups` | No binding to `system:anonymous`, `system:unauthenticated`, `system:authenticated` | ClusterRoleBinding, RoleBinding | Kyverno |
 | `MS-24 service-exposure` | No NodePort, no `externalIPs`; LoadBalancer only with a `homelab/exposure` reason and `allocateLoadBalancerNodePorts: false` | Services | Kyverno |
+| `MS-25 cert-key-strength` | cert-manager keys are ECDSA P-384/P-521 or RSA 3072+ (CNSA 1.0 sizes; NSA advisory PP-26-4956, Dec 2026). ML-DSA once cert-manager and the issuer support it | `cert-manager.io Certificate` | Kyverno |
+| `MS-26 gateway-pq-kex` | TLS-terminating Gateway listeners put hybrid post-quantum `X25519MLKEM768` (RFC 10024) first in `cilium.io/tls-ecdh-curves`; classical fallbacks allowed for old clients | `gateway.networking.k8s.io Gateway` | Kyverno |
 
-MS-13..MS-24 are the hardening set: each policy's `homelab/controls`
+MS-13..MS-24 are the hardening set and MS-25..MS-26 the cryptography set: each policy's `homelab/controls`
 annotation names the NIST 800-53 controls (and Essential Eight strategy) it
 gives evidence for. Expected exceptions, to be written with their reasons:
 operators that need the API token (MS-14), `bind`/`escalate` (MS-21) or

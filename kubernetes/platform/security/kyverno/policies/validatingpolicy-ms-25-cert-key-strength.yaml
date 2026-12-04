@@ -1,0 +1,50 @@
+# MS-25: cert-manager Certificates use a key that NSA's CNSA 1.0 suite still
+# accepts: ECDSA P-384 / P-521, or RSA 3072+. The NSA advisory of December 2026
+# ("Immediate Actions to Push Toward Post-Quantum", PP-26-4956) asks for every
+# elliptic curve other than P-384/P-521 and every EdDSA key to be flagged, and
+# for roots of trust on RSA 3K or P-384.
+# - An unset privateKey fails: cert-manager then defaults to RSA 2048.
+# - ECDSA P-256 and Ed25519 fail.
+# - No ML-DSA option yet: cert-manager and Let's Encrypt don't issue it. When
+#   they do, add it here as the preferred choice.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-25-cert-key-strength
+  annotations:
+    policies.kyverno.io/title: "MS-25 Certificate key strength"
+    policies.kyverno.io/category: Cryptography
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Certificate
+    policies.kyverno.io/description: >-
+      cert-manager Certificates must set privateKey to ECDSA 384/521 or RSA
+      3072+. See docs/projects/manifest-standards.md.
+    homelab/controls: NIST 800-53 SC-12, SC-13, SC-17
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cert-manager.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [certificates]
+  variables:
+    - name: alg
+      expression: object.spec.?privateKey.?algorithm.orValue('RSA')
+    # cert-manager defaults: RSA 2048, ECDSA 256; Ed25519 ignores size.
+    - name: size
+      expression: >-
+        object.spec.?privateKey.?size.orValue(variables.alg == 'ECDSA' ? 256 : 2048)
+    - name: ok
+      expression: >-
+        (variables.alg == 'ECDSA' && variables.size in [384, 521]) ||
+        (variables.alg == 'RSA' && variables.size >= 3072)
+  validations:
+    - expression: variables.ok
+      messageExpression: >-
+        'MS-25: Certificate ' + object.metadata.name + ' uses ' + variables.alg +
+        (variables.alg == 'Ed25519' ? '' : ' ' + string(variables.size)) +
+        (has(object.spec.privateKey) && has(object.spec.privateKey.algorithm) ? '' : ' (cert-manager default)') +
+        '; set spec.privateKey to ECDSA 384 or RSA 3072+'
