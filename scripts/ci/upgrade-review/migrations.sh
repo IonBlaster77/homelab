@@ -54,7 +54,7 @@ for ((i = 0; i < n; i++)); do
   mapfile -t imgs < <(yq ".risk.migrations[$i].images[]" "$cfg")
   mapfile -t paths < <(yq ".risk.migrations[$i].paths[]" "$cfg")
   while IFS=$'\t' read -r from to; do
-    [ -n "$from" ] && [ -n "$to" ] || continue
+    [ "$from" != - ] && [ "$to" != - ] || continue
     nm=$(name "$to") match=""
     for m in "${imgs[@]}"; do [[ $nm == "$m" || $nm == */"$m" ]] && match=1; done
     [ -n "$match" ] || continue
@@ -77,6 +77,6 @@ for ((i = 0; i < n; i++)); do
     done
     checks+=("$(printf '%s\n' "${pj[@]}" | jq -cs --arg s "$src" --arg o "$oref" --arg n "$nref" \
       '{source: $s, from: $o, to: $n, compare: "https://github.com/\($s)/compare/\($o)...\($n)", paths: .}')")
-  done < <(jq -r '.[] | [.from // "", .to // ""] | @tsv' "$PAIRS")
+  done < <(jq -r '.[] | [.from // "-", .to // "-"] | @tsv' "$PAIRS")
 done
 printf '%s\n' "${checks[@]}" | jq -cs '{configured: true, checks: map(select(. != null))}'

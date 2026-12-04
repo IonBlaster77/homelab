@@ -23,7 +23,8 @@ def ncve: map(.id) | unique | length;
 | ($v | map(.introduced[]) | unique_by([.id, .pkg])) as $intro
 | ([$mg.checks[].paths[] | select(.changed == true)] | length > 0) as $migchg
 | ([$mg.checks[].paths[]] | length > 0 and all(.changed == false)) as $migclean
-| (if $migchg then "migrations" elif .stateful and ($migclean | not) then "data" else "clean" end) as $rb
+| ((.image_pairs // []) | length == 0) as $noimg
+| (if $migchg then "migrations" elif .stateful and ($migclean | not) and ($noimg | not) then "data" else "clean" end) as $rb
 | . + {
     vuln_scanned: ($v | map(select(.old_counts != null or .new_counts != null)) | length),
     vuln_fixed: ($fixed | ncve),
@@ -53,6 +54,7 @@ def ncve: map(.id) | unique | length;
       "**Rollback:** " + (
         if $rb == "migrations" then "⚠️ one-way. This upgrade changes database migrations, so a git revert alone can leave the database ahead of the old version. Take a backup before merging (CNPG `Backup`, Longhorn snapshot) and restore it to roll back."
         elif $rb == "data" then "git revert. The app keeps state (\(.state_kinds | join(", "))) and no migration check covers \(if $mg.configured then "the changed images" else "this app" end), so data written by the new version stays. To know for sure, list the image's upstream migrations under `risk.migrations` in the app's `upgrade.yaml`."
+        elif $noimg then "git revert. No image changes, so no new version writes to the app's data."
         elif .stateful then "git revert. The app keeps state, but no migration changes were found between these versions."
         else "git revert. No persistent state in this app." end),
       ""
