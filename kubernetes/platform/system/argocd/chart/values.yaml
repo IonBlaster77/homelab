@@ -84,6 +84,28 @@ argo-cd:
       # (no "login" capability, so it can never authenticate with a password).
       accounts.claude-code: apiKey
       application.resourceTrackingMethod: annotation
+      # Trivy Operator's generated reports (2026-12-04). Argo CD caches every
+      # resource type it isn't told to skip, so it listed and watched all of
+      # them (SbomReports alone were ~510 MiB) although no app manages them;
+      # they only showed as children of ReplicaSets in the UI tree. Kyverno's
+      # reports are already in the chart's default list. Not the whole API
+      # group: ClusterComplianceReports are managed from git by the
+      # trivy-operator app. Appended to the chart defaults, not replacing them.
+      resourceExclusionsAdditional:
+        - apiGroups: ["aquasecurity.github.io"]
+          kinds:
+            - VulnerabilityReport
+            - ClusterVulnerabilityReport
+            - SbomReport
+            - ClusterSbomReport
+            - ConfigAuditReport
+            - ClusterConfigAuditReport
+            - ExposedSecretReport
+            - RbacAssessmentReport
+            - ClusterRbacAssessmentReport
+            - InfraAssessmentReport
+            - ClusterInfraAssessmentReport
+          clusters: ["*"]
       # Kubernetes 1.35 adds terminatingReplicas to StatefulSet status but the field
       # is not yet in the schema ArgoCD uses for structured merge diff — suppress globally.
       resource.customizations.ignoreDifferences.apps_StatefulSet: |
