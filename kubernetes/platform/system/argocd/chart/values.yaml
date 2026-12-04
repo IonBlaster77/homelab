@@ -294,7 +294,7 @@ argo-cd:
     # registry (same digest), but only public.ecr.aws is Harbor-mirrored (MS-16).
     image:
       repository: public.ecr.aws/docker/library/redis
-      tag: 8.12.0-alpine
+      tag: 8.12.1-alpine
     # Resized 2026-12-04 (CriticalPodOverMemoryRequest): 7-day p95 89 MiB,
     # max 112 MiB (88% of the old 128Mi limit), VPA target 61 MiB.
     resources:
