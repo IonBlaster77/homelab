@@ -36,6 +36,10 @@ resources:
   - configmap-expiry-items.yaml
   - serviceaccount-expiry-exporter.yaml
   - deployment-expiry-exporter.yaml
+  # cert-inventory exporter: key type of every TLS Secret, PQ key exchange on endpoints
+  - configmap-cert-inventory-exporter.yaml
+  - serviceaccount-cert-inventory-exporter.yaml
+  - deployment-cert-inventory-exporter.yaml
   - prometheusrule-expiry.yaml
   # Trivy Operator vulnerability alerts + the weekly outstanding digest
   - prometheusrule-trivy.yaml

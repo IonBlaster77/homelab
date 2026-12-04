@@ -1,0 +1,105 @@
+# Inventory of certificate keys (every kubernetes.io/tls Secret) and of
+# post-quantum key exchange on TLS endpoints, as Prometheus metrics.
+# Script, endpoint list and metric docs: configmap-cert-inventory-exporter.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cert-inventory-exporter
+  namespace: monitoring
+  labels:
+    app: cert-inventory-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cert-inventory-exporter
+  template:
+    metadata:
+      labels:
+        app: cert-inventory-exporter
+      annotations:
+        # The script and endpoints.json are read at start; bump on a change.
+        monitoring/cert-inventory-exporter-rev: "2026-12-04"
+    spec:
+      serviceAccountName: cert-inventory-exporter
+      # MS-14: lists TLS Secrets through the API, so it needs the token.
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: exporter
+          # Lenient: restarts only after ~2.5 min unresponsive (MS-07).
+          livenessProbe:
+            tcpSocket:
+              port: 9108
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          image: python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+          command: ["python", "-I", "-u", "/script/exporter.py"]
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          ports:
+            - containerPort: 9108
+              name: metrics
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+          # Memory request = limit (OOM protection, docs/projects/oom-protection.md).
+          resources:
+            requests:
+              cpu: 5m
+              memory: 64Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: script
+              mountPath: /script
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: cert-inventory-exporter
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cert-inventory-exporter
+  namespace: monitoring
+  labels:
+    app: cert-inventory-exporter
+spec:
+  selector:
+    app: cert-inventory-exporter
+  ports:
+    - port: 9108
+      targetPort: 9108
+      name: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cert-inventory-exporter
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: cert-inventory-exporter
+  endpoints:
+    - port: metrics
+      # Under Prometheus' 5m lookback, so the series never goes stale between
+      # scrapes (the values change at most every 15 min).
+      interval: 2m
