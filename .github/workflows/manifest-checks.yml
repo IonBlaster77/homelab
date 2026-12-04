@@ -61,7 +61,7 @@ env:
   ACTIONLINT_VERSION: "1.7.12"
   # Same version as the cluster's Trivy (trivy-operator, patch-image).
   # renovate: datasource=github-releases depName=aquasecurity/trivy
-  TRIVY_VERSION: "v0.76.2"
+  TRIVY_VERSION: "v0.77.0"
   # renovate: datasource=pypi depName=yamllint
   YAMLLINT_VERSION: "1.38.0"
   # renovate: datasource=npm depName=renovate
