@@ -8,9 +8,11 @@ name: manifest-checks
 #   diff      PRs only: rendered before/after, posted as one PR comment that
 #             is updated in place
 #   review    PRs only: upgrade review (images, restarts/downtime, immutable
-#             fields, security changes, values drift, related PRs) from the
-#             same renders (scripts/ci/upgrade-review.sh,
-#             docs/projects/upgrade-automation.md), at the top of that comment
+#             fields, security changes, values drift, related PRs; Trivy
+#             old vs new with KEV/EPSS, upstream migrations, rollback cost)
+#             from the same renders (scripts/ci/upgrade-review.sh,
+#             docs/projects/upgrade-automation.md), at the top of that comment,
+#             plus triage labels on the PR (downtime, migrations, kev-fix, ...)
 #   lint      yamllint (syntax), actionlint, renovate config validator
 #
 # ADVISORY for now: failing steps show as warnings and in the PR comment, and
@@ -25,6 +27,8 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  # Creating the upgrade-review labels the first time they're used.
+  issues: write
 
 concurrency:
   group: manifest-checks-${{ github.ref }}
@@ -55,6 +59,9 @@ env:
   YQ_VERSION: "v4.54.3"
   # renovate: datasource=github-releases depName=rhysd/actionlint extractVersion=^v(?<version>.+)$
   ACTIONLINT_VERSION: "1.7.12"
+  # Same version as the cluster's Trivy (trivy-operator, patch-image).
+  # renovate: datasource=github-releases depName=aquasecurity/trivy
+  TRIVY_VERSION: "v0.76.2"
   # renovate: datasource=pypi depName=yamllint
   YAMLLINT_VERSION: "1.38.0"
   # renovate: datasource=npm depName=renovate
@@ -63,7 +70,8 @@ env:
 jobs:
   manifests:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Image scans pull the old and new image of each change (capped at 10).
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,6 +85,7 @@ jobs:
           curl -sSfL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz -C "$B" kubeconform
           curl -sSfL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | tar xz -C "$B" kustomize
           curl -sSfL -o "$B/yq" "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
+          curl -sSfL "https://github.com/aquasecurity/trivy/releases/download/${TRIVY_VERSION}/trivy_${TRIVY_VERSION#v}_Linux-64bit.tar.gz" | tar xz -C "$B" trivy
           chmod +x "$B"/*
           echo "$B" >> "$GITHUB_PATH"
 
@@ -120,7 +129,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          LABELS_OUT: ${{ runner.temp }}/labels.txt
         run: bash scripts/ci/upgrade-review.sh "$RUNNER_TEMP/rendered-base" "$RUNNER_TEMP/rendered" "$RUNNER_TEMP/review.md" "${{ github.event.pull_request.base.sha }}"
+
+      - name: PR labels
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/upgrade-review/pr-labels.sh "${{ github.event.pull_request.number }}" "$RUNNER_TEMP/labels.txt"
 
       - name: Report
         if: always()

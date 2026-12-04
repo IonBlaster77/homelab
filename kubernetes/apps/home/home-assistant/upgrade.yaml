@@ -1,0 +1,23 @@
+# Upgrade policy for this app: data for scripts/ci/upgrade-review.sh, not a
+# Kubernetes manifest (not listed in kustomization.yaml). Plan and schema:
+# docs/projects/upgrade-automation.md. Phase 3 adds backup and health checks.
+#
+# risk.migrations: where the upstream database migrations live. When an image
+# listed here changes version, CI compares each path between the old and new
+# release tags (content hashes, so release branches are fine). A change means
+# rollback needs the pre-upgrade database backup, not just a git revert.
+#   images     matched against the end of the image name (registry, tag and
+#              digest dropped)
+#   source     upstream GitHub repo
+#   tagFormat  git tag for a version; {version} is the image tag's leading
+#              number (v dropped), e.g. 4.92.0 from 4.92.0@sha256:...
+#   paths      migration files or directories in that repo
+risk:
+  migrations:
+    # Patched image: the tag is the upstream version plus -patched.<date>.
+    - images: [home-assistant/home-assistant, patched/home-assistant]
+      source: home-assistant/core
+      tagFormat: "{version}"
+      paths:
+        - homeassistant/components/recorder/migration.py   # recorder schema (CNPG home-assistant-db)
+        - homeassistant/components/recorder/db_schema.py
