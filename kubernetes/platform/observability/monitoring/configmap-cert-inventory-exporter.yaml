@@ -14,19 +14,22 @@
 # "Compliant" is the MS-25 rule: RSA 3072+, ECDSA P-384/P-521, or ML-DSA.
 #
 # Metrics:
-#   cert_inventory_key_info{namespace, secret, cert, algorithm, bits,
+#   cert_inventory_key_info{secret_namespace, secret, cert, algorithm, bits,
 #                           subject_cn, issuer_cn, managed_by}   1
 #       cert = leaf (first cert in tls.crt) or ca (first in ca.crt)
 #       managed_by = cert-manager | cnpg | <app.kubernetes.io/managed-by> | unknown
-#   cert_inventory_key_compliant{namespace, secret, cert}         0/1
-#   cert_inventory_endpoint_up{endpoint}                          0/1 TLS handshake worked
-#   cert_inventory_endpoint_pq_kex{endpoint}                      0/1 handshake works with
+#   cert_inventory_key_compliant{secret_namespace, secret, cert}  0/1
+#   cert_inventory_endpoint_up{target}                            0/1 TLS handshake worked
+#   cert_inventory_endpoint_pq_kex{target}                        0/1 handshake works with
 #       only hybrid post-quantum groups offered (X25519MLKEM768 and friends)
-#   cert_inventory_endpoint_info{endpoint, address, tls_version, group,
+#   cert_inventory_endpoint_info{target, address, tls_version, group,
 #                                algorithm, bits}                 1
 #       group = what a client offering X25519MLKEM768 first gets
-#   cert_inventory_endpoint_key_compliant{endpoint}               0/1
+#   cert_inventory_endpoint_key_compliant{target}                 0/1
 #   cert_inventory_last_run_timestamp_seconds, cert_inventory_run_success
+# Not `namespace` / `endpoint`: Prometheus sets those on every scraped series
+# (the exporter pod's namespace, the ServiceMonitor port) and would rename
+# ours to exported_*.
 #
 # endpoints.json: [{"name", "host", "port", "sni"?}]. Adding one: list it
 # here, and if the target namespace has a default-deny policy, allow
@@ -169,7 +172,7 @@ data:
                 except Exception as e:
                     print(f"{ns}/{name} {which}: {e!r}", flush=True)
                     continue
-                key = {"namespace": ns, "secret": name, "cert": which}
+                key = {"secret_namespace": ns, "secret": name, "cert": which}
                 info.append(f"cert_inventory_key_info{{{labels(key | {'algorithm': alg, 'bits': bits, 'subject_cn': sub, 'issuer_cn': iss, 'managed_by': by})}}} 1")
                 ok.append(f"cert_inventory_key_compliant{{{labels(key)}}} {int(compliant(alg, bits))}")
         return info + ok
@@ -191,7 +194,7 @@ data:
         ok = ["# TYPE cert_inventory_endpoint_key_compliant gauge"]
         for e in json.load(open(ENDPOINTS)):
             name, host, port, sni = e["name"], e["host"], int(e["port"]), e.get("sni", "")
-            ep = {"endpoint": name}
+            ep = {"target": name}
             try:
                 ver, grp, der = handshake(host, port, sni, CLIENT_GROUPS)
                 alg, bits, _, _ = key_of(der)

@@ -19,7 +19,7 @@ spec:
         app: cert-inventory-exporter
       annotations:
         # The script and endpoints.json are read at start; bump on a change.
-        monitoring/cert-inventory-exporter-rev: "2026-12-04"
+        monitoring/cert-inventory-exporter-rev: "2026-12-04b"
     spec:
       serviceAccountName: cert-inventory-exporter
       # MS-14: lists TLS Secrets through the API, so it needs the token.
