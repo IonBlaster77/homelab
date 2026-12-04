@@ -26,6 +26,13 @@ operator:
   scanJobTimeout: 30m
   # Reports expire after 24h, which triggers a fresh scan: the daily rescan.
   scannerReportTTL: "24h"
+  # No SbomReports (decided 2026-12-04). Nothing read them (no dashboard,
+  # tile, alert or script), yet they were the largest objects in the cluster:
+  # 787 reports, ~510 MiB, half of etcd, held decoded in every API server's
+  # watch cache and rewritten daily. Vulnerability scanning doesn't need them
+  # (they only feed ClusterVulnerabilityReports, which are off). For "where
+  # is package X running", use Harbor's SBOMs or the patch files' packages.txt.
+  sbomGenerationEnabled: false
   # Talos has no kubelet/etcd config files on disk for the node-collector to
   # read, so the node (infra) checks would be all noise. CIS compliance needs
   # the node-collector too; NSA and Pod Security Standards specs don't.

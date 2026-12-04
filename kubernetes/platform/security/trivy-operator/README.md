@@ -86,8 +86,9 @@ kubectl get exposedsecretreports -A
 kubectl get configauditreports -n hermes -o wide
 # Rescan one workload now: delete its report and the operator recreates it.
 kubectl delete vulnerabilityreport -n <ns> <name>
-# Where is a package running? (SBOM reports)
-kubectl get sbomreports -A -o json | grep -l openssh
+# Where is a package running? SbomReports are off (values.yaml, 2026-12-04:
+# ~510 MiB of objects nothing read). Use Harbor's SBOM for an image, or the
+# packages.txt next to a patched image's *.patch.yaml.
 ```
 
 ## Gotchas
