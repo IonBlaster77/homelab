@@ -16,6 +16,16 @@
 #   policy=daily  daily-backup only:  prometheus-0, loki
 #   policy=none   no backups:         prometheus-1 (prometheus-0 has the same data)
 #
+# Decided 2026-12-04: no Longhorn backups for CNPG (Postgres) volumes either.
+# Every CNPG cluster has its own barman-cloud backups (daily base backup plus
+# continuous WAL, so point-in-time restore), which are consistent; a Longhorn
+# backup of a running database is only crash-consistent, and these were 1,531
+# of the 4,260 Backup objects every longhorn-manager and API server holds in
+# memory. Unlike the exceptions above they're found by PVC label
+# (cnpg.io/cluster), so the step needs a shell: alpine/k8s.
+#   policy=cnpg   no backups:         every PVC labelled cnpg.io/cluster
+# A new CNPG volume gets the default backups until this app's next sync.
+#
 # Volumes are selected by Longhorn's `longhornvolume` label (= the PV name).
 # If one of these PVs is ever recreated, its selector matches nothing (no
 # error) and the new volume simply gets the default hourly + daily backups:
@@ -109,6 +119,40 @@ spec:
             - backup.jupitertech.net/policy=none
             - recurring-job-group.longhorn.io/no-backup=enabled
             - recurring-job-group.longhorn.io/default-
+        # CNPG volumes: no Longhorn backups (barman covers them, see above).
+        - name: none-cnpg
+          image: alpine/k8s:1.36.7@sha256:43858221294d9744b8782bd5f7b11da782e9f635d3a7e07738800f8482a5a757
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            # kubectl's discovery cache; the image's HOME isn't writable as 1000.
+            - name: HOME
+              value: /tmp
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              vols=$(kubectl get pvc -A -l cnpg.io/cluster -o jsonpath='{range .items[*]}{.spec.volumeName}{"\n"}{end}')
+              n=0
+              for v in $vols; do
+                kubectl -n longhorn-system label volumes.longhorn.io "$v" --overwrite \
+                  backup.jupitertech.net/policy=cnpg \
+                  recurring-job-group.longhorn.io/no-backup=enabled \
+                  recurring-job-group.longhorn.io/default- >/dev/null \
+                  && n=$((n + 1)) || echo "skipped $v (not a Longhorn volume?)"
+              done
+              echo "CNPG volumes excluded from Longhorn backups: $n"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
       containers:
         # Everything without a policy label: the default hourly + daily group.
         - name: labeler

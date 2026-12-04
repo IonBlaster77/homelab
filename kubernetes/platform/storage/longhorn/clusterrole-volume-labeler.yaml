@@ -6,3 +6,8 @@ rules:
   - apiGroups: ["longhorn.io"]
     resources: ["volumes"]
     verbs: ["get", "list", "patch"]
+  # Finds the CNPG volumes (PVCs labelled cnpg.io/cluster) to exclude them
+  # from Longhorn backups (job-enable-recurring-jobs.yaml).
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list"]
