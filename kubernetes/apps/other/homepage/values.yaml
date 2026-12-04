@@ -140,9 +140,9 @@ config:
       Compliance:
         tab: Patch Ops
         style: row
-        # 10 cards: open violations for each of the 7 Atlas policy categories,
-        # then score and trend. Two rows of five.
-        columns: 5
+        # 11 cards: open violations for each of the 8 Atlas policy categories
+        # (two rows of four), then score and trend (a row of three).
+        columns: 4
         icon: mdi-clipboard-check
       Renewals & Expiry:
         tab: Patch Ops
@@ -1312,6 +1312,19 @@ config:
             widget:
               type: customapi
               url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum(atlas_policy_violations_open%7Bcategory%3D%22Network%20exposure%22%7D)%20or%20vector(0)"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Violations
+                  format: number
+        - Cryptography:
+            id: compliance-cryptography-card
+            description: Certificate key sizes, post-quantum TLS on the Gateway
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/manifest-standards.md
+            icon: mdi-key-chain
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum(atlas_policy_violations_open%7Bcategory%3D%22Cryptography%22%7D)%20or%20vector(0)"
               refreshInterval: 120000
               mappings:
                 - field: data.result.0.value.1
