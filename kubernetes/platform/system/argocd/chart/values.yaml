@@ -292,13 +292,14 @@ argo-cd:
     image:
       repository: public.ecr.aws/docker/library/redis
       tag: 8.12.0-alpine
-    # ~16 MiB typical, 52 MiB peak
+    # Resized 2026-12-04 (CriticalPodOverMemoryRequest): 7-day p95 89 MiB,
+    # max 112 MiB (88% of the old 128Mi limit), VPA target 61 MiB.
     resources:
       requests:
         cpu: 10m
-        memory: 32Mi
+        memory: 64Mi
       limits:
-        memory: 128Mi
+        memory: 192Mi
 
   dex:
     # Same as chart 10.17.2's default (v2.46.1); pinned since the 2026-11-08 Trivy findings.
