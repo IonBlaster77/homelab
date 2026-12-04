@@ -32,10 +32,10 @@ in `prometheusrule-infra.yaml` say when one is due.
 
 ## What's covered
 
-`verticalpodautoscalers.yaml`: 36 objects, the pods that got requests in the
+`verticalpodautoscalers.yaml`: 37 objects, the pods that got requests in the
 OOM work: AdGuard, Kea, Argo CD, Authentik, cert-manager, Harbor, the
 monitoring stack, all 8 CNPG clusters plus the operator, longhorn-manager,
-Cilium (agent, envoy, operator) and CoreDNS.
+Cilium (agent, envoy, operator), CoreDNS and the Kyverno admission controller.
 
 - Each `targetRef` must be the top-most controller of the pods: the CNPG
   `Cluster`, and the `Prometheus`/`Alertmanager` resources rather than their
