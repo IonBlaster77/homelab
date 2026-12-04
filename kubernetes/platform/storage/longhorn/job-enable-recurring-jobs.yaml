@@ -13,7 +13,7 @@
 # meant huge snapshot purges, which loaded the disks etcd shares and stalled
 # it (2026-11-20, 17:52 and 18:27 UTC). Both Prometheus replicas scrape
 # everything, so one daily copy of one replica is enough:
-#   policy=daily  daily-backup only:  prometheus-0, loki
+#   policy=daily  daily + weekly only: prometheus-0, loki
 #   policy=none   no backups:         prometheus-1 (prometheus-0 has the same data)
 #
 # Volumes are selected by Longhorn's `longhornvolume` label (= the PV name).
@@ -62,6 +62,7 @@ spec:
             - --overwrite
             - backup.jupitertech.net/policy=daily
             - recurring-job.longhorn.io/daily-backup=enabled
+            - recurring-job.longhorn.io/weekly-backup=enabled
             - recurring-job-group.longhorn.io/default-
         # logging/storage-loki-0
         - name: daily-loki
@@ -84,6 +85,7 @@ spec:
             - --overwrite
             - backup.jupitertech.net/policy=daily
             - recurring-job.longhorn.io/daily-backup=enabled
+            - recurring-job.longhorn.io/weekly-backup=enabled
             - recurring-job-group.longhorn.io/default-
         # monitoring/prometheus-...-prometheus-1: no backups. `no-backup` is a
         # group no RecurringJob uses; it only keeps Longhorn from treating the
