@@ -101,7 +101,8 @@ if [ -n "$BASE_REF" ]; then
 fi
 
 # Phase 2: image scans and migration checks, then rollback cost (extras.jq).
-jq -r '.app as $a | .image_pairs[] | [$a, .from // "", .to // ""] | @tsv' "$WORK/results.json" > "$WORK/pairs.tsv" 2>/dev/null
+# "-" for a missing side: bash `read` with IFS=tab collapses empty fields.
+jq -r '.app as $a | .image_pairs[] | [$a, .from // "-", .to // "-"] | @tsv' "$WORK/results.json" > "$WORK/pairs.tsv" 2>/dev/null
 cat "$WORK/patch-pairs.tsv" >> "$WORK/pairs.tsv" 2>/dev/null
 : > "$WORK/scan.jsonl"
 if [ -s "$WORK/pairs.tsv" ] && [ "${SCAN_IMAGES:-1}" = 1 ] && command -v trivy >/dev/null; then

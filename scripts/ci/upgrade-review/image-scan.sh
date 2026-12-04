@@ -5,7 +5,8 @@
 # and FIRST EPSS (probability of exploitation in the next 30 days).
 #
 # Usage: image-scan.sh <pairs.tsv> <out.jsonl> [base-ref]   (run from the repo root, PR tree)
-#   pairs.tsv: app<TAB>old image<TAB>new image (either side may be empty)
+#   pairs.tsv: app<TAB>old image<TAB>new image ("-" for a missing side; an
+#   empty field would collapse, since tab counts as IFS whitespace)
 #   out.jsonl: one JSON object per pair (see the jq at the end)
 #
 # Images CI can't pull: Harbor (registry.jupitertech.net) is LAN-only.
@@ -72,6 +73,8 @@ scan() { # ref -> path of findings JSON (array), or empty on failure
 
 while IFS=$'\t' read -r app old new; do
   [ -n "$app" ] || continue
+  [ "$old" = - ] && old=""
+  [ "$new" = - ] && new=""
   o_ref="" o_note="" n_ref="" n_note=""
   [ -n "$old" ] && IFS=$'\t' read -r o_ref o_note < <(resolve "$old" old)
   [ -n "$new" ] && IFS=$'\t' read -r n_ref n_note < <(resolve "$new" new)
