@@ -1,0 +1,20 @@
+# Scrapes talos_shutdown_event_timestamp_seconds (configmap.yaml) for the
+# TalosNodeShuttingDown alert (monitoring/prometheusrule-infra.yaml). 10s,
+# because the receiver that gets a node's last lines may be on that same node
+# and only lives until the drain reaches it. The logging namespace has no
+# NetworkPolicy, so Prometheus can reach :9598.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: log-receiver
+  namespace: logging
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: log-receiver
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 10s

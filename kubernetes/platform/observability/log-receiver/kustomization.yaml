@@ -7,4 +7,5 @@ resources:
   - serviceaccount-log-receiver.yaml
   - deployment.yaml
   - poddisruptionbudget.yaml
+  - podmonitor-log-receiver.yaml
   - service.yaml

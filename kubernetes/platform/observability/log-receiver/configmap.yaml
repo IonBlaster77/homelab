@@ -74,6 +74,41 @@ data:
         inputs: [talos_shape]
         condition: .service != "auditd"
 
+      # A node starting its own shutdown, for the TalosNodeShuttingDown alert
+      # (monitoring/prometheusrule-infra.yaml). machined logs one of these
+      # lines at the very start of the sequence, while the node can still
+      # send: "shutdown via ACPI received" (power button) or "<kind>
+      # sequence: N phase(s)" (talosctl shutdown/reboot/upgrade, or the
+      # ACPI path). The kernel copy of each line is skipped (service kernel)
+      # so an event is counted once. Live line, 2026-12-05 power button:
+      #   [talos] shutdown via ACPI received
+      talos_shutdown_events:
+        type: remap
+        inputs: [talos_filter]
+        drop_on_abort: true
+        source: |
+          if .service != "machined" { abort }
+          msg = string(.msg) ?? ""
+          if contains(msg, "shutdown via ACPI received") {
+            .reason = "acpi"
+          } else {
+            m, err = parse_regex(msg, r'\] (?P<kind>shutdown|reboot|upgrade) sequence: ')
+            if err != null { abort }
+            .reason = m.kind
+          }
+          .event_ts = to_unix_timestamp(now())
+
+      talos_shutdown_metric:
+        type: log_to_metric
+        inputs: [talos_shutdown_events]
+        metrics:
+          - type: gauge
+            field: event_ts
+            name: talos_shutdown_event_timestamp_seconds
+            tags:
+              node: "{{ node }}"
+              reason: "{{ reason }}"
+
       syslog_shape:
         type: remap
         inputs: [syslog_udp, syslog_tcp]
@@ -88,6 +123,17 @@ data:
           .timestamp = now()
 
     sinks:
+      # Scraped by podmonitor-log-receiver.yaml. A gauge expires one flush
+      # period after its last event, so an hour keeps a shutdown visible long
+      # enough to alert on, then it disappears. suppress_timestamp: Prometheus
+      # stamps the sample at scrape time.
+      prometheus:
+        type: prometheus_exporter
+        inputs: [talos_shutdown_metric]
+        address: 0.0.0.0:9598
+        flush_period_secs: 3600
+        suppress_timestamp: true
+
       loki_talos:
         type: loki
         inputs: [talos_filter]
