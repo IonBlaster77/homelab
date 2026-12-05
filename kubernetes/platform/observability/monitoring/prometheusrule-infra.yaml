@@ -156,14 +156,30 @@ spec:
           annotations:
             summary: "Synology NAS (10.77.20.20) NFS port is unreachable"
             description: "media-nfs's backing server is down — jellyfin/sonarr/radarr/etc. will hang on any I/O rather than error. See NAS-AND-SWITCH-MAINTENANCE.md: if this was an unplanned outage (not you doing NAS/switch maintenance under the runbook), consider scaling the affected media Deployments to 0 (kubectl scale deploy -n media bazarr jellyfin nzbget qbittorrent radarr sonarr unpackerr --replicas=0) until it's back, since a node reboot while this is firing risks the hard-NFS-hang failure mode documented there."
+        # 1m = two failed 30s probes in a row. Was 3m until 2026-12-05, which
+        # missed a switch that rebooted in under 3 minutes entirely.
         - alert: NetworkSwitchUnreachable
           expr: probe_success{target="network-switches"} == 0
-          for: 3m
+          for: 1m
           labels:
             severity: critical
           annotations:
             summary: "Switch {{ $labels.instance }} is not answering on its management port"
             description: "10.77.10.2 = MikroTik CRS317 aggregation switch (the NAS hangs off it, so expect NASNFSUnreachable too), 10.77.10.3 = Dell N1148P-ON core switch (every Talos node is on Gi49-52; if it is really down the cluster has lost its network and this alert may not get out at all), 10.77.10.5 = HP 1930 Instant On PoE access switch (APs and client devices). A failed TCP connect to :80 from the cluster means the switch is down, rebooting, or its management plane is wedged. Check its link LEDs and console. If only the management UI is stuck, traffic may still be flowing."
+
+        # Catches what NetworkSwitchUnreachable can miss: a switch that was
+        # unreachable for 2+ probes (a minute or more) in the last 15 min but
+        # is back now, e.g. a quick reboot or power blip. The Dell and HP
+        # export no uptime, so this is the only reboot signal for them.
+        - alert: NetworkSwitchBlip
+          expr: |
+            count_over_time((probe_success{target="network-switches"} == 0)[15m:30s]) >= 2
+            and probe_success{target="network-switches"} == 1
+          labels:
+            severity: warning
+          annotations:
+            summary: "Switch {{ $labels.instance }} was unreachable for a minute or more in the last 15 min and is back"
+            description: "Most likely a reboot or a power blip (power button, PSU, a tripped outlet). If nobody was working on it, check its log and uptime on the switch itself. Clears by itself 15 min after it came back."
 
     - name: unifi
       rules:
@@ -191,13 +207,55 @@ spec:
           # Verified live against a real offline AP: uptime reports exactly 0
           # for a device the controller can't currently reach; a healthy AP
           # reports its real uptime in seconds (always > 0).
+          # Critical since 2026-12-05 (was a warning): a dead AP takes every
+          # Wi-Fi client in its area offline. 5m, not shorter: both APs
+          # reboot for scheduled updates around 03:15 local every few days
+          # and are offline for up to 3 minutes (measured 2026-11-22..12-03).
           expr: unpoller_device_uptime_seconds{type="uap"} == 0
           for: 5m
           labels:
-            severity: warning
+            severity: critical
           annotations:
             summary: "Access point {{ $labels.name }} is offline"
             description: "The UniFi controller reports zero uptime for this AP, meaning it's currently unreachable/disconnected."
+
+    # Talos nodes going down. TalosNodeShuttingDown reads the node's own
+    # "shutdown via ACPI received" / "shutdown sequence" log line, counted by
+    # the log receiver (log-receiver/configmap.yaml), so it pages while the
+    # node is still shutting down. On 2026-12-05 talos3's power button was
+    # pressed and only warnings reached Matrix, 10+ min later. TalosNodeDown
+    # catches what sends no log line first: a power cut, a hang, a crash.
+    # Both fire for planned shutdowns too; silence the node in Alertmanager
+    # before maintenance.
+    - name: node-down
+      rules:
+        - alert: TalosNodeShuttingDown
+          # A power-button press logs "ACPI received" and then "shutdown
+          # sequence"; "or on (node)" keeps one alert per node, acpi first.
+          expr: |
+            (max by (node, reason) (talos_shutdown_event_timestamp_seconds{reason="acpi"}) > time() - 900)
+            or on (node)
+            (max by (node, reason) (talos_shutdown_event_timestamp_seconds{reason="shutdown"}) > time() - 900)
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.node }} is shutting down ({{ if eq $labels.reason \"acpi\" }}power button / ACPI{{ else }}shutdown requested over the Talos API{{ end }})"
+            description: "Talos logged the start of a shutdown. reason=acpi means the power button was pressed (or the host sent ACPI power-off); reason=shutdown means `talosctl shutdown`. The node will power off and stay off: it needs a power-on at the machine. Expect TalosNodeDown, Longhorn degraded volumes and CNPG failovers to follow. Logs: Loki {job=\"talos\", node=\"{{ $labels.node }}\", service=\"machined\"}."
+        - alert: TalosNodeRebooting
+          expr: max by (node, reason) (talos_shutdown_event_timestamp_seconds{reason=~"reboot|upgrade"}) > time() - 900
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.node }} started a Talos {{ $labels.reason }}"
+            description: "Requested over the Talos API (talosctl reboot/upgrade). Fine if planned; it should be Ready again within ~5 min, else TalosNodeDown fires."
+        - alert: TalosNodeDown
+          expr: kube_node_status_condition{condition="Ready", status="true"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Node {{ $labels.node }} has been NotReady for 2 minutes"
+            description: "Its kubelet stopped reporting (power off, crash, network) or reports NotReady. Check `talosctl -n <ip> version`; if it does not answer, the machine needs looking at. With a control-plane node down etcd has 2 of 3 members: one more loss stops the API."
 
     # OOM kills, both kinds, to #alerts-critical (severity: critical).
     # See docs/projects/oom-protection.md for the 2026-11-07 incidents.

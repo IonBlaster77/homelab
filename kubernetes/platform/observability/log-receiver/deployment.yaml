@@ -19,7 +19,7 @@ spec:
       annotations:
         # Bump to roll the pods after a configmap.yaml change (Vector has no
         # config watch enabled here).
-        homelab/config-rev: "6"
+        homelab/config-rev: "7"
     spec:
       serviceAccountName: log-receiver
       automountServiceAccountToken: false
@@ -58,6 +58,9 @@ spec:
               protocol: TCP
             - name: api
               containerPort: 8686
+              protocol: TCP
+            - name: metrics
+              containerPort: 9598
               protocol: TCP
           readinessProbe:
             httpGet:

@@ -70,6 +70,35 @@ spec:
     - name: routeros-stats
       interval: 1m
       rules:
+        # The router has no blackbox probe (see probe-blackbox-exporter.yaml);
+        # this API read every minute is its liveness check. Two failed polls
+        # pages. A broken API login fires it too: the description says how
+        # to tell them apart.
+        - alert: RouterUnreachable
+          expr: routeros_stats_success{device="router"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Router (Juno, 10.77.10.1) has not answered for 2 minutes"
+            description: >-
+              routeros-patch-check could not read the router over the RouterOS API twice
+              in a row. If the internet and inter-VLAN traffic are down too, the router is
+              down or rebooting (this alert may only arrive once it is back). If traffic
+              is fine, it is the API service or the read-only login: check
+              kubectl -n monitoring logs deploy/routeros-patch-check
+        # Uptime went down: the router or the CRS317 switch rebooted. RouterOS
+        # updates here are manual, so an unplanned one is worth a page.
+        - alert: RouterOSDeviceRebooted
+          expr: resets(routeros_system_uptime_seconds[15m]) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "MikroTik {{ $labels.device }} rebooted in the last 15 minutes"
+            description: >-
+              Its uptime reset. If nobody upgraded or restarted it, check its log
+              (/log print where topics~"system") for a watchdog or power-loss reboot
+              and the PSU / power outlet. Clears by itself 15 min later.
         - alert: RouterOSStatsFailing
           expr: routeros_stats_success == 0
           for: 15m
