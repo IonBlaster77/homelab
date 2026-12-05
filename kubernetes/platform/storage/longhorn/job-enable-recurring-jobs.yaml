@@ -123,7 +123,7 @@ spec:
             - recurring-job-group.longhorn.io/default-
         # CNPG volumes: no Longhorn backups (barman covers them, see above).
         - name: none-cnpg
-          image: alpine/k8s:1.36.7@sha256:43858221294d9744b8782bd5f7b11da782e9f635d3a7e07738800f8482a5a757
+          image: alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
