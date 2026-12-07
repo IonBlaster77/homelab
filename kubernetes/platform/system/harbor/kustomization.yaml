@@ -7,7 +7,7 @@ kind: Kustomization
 helmCharts:
   - name: harbor
     repo: https://helm.goharbor.io
-    version: 1.19.4
+    version: 1.19.5
     releaseName: harbor
     namespace: harbor
     valuesFile: values.yaml
