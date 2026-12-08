@@ -141,6 +141,12 @@ machine:
             #     # The list of Kubernetes namespaces Talos API access is available from.
             #     allowedKubernetesNamespaces:
             #         - kube-system
+        kubernetesTalosAPIAccess:
+            enabled: true
+            allowedRoles:
+                - os:etcd:backup
+            allowedKubernetesNamespaces:
+                - etcd-backup
     # Configures the node labels for the machine.
     nodeLabels:
         node.kubernetes.io/exclude-from-external-load-balancers: ""
@@ -427,8 +433,8 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-11-28T04:40:55Z"
-    mac: ENC[AES256_GCM,data:KHmktw3h4IVg8Lyixl+Ub9dptcd0GiTeoXyaIhde0klE/b1hiOVcW9D7QEq2xP1c7QNh00wS45TD/cg1OEF/MuYEGTDTrk122nccLUeyU6nQ4IiWRKAtoDY6yohKIi9opW8zF7XPoT0Ie7N/yXqaN+KgMm1hiP1wiGs/gS7mVZM=,iv:ol/4rxhVXEOI7oDrO36TOf/DZM9/5uV+T4hXiR92wPo=,tag:iHRniqi31A+gdtweJyY17Q==,type:str]
+    lastmodified: "2026-12-08T13:39:40Z"
+    mac: ENC[AES256_GCM,data:LkbOudhHSIdEpssLOfmj8DGmepuOZaPlKQ7YDw6LOMl/4NmyQ3msWBGdjrhrINLgBVI2lqKnQ1PRpbJUmJKDFI3+82iBRc4Zpx21mwQsDVZZRvVEHMHnJGoeafCYlPiSuWLU5favGdr0kWxQpf2Nm1g6NK15hfHrIWyIRug9x8I=,iv:X3rflKC0LzBgLvHFMl58bwLJKQaPg5Sca8tR+BZi3yc=,tag:QcZFYig13tu8d0sDYK9MIw==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
 ---
@@ -450,7 +456,7 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-11-28T04:40:55Z"
-    mac: ENC[AES256_GCM,data:KHmktw3h4IVg8Lyixl+Ub9dptcd0GiTeoXyaIhde0klE/b1hiOVcW9D7QEq2xP1c7QNh00wS45TD/cg1OEF/MuYEGTDTrk122nccLUeyU6nQ4IiWRKAtoDY6yohKIi9opW8zF7XPoT0Ie7N/yXqaN+KgMm1hiP1wiGs/gS7mVZM=,iv:ol/4rxhVXEOI7oDrO36TOf/DZM9/5uV+T4hXiR92wPo=,tag:iHRniqi31A+gdtweJyY17Q==,type:str]
+    lastmodified: "2026-12-08T13:39:40Z"
+    mac: ENC[AES256_GCM,data:LkbOudhHSIdEpssLOfmj8DGmepuOZaPlKQ7YDw6LOMl/4NmyQ3msWBGdjrhrINLgBVI2lqKnQ1PRpbJUmJKDFI3+82iBRc4Zpx21mwQsDVZZRvVEHMHnJGoeafCYlPiSuWLU5favGdr0kWxQpf2Nm1g6NK15hfHrIWyIRug9x8I=,iv:X3rflKC0LzBgLvHFMl58bwLJKQaPg5Sca8tR+BZi3yc=,tag:QcZFYig13tu8d0sDYK9MIw==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
