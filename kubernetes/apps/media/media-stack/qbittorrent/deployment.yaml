@@ -106,7 +106,7 @@ spec:
               memory: 256Mi
               cpu: 500m
         - name: qbittorrent
-          image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls491@sha256:bed7ec2b4268d7a904c864440a78c18ecc53e6b7e054413e9d1c99afb8c7f163
+          image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492@sha256:d8a89f6696f87d5c8490cdea6c18ce997841dd86444920c17989eb4faddd345a
           ports:
             - containerPort: 8080
           env:
