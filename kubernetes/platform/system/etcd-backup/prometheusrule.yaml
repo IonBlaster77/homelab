@@ -1,0 +1,40 @@
+# A missing etcd backup isn't an outage, so warnings: #alerts-warning repeats
+# every 4h until fixed. Job failures themselves already raise the stock
+# KubeJobFailed; these catch "nothing has succeeded lately" in any form.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: etcd-backup
+  namespace: etcd-backup
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: etcd-backup
+      rules:
+        - alert: EtcdBackupStale
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{namespace="etcd-backup", cronjob="etcd-backup"} > 3 * 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: No successful etcd backup in over 3 hours
+            description: >-
+              The last successful etcd-backup job ran {{ $value | humanizeDuration }} ago.
+              Check `kubectl -n etcd-backup get jobs,pods` and the job logs. Common
+              causes: NAS unreachable (NFS mount), Talos API access disabled on the
+              control planes, or no etcd quorum.
+        - alert: EtcdBackupNeverSucceeded
+          expr: |
+            (time() - kube_cronjob_created{namespace="etcd-backup", cronjob="etcd-backup"} > 3 * 3600)
+            unless on (namespace, cronjob)
+            kube_cronjob_status_last_successful_time{namespace="etcd-backup", cronjob="etcd-backup"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: The etcd-backup CronJob has never succeeded
+            description: >-
+              etcd-backup was created over 3 hours ago and no run has succeeded yet.
+              See the README in kubernetes/platform/system/etcd-backup.

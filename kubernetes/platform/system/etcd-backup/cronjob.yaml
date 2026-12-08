@@ -1,0 +1,118 @@
+# Hourly etcd snapshot to the NAS. See README.md.
+#   init  "snapshot": talosctl (scratch image, no shell) asks a control-plane
+#         node's Talos API for an etcd snapshot, written to the /work emptyDir.
+#         Credentials: the Talos ServiceAccount below (role os:etcd:backup only),
+#         which needs machine.features.kubernetesTalosAPIAccess on talos1-3.
+#   main  "store": backup.py compresses it onto the NFS share and prunes.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-backup
+  namespace: etcd-backup
+  labels:
+    app: etcd-backup
+    homelab/tier: "1"
+  annotations:
+    homelab/purpose: Hourly etcd snapshot from the Talos API, zstd-compressed onto the NAS for disaster recovery
+spec:
+  # :17 past, clear of Longhorn's top-of-the-hour recurring backups.
+  schedule: "17 * * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1200
+      template:
+        metadata:
+          labels:
+            app: etcd-backup
+            homelab/tier: "1"
+        spec:
+          serviceAccountName: etcd-backup
+          # The Talos credentials come from a Secret volume, not the Kubernetes token.
+          automountServiceAccountToken: false
+          priorityClassName: homelab-critical
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: snapshot
+              image: ghcr.io/siderolabs/talosctl:v1.14.7@sha256:5567c99a07bec8415dd863c182e2854a93e81c97d7efc87ce06d7802e17a9d93
+              # No -n: the snapshot comes from whichever endpoint answers, so one
+              # control plane being down doesn't fail the job.
+              args:
+                - --talosconfig=/var/run/secrets/talos.dev/config
+                - --endpoints=10.77.20.11,10.77.20.12,10.77.20.13
+                - etcd
+                - snapshot
+                - /work/etcd.db
+              env:
+                - name: HOME
+                  value: /work
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: talos-secrets
+                  mountPath: /var/run/secrets/talos.dev
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: store
+              # Same image as routeros-patch-check; 3.14+ ships compression.zstd.
+              image: python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+              command: ["python", "-I", "-u", "/script/backup.py"]
+              env:
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: nas
+                  mountPath: /nas
+          volumes:
+            - name: talos-secrets
+              secret:
+                secretName: etcd-backup-talos
+            - name: script
+              configMap:
+                name: etcd-backup-script
+            - name: work
+              emptyDir:
+                # The raw snapshot is ~1.1 GB until etcd is defragmented.
+                sizeLimit: 3Gi
+            - name: nas
+              persistentVolumeClaim:
+                claimName: etcd-snapshots

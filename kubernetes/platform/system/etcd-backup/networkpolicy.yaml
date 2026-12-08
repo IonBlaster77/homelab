@@ -1,0 +1,37 @@
+# Default deny all ingress and egress for etcd-backup.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: etcd-backup-default-deny
+  namespace: etcd-backup
+spec:
+  endpointSelector: {}
+  # A list with one EMPTY RULE (- {}) is the canonical deny-all.
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+# The only traffic the pod makes: talosctl to apid (TCP 50000) on talos1-3 by
+# IP, so no DNS. The NFS mount is done by the kubelet on the host, not the pod.
+# Control-plane node IPs can carry the kube-apiserver identity as well as
+# host / remote-node, so all three are listed (same reasoning as Kyverno's
+# webhook ingress rule). Check Hubble for drops on :50000 if the job fails.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: etcd-backup-allow-talos-api
+  namespace: etcd-backup
+spec:
+  endpointSelector:
+    matchLabels:
+      app: etcd-backup
+  egress:
+    - toEntities:
+        - kube-apiserver
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "50000"
+              protocol: TCP
