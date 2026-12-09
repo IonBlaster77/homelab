@@ -525,7 +525,7 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
-          image: ghcr.io/nesquena/hermes-webui:0.52.792@sha256:311581b845bce75c65a55768a7dc311884c18223b46b498d809911b2c2f7dbdf
+          image: ghcr.io/nesquena/hermes-webui:0.52.797@sha256:28f1882f06f3123361a8dc323a25b1c0ac730d19e17edde72ecf5d5d3f0211bd
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
