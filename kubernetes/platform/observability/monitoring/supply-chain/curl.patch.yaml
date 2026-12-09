@@ -12,7 +12,7 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: curlimages/curl:8.23.0
+upstreamImage: curlimages/curl:8.24.0
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
 patched: registry.jupitertech.net/homelab/patched/curl:8.23.0-patched.20261129@sha256:950b96601664a48aea7fe0973b069075d0e0bbc396caa109ca0099a9c5a3ff6d
