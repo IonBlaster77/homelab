@@ -3,7 +3,7 @@
 # (Deployment, Service, RBAC) and Talos's copy was disabled with
 # `cluster.coreDNS.disabled: true`. Reason: Talos 1.13's `upgrade-k8s`
 # re-applies bootstrap manifests with server-side apply and would have reset
-# this file to stock on every Kubernetes upgrade. See deployment-coredns.yaml.
+# this file to stock on every Kubernetes upgrade. See daemonset-coredns.yaml.
 #
 # Change from stock: `forward . /etc/resolv.conf` -> `forward . 10.77.20.53 10.77.20.1`
 #   - 10.77.20.53 (adguard-dns LoadBalancer) is primary: gives every pod
@@ -33,7 +33,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   annotations:
-    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (deployment-coredns.yaml)
+    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (daemonset-coredns.yaml)
     config.k8s.io/owning-inventory: argocd
   name: coredns
   namespace: kube-system

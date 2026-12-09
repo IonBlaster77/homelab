@@ -549,7 +549,7 @@ metadata:
 spec:
   targetRef:
     apiVersion: apps/v1
-    kind: Deployment
+    kind: DaemonSet
     name: coredns
   updatePolicy:
     updateMode: "Off"
