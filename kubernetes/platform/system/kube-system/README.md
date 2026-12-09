@@ -24,7 +24,7 @@ bootstrap RBAC and so on). This app manages two things in it:
 | `kustomization.yaml` | Lists the manifests below |
 | `configmap-coredns.yaml` | The Corefile: cluster names first, everything else forwarded to AdGuard (10.77.20.53), falling back to the router |
 | `daemonset-coredns.yaml` | CoreDNS itself: a DaemonSet, one pod per node (was a 2-replica Deployment until 2026-12-09), image tracked by Renovate |
-| `service-kube-dns.yaml` | The cluster DNS Service, pinned to 10.96.0.10 (every pod's resolver) |
+| `service-kube-dns.yaml` | The cluster DNS Service, pinned to 10.96.0.10 (every pod's resolver); node-local (`internalTrafficPolicy: Local`) |
 | `rbac-coredns.yaml` | CoreDNS's ServiceAccount plus read-only list/watch on Services, EndpointSlices, Pods, Namespaces |
 | `serviceaccount-`, `clusterrole-`, `clusterrolebinding-node-uncordon.yaml` | Permission to `get` and `patch` nodes, nothing else |
 | `daemonset-node-uncordon.yaml` | One pod per node; its init container runs `kubectl uncordon <its node>`, then a tiny pause container keeps the pod present |
@@ -51,7 +51,8 @@ It tolerates every taint so it runs everywhere, at `system-node-critical`.
   surviving node had no cluster DNS (so alerts couldn't reach Matrix). It
   tolerates every taint and rolls out surge-first (maxSurge 1, maxUnavailable
   0), so a node is never without a ready CoreDNS. Don't add a nodeSelector or
-  narrow its tolerations.
+  narrow its tolerations: the `kube-dns` Service is `internalTrafficPolicy:
+  Local`, so a node without a ready CoreDNS has no DNS at all.
 - **Never change the `kube-dns` clusterIP.** Every pod resolves through
   10.96.0.10; the field is immutable and a new IP breaks DNS cluster-wide.
 - **`policy sequential` is essential.** Without it, CoreDNS load-balances
