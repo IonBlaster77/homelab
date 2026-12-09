@@ -40,9 +40,9 @@ spec:
                 requests:
                   cpu: 10m
                   memory: 16Mi
-              # Our Copacetic-patched copy of curlimages/curl:8.23.0 (OS packages; fixable Critical/High 32 -> 0):
-              # kubernetes/platform/observability/monitoring/supply-chain/curl.patch.yaml (shared by three jobs).
-              image: registry.jupitertech.net/homelab/patched/curl:8.23.0-patched.20261129@sha256:950b96601664a48aea7fe0973b069075d0e0bbc396caa109ca0099a9c5a3ff6d
+              # Upstream image again since 2026-12-10: 8.24.0 already ships the OS fixes our
+              # Copacetic patch added (docs/projects/image-patching.md, "Back to upstream").
+              image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
