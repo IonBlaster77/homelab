@@ -7,7 +7,7 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.2-ls375
+upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.2-ls376
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.2-ls375-patched.20261203@sha256:3f16d2a2ed1cf10e5f9d994e0796c223d04a17b0eab378df65e321f56a2cea12
