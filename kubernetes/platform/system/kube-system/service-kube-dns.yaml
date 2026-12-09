@@ -2,12 +2,12 @@
 # 10.96.0.10 (the kubelet's clusterDNS), so clusterIP is pinned here and must
 # never change: it is immutable, and a different IP would break DNS for every
 # pod until each one restarted. Adopted from Talos 2026-11-22, see
-# deployment-coredns.yaml.
+# daemonset-coredns.yaml.
 apiVersion: v1
 kind: Service
 metadata:
   annotations:
-    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (deployment-coredns.yaml)
+    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (daemonset-coredns.yaml)
     config.k8s.io/owning-inventory: argocd
     prometheus.io/port: "9153"
     prometheus.io/scrape: "true"

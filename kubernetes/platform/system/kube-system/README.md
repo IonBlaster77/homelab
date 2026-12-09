@@ -3,7 +3,7 @@
 The `kube-system` namespace belongs to Talos (control-plane static pods,
 bootstrap RBAC and so on). This app manages two things in it:
 
-1. **CoreDNS, all of it** (Deployment, `kube-dns` Service, RBAC and the
+1. **CoreDNS, all of it** (DaemonSet, `kube-dns` Service, RBAC and the
    Corefile): DNS for every pod. Talos's copy is disabled
    (`cluster.coreDNS.disabled: true` in `talos/*.yaml`) since 2026-11-22.
 2. **node-uncordon**: puts each node back into service after it boots.
@@ -23,7 +23,7 @@ bootstrap RBAC and so on). This app manages two things in it:
 | `app.yaml` | Argo CD Application for this folder. Server-Side Apply |
 | `kustomization.yaml` | Lists the manifests below |
 | `configmap-coredns.yaml` | The Corefile: cluster names first, everything else forwarded to AdGuard (10.77.20.53), falling back to the router |
-| `deployment-coredns.yaml` | CoreDNS itself: 2 replicas, image tracked by Renovate |
+| `daemonset-coredns.yaml` | CoreDNS itself: a DaemonSet, one pod per node (was a 2-replica Deployment until 2026-12-09), image tracked by Renovate |
 | `service-kube-dns.yaml` | The cluster DNS Service, pinned to 10.96.0.10 (every pod's resolver) |
 | `rbac-coredns.yaml` | CoreDNS's ServiceAccount plus read-only list/watch on Services, EndpointSlices, Pods, Namespaces |
 | `serviceaccount-`, `clusterrole-`, `clusterrolebinding-node-uncordon.yaml` | Permission to `get` and `patch` nodes, nothing else |
@@ -46,6 +46,12 @@ It tolerates every taint so it runs everywhere, at `system-node-critical`.
   so ownership moved here. Consequences: CoreDNS versions come as Renovate PRs,
   not with Kubernetes upgrades; and never re-enable `cluster.coreDNS` in Talos
   without removing these files first, or the two will fight.
+- **CoreDNS runs on every node, on purpose.** On 2026-12-08 both replicas of
+  the old 2-replica Deployment were on nodes that got powered off, and the one
+  surviving node had no cluster DNS (so alerts couldn't reach Matrix). It
+  tolerates every taint and rolls out surge-first (maxSurge 1, maxUnavailable
+  0), so a node is never without a ready CoreDNS. Don't add a nodeSelector or
+  narrow its tolerations.
 - **Never change the `kube-dns` clusterIP.** Every pod resolves through
   10.96.0.10; the field is immutable and a new IP breaks DNS cluster-wide.
 - **`policy sequential` is essential.** Without it, CoreDNS load-balances

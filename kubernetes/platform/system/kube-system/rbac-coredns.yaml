@@ -1,11 +1,11 @@
 # CoreDNS identity and read-only API access (list/watch Services,
 # EndpointSlices, Pods, Namespaces for the kubernetes plugin). Adopted from
-# Talos 2026-11-22 unchanged, see deployment-coredns.yaml.
+# Talos 2026-11-22 unchanged, see daemonset-coredns.yaml.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   annotations:
-    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (deployment-coredns.yaml)
+    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (daemonset-coredns.yaml)
     config.k8s.io/owning-inventory: argocd
   name: coredns
   namespace: kube-system
@@ -14,7 +14,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   annotations:
-    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (deployment-coredns.yaml)
+    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (daemonset-coredns.yaml)
     config.k8s.io/owning-inventory: argocd
   labels:
     kubernetes.io/bootstrapping: rbac-defaults
@@ -42,7 +42,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   annotations:
-    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (deployment-coredns.yaml)
+    # Not Talos's: stops `talosctl upgrade-k8s` pruning it (daemonset-coredns.yaml)
     config.k8s.io/owning-inventory: argocd
     rbac.authorization.kubernetes.io/autoupdate: "true"
   labels:

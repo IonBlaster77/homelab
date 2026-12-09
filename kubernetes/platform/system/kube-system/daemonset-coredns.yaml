@@ -15,10 +15,24 @@
 # Kubernetes upgrades. CoreDNS is backwards compatible across Kubernetes
 # minors, but read its release notes for plugin changes before merging.
 #
+# DaemonSet (one CoreDNS per node) since 2026-12-09, was a 2-replica
+# Deployment. On 2026-12-08 five nodes were powered off, including both nodes
+# holding the two CoreDNS replicas (talos1, talos3); the survivor (talos2) had
+# no cluster DNS, so Alertmanager couldn't even resolve Matrix. With a pod on
+# every node, any node that is up has its own resolver; the kube-dns Service
+# pairs this with `internalTrafficPolicy: Local` (service-kube-dns.yaml) so
+# pods only ever query their own node's CoreDNS and never wait on a dead one.
+# Because of that, every node MUST always have a ready CoreDNS:
+#   - tolerates every taint (incl. not-ready/unreachable NoExecute), so it is
+#     never evicted and runs on control planes and cordoned nodes too;
+#   - rolls out with maxSurge 1 / maxUnavailable 0: the new pod is Ready on a
+#     node before the old one there is stopped;
+#   - system-node-critical, like other per-node agents.
+#
 # GOMEMLIMIT (161MiB) is Talos's value: ~95% of the 170Mi limit, so the Go GC
 # works harder before the cgroup OOM killer steps in. Keep the two in step.
 apiVersion: apps/v1
-kind: Deployment
+kind: DaemonSet
 metadata:
   annotations:
     # Marks this object as NOT Talos's. Talos 1.13's `upgrade-k8s` keeps an
@@ -34,35 +48,16 @@ metadata:
   name: coredns
   namespace: kube-system
 spec:
-  progressDeadlineSeconds: 600
-  replicas: 2
   revisionHistoryLimit: 10
   selector:
     matchLabels:
       k8s-app: kube-dns
-  strategy:
-    rollingUpdate:
-      maxSurge: 25%
-      maxUnavailable: 1
-    type: RollingUpdate
   template:
     metadata:
       labels:
         k8s-app: kube-dns
     spec:
       automountServiceAccountToken: true
-      affinity:
-        podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - podAffinityTerm:
-                labelSelector:
-                  matchExpressions:
-                    - key: k8s-app
-                      operator: In
-                      values:
-                        - kube-dns
-                topologyKey: kubernetes.io/hostname
-              weight: 100
       containers:
         - args:
             - -conf
@@ -125,7 +120,7 @@ spec:
       dnsPolicy: Default
       nodeSelector:
         kubernetes.io/os: linux
-      priorityClassName: system-cluster-critical
+      priorityClassName: system-node-critical
       restartPolicy: Always
       schedulerName: default-scheduler
       securityContext:
@@ -134,12 +129,7 @@ spec:
       serviceAccountName: coredns
       terminationGracePeriodSeconds: 30
       tolerations:
-        - effect: NoSchedule
-          key: node-role.kubernetes.io/control-plane
-          operator: Exists
-        - effect: NoSchedule
-          key: node.cloudprovider.kubernetes.io/uninitialized
-          operator: Exists
+        - operator: Exists
       volumes:
         - configMap:
             defaultMode: 420
@@ -148,3 +138,8 @@ spec:
                 path: Corefile
             name: coredns
           name: config-volume
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
