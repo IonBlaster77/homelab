@@ -53,6 +53,7 @@ machine:
             evictionMaxPodGracePeriod: 60
             evictionMinimumReclaim:
                 memory.available: 256Mi
+            imageMaximumGCAge: 720h
         # The `disableManifestsDirectory` field configures the kubelet to get static pod manifests from the /etc/kubernetes/manifests directory.
         disableManifestsDirectory: true
         # # The `ClusterDNS` field is an optional reference to an alternative kubelet clusterDNS ip list.
@@ -433,8 +434,8 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-08T13:39:40Z"
-    mac: ENC[AES256_GCM,data:LkbOudhHSIdEpssLOfmj8DGmepuOZaPlKQ7YDw6LOMl/4NmyQ3msWBGdjrhrINLgBVI2lqKnQ1PRpbJUmJKDFI3+82iBRc4Zpx21mwQsDVZZRvVEHMHnJGoeafCYlPiSuWLU5favGdr0kWxQpf2Nm1g6NK15hfHrIWyIRug9x8I=,iv:X3rflKC0LzBgLvHFMl58bwLJKQaPg5Sca8tR+BZi3yc=,tag:QcZFYig13tu8d0sDYK9MIw==,type:str]
+    lastmodified: "2026-12-09T14:37:10Z"
+    mac: ENC[AES256_GCM,data:MGeUHjyu7IXIeIvgXuziwb0zvB2i9tkyyP+49DYkQFdRLCdxsRjGjJY+aM+fP8k4OY3bUBlwo0Hy2b5WDUr+dwMcBqgHCqUufUiVkxqhyDEpRFC/xb6RhPck8i4rUU23+MReafRHTDwcA7JqeXGynOn6WH/mNLwdmbZAhpVRh/c=,iv:2+RlmCvcoFLHpu7kDj8DQ3vYKHHZJL+aWcJlXD0x89I=,tag:aPmtXfMt0ca9JGXx8EES5Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
 ---
@@ -456,7 +457,7 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-08T13:39:40Z"
-    mac: ENC[AES256_GCM,data:LkbOudhHSIdEpssLOfmj8DGmepuOZaPlKQ7YDw6LOMl/4NmyQ3msWBGdjrhrINLgBVI2lqKnQ1PRpbJUmJKDFI3+82iBRc4Zpx21mwQsDVZZRvVEHMHnJGoeafCYlPiSuWLU5favGdr0kWxQpf2Nm1g6NK15hfHrIWyIRug9x8I=,iv:X3rflKC0LzBgLvHFMl58bwLJKQaPg5Sca8tR+BZi3yc=,tag:QcZFYig13tu8d0sDYK9MIw==,type:str]
+    lastmodified: "2026-12-09T14:37:10Z"
+    mac: ENC[AES256_GCM,data:MGeUHjyu7IXIeIvgXuziwb0zvB2i9tkyyP+49DYkQFdRLCdxsRjGjJY+aM+fP8k4OY3bUBlwo0Hy2b5WDUr+dwMcBqgHCqUufUiVkxqhyDEpRFC/xb6RhPck8i4rUU23+MReafRHTDwcA7JqeXGynOn6WH/mNLwdmbZAhpVRh/c=,iv:2+RlmCvcoFLHpu7kDj8DQ3vYKHHZJL+aWcJlXD0x89I=,tag:aPmtXfMt0ca9JGXx8EES5Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
