@@ -38,10 +38,10 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          # Our Copacetic-patched copy of ghcr.io/home-assistant/home-assistant:2026.12.0 (OS packages; fixable
+          # Our Copacetic-patched copy of ghcr.io/home-assistant/home-assistant:2026.12.1 (OS packages; fixable
           # Critical/High 154 -> 31). Upstream, results, rollback:
           # supply-chain/home-assistant.patch.yaml.
-          image: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.0-patched.20261203@sha256:07b7a94050ed66a1c7351e8ac6f2f89355f448eb550e87a81d5a68ca6f327dce
+          image: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.1-patched.20261210@sha256:18a6703f8647aeeee334e7a9598f2d04f93ff2ea9a51554da63f11b84f10231a
           command:
             - /bin/sh
             - -c
@@ -62,7 +62,7 @@ spec:
               mountPath: /seed
       containers:
         - name: home-assistant
-          image: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.0-patched.20261203@sha256:07b7a94050ed66a1c7351e8ac6f2f89355f448eb550e87a81d5a68ca6f327dce
+          image: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.1-patched.20261210@sha256:18a6703f8647aeeee334e7a9598f2d04f93ff2ea9a51554da63f11b84f10231a
           ports:
             - name: http
               containerPort: 8123
