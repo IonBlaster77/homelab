@@ -16,6 +16,15 @@
 #   policy=daily  daily + weekly only: prometheus-0, loki
 #   policy=none   no backups:         prometheus-1 (prometheus-0 has the same data)
 #
+# Decided 2026-12-09: prometheus-0 keeps 2 Longhorn replicas, not the
+# longhorn-ssd default of 3. Compaction churn pinned in the daily/weekly
+# backup snapshots makes each replica ~2x the live TSDB, and with the SSD
+# pool under Longhorn's 25% free floor a third copy could not be placed
+# (volume stuck degraded). Two replicas + the NAS backup + prometheus-1
+# holding the same metrics is enough. Unlike the label steps this one
+# patches the volume by name, so a recreated PV fails the hook loudly
+# (NotFound) instead of silently matching nothing: update the name then.
+#
 # Decided 2026-12-04: no Longhorn backups for CNPG (Postgres) volumes either.
 # Every CNPG cluster has its own barman-cloud backups (daily base backup plus
 # continuous WAL, so point-in-time restore), which are consistent; a Longhorn
@@ -74,6 +83,26 @@ spec:
             - recurring-job.longhorn.io/daily-backup=enabled
             - recurring-job.longhorn.io/weekly-backup=enabled
             - recurring-job-group.longhorn.io/default-
+        # monitoring/prometheus-...-prometheus-0: 2 replicas (see header).
+        - name: replicas-prometheus-0
+          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - patch
+            - volumes.longhorn.io
+            - -n
+            - longhorn-system
+            - pvc-e067a7d0-5b22-4bca-80ff-5c08f7487368
+            - --type=merge
+            - -p
+            - '{"spec":{"numberOfReplicas":2}}'
         # logging/storage-loki-0
         - name: daily-loki
           image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
