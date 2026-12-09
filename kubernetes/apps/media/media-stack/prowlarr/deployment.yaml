@@ -25,9 +25,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: prowlarr
-          # Our Copacetic-patched copy of ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls171 (OS packages; fixable
-          # Critical/High 3 -> 0). Upstream, results, rollback: supply-chain/prowlarr.patch.yaml.
-          image: registry.jupitertech.net/homelab/patched/prowlarr:3.1.0.5799-ls171-patched.20261204@sha256:3d396d5a4ffa2c258099bfabb0abe444d874d28847781a2cac41c8bdc7962791
+          # Upstream image again since 2026-12-10: 3.1.0.5799-ls172 has no fixable OS
+          # Critical/High left to patch (docs/projects/image-patching.md, "Back to upstream").
+          image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls172@sha256:425932f2e287921add8ce5378730de5120e4375f697006d948f1cd6abc209f67
           ports:
             - containerPort: 9696
           env:
