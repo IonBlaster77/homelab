@@ -21,7 +21,15 @@ spec:
   clusterIP: 10.96.0.10
   clusterIPs:
     - 10.96.0.10
-  internalTrafficPolicy: Cluster
+  # Local (since 2026-12-09): a pod's DNS query only ever goes to the CoreDNS
+  # on its own node (CoreDNS is a DaemonSet, one per node). With Cluster, some
+  # queries went to CoreDNS on dead nodes until their endpoints were removed
+  # (40-50s, or never while the API is down). Cilium honours this
+  # (enable-internal-traffic-policy=true). The flip side: a node whose CoreDNS
+  # isn't ready has no DNS, so the DaemonSet must stay on every node (see
+  # daemonset-coredns.yaml). Prometheus scrapes the pods directly, so :9153
+  # metrics are unaffected.
+  internalTrafficPolicy: Local
   ipFamilies:
     - IPv4
   ipFamilyPolicy: SingleStack
