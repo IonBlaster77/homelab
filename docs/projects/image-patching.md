@@ -204,3 +204,4 @@ Patch again later if Trivy shows new fixable OS findings.
 |---|---|---|
 | 2026-12-10 | linuxserver/bazarr v1.6.2-ls376 | Upstream clean at OS level; the 12 remaining Critical/High are Bazarr's Python libraries |
 | 2026-12-10 | curlimages/curl 8.24.0 | Upstream clean at OS level (log-digest, Langfuse trace-retention, AdGuard dns-rewrites hook) |
+| 2026-12-10 | linuxserver/prowlarr 3.1.0.5799-ls172 | Upstream has 0 fixable Critical/High; copa found nothing to update |
