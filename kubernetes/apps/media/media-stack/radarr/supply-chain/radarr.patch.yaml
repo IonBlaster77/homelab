@@ -10,12 +10,12 @@
 upstreamImage: ghcr.io/linuxserver/radarr:7.0.3.10918-ls330
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/radarr:7.0.3.10918-ls329-patched.20261203@sha256:366ff00a83e994ce62483feff9d66518a7cdd05d12cfafcb0bec636c2592921a
-patchedOn: "2026-12-03"
+patched: registry.jupitertech.net/homelab/patched/radarr:7.0.3.10918-ls330-patched.20261210@sha256:59512d402b55f0730e10bf41a2c046feb278a7d10af9facc4f7a2bd29e928ba8
+patchedOn: "2026-12-10"
 patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 11}
+  before: {fixable: 7}
   after: {fixable: 4}
   remaining: ".NET libraries in Radarr: upstream"
 check: "UI loads; /ping ok; library and indexers listed"
