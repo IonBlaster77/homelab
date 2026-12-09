@@ -1,10 +1,2 @@
--busybox 1.37.0-r31
--busybox-binsh 1.37.0-r31
-+busybox 1.37.0-r32
-+busybox-binsh 1.37.0-r32
--libcrypto3 3.5.9-r1
-+libcrypto3 3.5.10-r0
--libssl3 3.5.9-r1
-+libssl3 3.5.10-r0
--ssl_client 1.37.0-r31
-+ssl_client 1.37.0-r32
+-sqlite-libs 3.53.4-r0
++sqlite-libs 3.54.1-r0
