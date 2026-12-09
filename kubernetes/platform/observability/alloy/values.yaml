@@ -105,7 +105,7 @@ alloy:
 image:
   registry: docker.io
   repository: grafana/alloy
-  tag: v1.22.0
+  tag: v1.22.1
   # The chart puts the tag into the app.kubernetes.io/version label, which
   # cannot hold "@sha256:...", so the digest goes in its own field (the chart
   # then pulls repository@digest).
