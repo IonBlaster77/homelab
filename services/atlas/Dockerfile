@@ -3,7 +3,7 @@
 #
 # No compile step: Node 26 runs the TypeScript sources directly (type
 # stripping), so the image holds exactly the code in the repo.
-FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS deps
+FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # --ignore-scripts: install-time scripts are how most npm supply-chain attacks
@@ -12,14 +12,14 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 # The UI (web/), built to static files the API serves. Only web/dist goes
 # into the final image; the build tools (Vite, Tailwind, TypeScript) don't.
-FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS web
+FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
 
-FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392
 # Nothing at runtime needs a package manager (decided 2026-11-21): the app is
 # started with `node`, migrations run from inside it. npm's own bundled
 # dependencies are the most common source of CVEs in Node images, so remove
