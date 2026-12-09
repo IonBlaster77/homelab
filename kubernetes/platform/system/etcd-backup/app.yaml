@@ -1,0 +1,24 @@
+# etcd-backup: hourly etcd snapshots to the NAS. See README.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: etcd-backup
+  namespace: argocd
+  annotations:
+    # Required with ServerSideApply, or Argo CD shows phantom OutOfSync.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: homelab
+  source:
+    repoURL: https://github.com/IonBlaster77/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/platform/system/etcd-backup
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: etcd-backup
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

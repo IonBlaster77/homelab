@@ -1,0 +1,43 @@
+# The etcd-snapshots folder on the NAS, beside Longhorn's backupstore/ in the
+# same export (Longhorn only touches backupstore/). A PV/PVC rather than an
+# inline nfs volume, because Pod Security "restricted" forbids inline NFS.
+#
+# soft, not hard like media-nfs: if the NAS is away mid-write the job should
+# fail (backup.py reads every file back before keeping it) rather than hang
+# in an unkillable D state (docs/runbooks/nas-and-switch-maintenance.md).
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: etcd-snapshots-nas
+spec:
+  capacity:
+    storage: 50Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4
+    - soft
+    - timeo=150
+    - retrans=3
+  nfs:
+    server: 10.77.20.20
+    path: /volume1/longhorn-backups/etcd-snapshots
+  claimRef:
+    namespace: etcd-backup
+    name: etcd-snapshots
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: etcd-snapshots
+  namespace: etcd-backup
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ""
+  volumeName: etcd-snapshots-nas
+  resources:
+    requests:
+      storage: 50Gi

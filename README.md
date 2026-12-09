@@ -63,6 +63,7 @@ The root Application (`bootstrap/bootstrap-apps.yaml`) picks up every
 - [NAS and switch maintenance](docs/runbooks/nas-and-switch-maintenance.md)
 - [Moving the rack onto the UPS (rolling)](docs/runbooks/ups-rack-migration.md)
 - [CNPG point-in-time restore](docs/runbooks/cnpg-point-in-time-restore.md)
+- [Restoring etcd from a snapshot](docs/runbooks/etcd-restore.md)
 - [Admin client certificates: renewal and recovery](docs/runbooks/client-cert-renewal.md)
 - [Expiry and silent-failure tracking](docs/projects/expiry-and-drift-tracking.md)
 - [Whole-home zoned audio](docs/projects/zoned-audio.md)

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: etcd-backup
+  labels:
+    app.kubernetes.io/managed-by: argocd
+    homelab/tier: "1"
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    homelab/purpose: Hourly etcd snapshots to the NAS (Talos API, os:etcd:backup only)
