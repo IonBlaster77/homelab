@@ -27,7 +27,7 @@ bootstrap RBAC and so on). This app manages two things in it:
 | `service-kube-dns.yaml` | The cluster DNS Service, pinned to 10.96.0.10 (every pod's resolver); node-local (`internalTrafficPolicy: Local`) |
 | `rbac-coredns.yaml` | CoreDNS's ServiceAccount plus read-only list/watch on Services, EndpointSlices, Pods, Namespaces |
 | `serviceaccount-`, `clusterrole-`, `clusterrolebinding-node-uncordon.yaml` | Permission to `get` and `patch` nodes, nothing else |
-| `daemonset-node-uncordon.yaml` | One pod per node; its init container runs `kubectl uncordon <its node>`, then a tiny pause container keeps the pod present |
+| `daemonset-node-uncordon.yaml` | One pod per node; its init containers wait (up to 180s) for cluster DNS to answer from that node, then run `kubectl uncordon <its node>`; a tiny pause container keeps the pod present |
 
 ## Why node-uncordon exists
 
@@ -36,6 +36,17 @@ the node, and nothing uncordons it on the way back up, so pods would never be
 scheduled there again. Because node-uncordon is a DaemonSet, its pod restarts
 on every boot, and its init container uncordons that node as it starts.
 It tolerates every taint so it runs everywhere, at `system-node-critical`.
+
+Since 2026-12-09 it first waits for cluster DNS. `kube-dns` is node-local
+(`internalTrafficPolicy: Local`), so a node is only uncordoned once its own
+CoreDNS answers, and pods scheduled there afterwards never start into a DNS
+gap. After 180s it uncordons anyway. This only gates new scheduling after a
+graceful shutdown (which cordons); a hard power cut never cordons, and pods
+still bound to the node restart regardless.
+
+**Side effect to know:** any change to this DaemonSet's pod template rolls a
+new pod onto every node, and each one runs `kubectl uncordon`. That undoes a
+manual `kubectl cordon` you made for maintenance, so re-cordon afterwards.
 
 ## Gotchas
 

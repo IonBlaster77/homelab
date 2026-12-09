@@ -21,6 +21,41 @@ spec:
       tolerations:
         - operator: Exists
       initContainers:
+        # DNS gate (2026-12-09): keep the node cordoned until cluster DNS
+        # answers from this node. kube-dns is internalTrafficPolicy: Local, so
+        # the only CoreDNS this pod can reach is the one on its own node; once
+        # it answers, newly scheduled pods won't hit a DNS gap here. Capped at
+        # 180s, then uncordon anyway: a broken CoreDNS shouldn't keep a node
+        # out of service for good (exit 0 either way, so the uncordon below
+        # always runs). Only gates NEW scheduling: pods still bound to the
+        # node (StatefulSets, DaemonSets) restart regardless, and a hard
+        # power cut never cordons the node in the first place.
+        - name: wait-for-dns
+          image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          command:
+            - sh
+            - -c
+            - |
+              end=$(( $(date +%s) + 180 ))
+              until nslookup -timeout=2 kubernetes.default.svc.cluster.local >/dev/null 2>&1; do
+                if [ "$(date +%s)" -ge "$end" ]; then
+                  echo "cluster DNS still not answering after 180s; uncordoning anyway"
+                  exit 0
+                fi
+                sleep 2
+              done
+              echo "cluster DNS answering on this node"
+          resources:
+            requests:
+              cpu: 1m
+              memory: 4Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
         - name: uncordon
           resources:
             requests:
