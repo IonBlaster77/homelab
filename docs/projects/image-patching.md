@@ -191,3 +191,15 @@ same pinned image and `packages.tpl` as the verify step.
   its Node/Go libraries). paperclip-db and the PVC stay.
 - The .txt files from rounds 3-4 were committed with mode 755 (copied from
   the Windows side); fixed in b5fb3bb6. Copy with plain `cat >` or chmod after.
+
+## Back to upstream
+
+When an upstream release already contains every OS fix our patch added, copa
+finds nothing to update ("no package updates found") and pushes no image. Then
+the app goes back to the upstream image, pinned by digest, and its
+`supply-chain/` folder is deleted, so Renovate tracks the `image:` line again.
+Patch again later if Trivy shows new fixable OS findings.
+
+| Date | Image | Why |
+|---|---|---|
+| 2026-12-10 | linuxserver/bazarr v1.6.2-ls376 | Upstream clean at OS level; the 12 remaining Critical/High are Bazarr's Python libraries |
