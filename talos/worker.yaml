@@ -22,7 +22,7 @@ machine:
     # Used to provide additional options to the kubelet.
     kubelet:
         # The `image` field is an optional reference to an alternative kubelet image.
-        image: ghcr.io/siderolabs/kubelet:v1.36.7
+        image: ghcr.io/siderolabs/kubelet:v1.36.8
         # Enable container runtime default Seccomp profile.
         defaultRuntimeSeccompProfileEnabled: true
         # OOM protection layer 4 (docs/projects/oom-protection.md): reserve
@@ -107,7 +107,7 @@ machine:
         # The disk used for installations.
         disk: /dev/sda
         # Allows for supplying the image used to perform the installation.
-        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.7
+        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.8
         # Indicates if the installation disk should be wiped at installation time.
         wipe: false
         # Indicates if legacy GRUB bootloader should use kernel cmdline from the UKI instead of building it on the host.
@@ -437,8 +437,8 @@ sops:
             THhqZmpvN2czR3NNQXNscEFETG1uNWMKDAkR6J0Qwih9AiLTee1Clx/UIWxuwzpd
             N2m4LUkVU4+v3buDVbYB5mo5iRsrH5UOQyYNEtw5DqVYpBHlmKfF8g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-09T14:37:11Z"
-    mac: ENC[AES256_GCM,data:vLfzR5t8kp8YX5GbUPz7clM0kcTVPmVDVPzqw4HyDeBrE8lfIHQJQk3nVvORPqYwa56zdb7IqS1HRdIKSPXvHsTalTRUS9+e/raBGm7c+24+vmz83Oc9tZUJV3fr8/Cqwb6vKH77nOTcIKI9R4KMnEJn96AoiKaDKLZBug+XrYM=,iv:/swlaeJeXPF7sDH0bjX8XXcdHtpB5MZOtcPd3VCHzNg=,tag:q9GhSQL8qMgsIypEbSFRPA==,type:str]
+    lastmodified: "2026-12-10T06:20:27Z"
+    mac: ENC[AES256_GCM,data:LtSEtC4U4nM0kEINFwhhx3j5gl2owNzIG3hGnMpt6d6iI6ISUwqy6GM2jSGpokKqPHvSN/9x/nk/fe1bPPOq9hWXwiivxKJy/UG1bti+7FKWYqR9lEk+90MFwlONHcnFFqMub4REyH6RZWRaaeXO6bH3/6ydc0ZN5ivKE6Tfrac=,iv:/OYbXZH5E6NAExgOoOLkBX5yvtBUlowy9POdjyw89ns=,tag:9DnKlAwtU8Of6XaPpVviKQ==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
 ---
@@ -460,7 +460,7 @@ sops:
             THhqZmpvN2czR3NNQXNscEFETG1uNWMKDAkR6J0Qwih9AiLTee1Clx/UIWxuwzpd
             N2m4LUkVU4+v3buDVbYB5mo5iRsrH5UOQyYNEtw5DqVYpBHlmKfF8g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-09T14:37:11Z"
-    mac: ENC[AES256_GCM,data:vLfzR5t8kp8YX5GbUPz7clM0kcTVPmVDVPzqw4HyDeBrE8lfIHQJQk3nVvORPqYwa56zdb7IqS1HRdIKSPXvHsTalTRUS9+e/raBGm7c+24+vmz83Oc9tZUJV3fr8/Cqwb6vKH77nOTcIKI9R4KMnEJn96AoiKaDKLZBug+XrYM=,iv:/swlaeJeXPF7sDH0bjX8XXcdHtpB5MZOtcPd3VCHzNg=,tag:q9GhSQL8qMgsIypEbSFRPA==,type:str]
+    lastmodified: "2026-12-10T06:20:27Z"
+    mac: ENC[AES256_GCM,data:LtSEtC4U4nM0kEINFwhhx3j5gl2owNzIG3hGnMpt6d6iI6ISUwqy6GM2jSGpokKqPHvSN/9x/nk/fe1bPPOq9hWXwiivxKJy/UG1bti+7FKWYqR9lEk+90MFwlONHcnFFqMub4REyH6RZWRaaeXO6bH3/6ydc0ZN5ivKE6Tfrac=,iv:/OYbXZH5E6NAExgOoOLkBX5yvtBUlowy9POdjyw89ns=,tag:9DnKlAwtU8Of6XaPpVviKQ==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1

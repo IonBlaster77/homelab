@@ -22,7 +22,7 @@ machine:
     # Used to provide additional options to the kubelet.
     kubelet:
         # The `image` field is an optional reference to an alternative kubelet image.
-        image: ghcr.io/siderolabs/kubelet:v1.36.7
+        image: ghcr.io/siderolabs/kubelet:v1.36.8
         # Enable container runtime default Seccomp profile.
         defaultRuntimeSeccompProfileEnabled: true
         # OOM protection layer 4 (docs/projects/oom-protection.md): reserve
@@ -107,7 +107,7 @@ machine:
         # The disk used for installations.
         disk: /dev/sda
         # Allows for supplying the image used to perform the installation.
-        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.7
+        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.8
         # Indicates if the installation disk should be wiped at installation time.
         wipe: false
         # Indicates if legacy GRUB bootloader should use kernel cmdline from the UKI instead of building it on the host.
@@ -288,7 +288,7 @@ cluster:
     # API server specific configuration options.
     apiServer:
         # The container image used in the API server manifest.
-        image: registry.k8s.io/kube-apiserver:v1.36.7
+        image: registry.k8s.io/kube-apiserver:v1.36.8
         # OOM protection batch 5 (docs/projects/oom-protection.md): request
         # only, no limit. Memory 2Gi is below real use (7-day average
         # 3.1-3.7 GiB) on purpose while talos3 is ~84% requested; raise it
@@ -351,17 +351,17 @@ cluster:
     # Controller manager server specific configuration options.
     controllerManager:
         # The container image used in the controller manager manifest.
-        image: registry.k8s.io/kube-controller-manager:v1.36.7
+        image: registry.k8s.io/kube-controller-manager:v1.36.8
     # Kube-proxy server-specific configuration options
     proxy:
         # The container image used in the kube-proxy manifest.
-        image: registry.k8s.io/kube-proxy:v1.36.7
+        image: registry.k8s.io/kube-proxy:v1.36.8
         # # Disable kube-proxy deployment on cluster bootstrap.
         # disabled: false
     # Scheduler server specific configuration options.
     scheduler:
         # The container image used in the scheduler manifest.
-        image: registry.k8s.io/kube-scheduler:v1.36.7
+        image: registry.k8s.io/kube-scheduler:v1.36.8
     # Configures cluster member discovery.
     discovery:
         # Enable the cluster membership discovery feature.
@@ -434,8 +434,8 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-09T14:37:10Z"
-    mac: ENC[AES256_GCM,data:MGeUHjyu7IXIeIvgXuziwb0zvB2i9tkyyP+49DYkQFdRLCdxsRjGjJY+aM+fP8k4OY3bUBlwo0Hy2b5WDUr+dwMcBqgHCqUufUiVkxqhyDEpRFC/xb6RhPck8i4rUU23+MReafRHTDwcA7JqeXGynOn6WH/mNLwdmbZAhpVRh/c=,iv:2+RlmCvcoFLHpu7kDj8DQ3vYKHHZJL+aWcJlXD0x89I=,tag:aPmtXfMt0ca9JGXx8EES5Q==,type:str]
+    lastmodified: "2026-12-10T06:20:26Z"
+    mac: ENC[AES256_GCM,data:Chb09tOYer1DUptnUFhL1mf0P1/msusdw53nXV1ephfqcNgo49i+JID7ct2OhHCYyQ1vcXorJKgrHCq8H0jn8jR9UctmLkHXBgh/KJ2wMNTWA6hG+Nykg96oAh16EjJ44GdqBmWlIwRqh9soZAqtr4/1laTGmY8LkJXFOZ2X1EI=,iv:Y4F57CUYltG52rYxRHfHolmpbDv2HI0m/XHa/eJqP0Q=,tag:DNpO4X6441+W3Elj3Mhy4w==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
 ---
@@ -457,7 +457,7 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-09T14:37:10Z"
-    mac: ENC[AES256_GCM,data:MGeUHjyu7IXIeIvgXuziwb0zvB2i9tkyyP+49DYkQFdRLCdxsRjGjJY+aM+fP8k4OY3bUBlwo0Hy2b5WDUr+dwMcBqgHCqUufUiVkxqhyDEpRFC/xb6RhPck8i4rUU23+MReafRHTDwcA7JqeXGynOn6WH/mNLwdmbZAhpVRh/c=,iv:2+RlmCvcoFLHpu7kDj8DQ3vYKHHZJL+aWcJlXD0x89I=,tag:aPmtXfMt0ca9JGXx8EES5Q==,type:str]
+    lastmodified: "2026-12-10T06:20:26Z"
+    mac: ENC[AES256_GCM,data:Chb09tOYer1DUptnUFhL1mf0P1/msusdw53nXV1ephfqcNgo49i+JID7ct2OhHCYyQ1vcXorJKgrHCq8H0jn8jR9UctmLkHXBgh/KJ2wMNTWA6hG+Nykg96oAh16EjJ44GdqBmWlIwRqh9soZAqtr4/1laTGmY8LkJXFOZ2X1EI=,iv:Y4F57CUYltG52rYxRHfHolmpbDv2HI0m/XHa/eJqP0Q=,tag:DNpO4X6441+W3Elj3Mhy4w==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
