@@ -39,7 +39,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: registry.jupitertech.net/homelab/atlas:ec79029e7089@sha256:6e1fabf6bb7c0fa926fad45605ae906c45635f7caedcbb3338f73d2f14f0c84b
+          image: registry.jupitertech.net/homelab/atlas:c525163372e8@sha256:492e9c33662791366893145a1aab71420292465bd47ae414432523e49f84b8b1
           command: ["node", "src/api/main.ts"]
           env:
             - name: HOST
@@ -60,9 +60,17 @@ spec:
               value: jupitertech7.cloudflareaccess.com
             - name: CF_ACCESS_AUD
               value: 5fc241f7189d300103bf076040241ca83c867ba0e46c49925935e64a77bd6384
+            # No-Access listener for Homepage's "worst in the lab" card
+            # (GET /internal/top-findings). Only the atlas-web-internal
+            # Service targets it, never the Gateway, and the atlas-web
+            # network policy admits only the Homepage pod to it.
+            - name: INTERNAL_PORT
+              value: "8082"
           ports:
             - name: http
               containerPort: 8081
+            - name: internal
+              containerPort: 8082
           readinessProbe:
             httpGet:
               path: /api/healthz
@@ -118,6 +126,22 @@ spec:
     - name: http
       port: 80
       targetPort: http
+---
+# In-cluster only: Homepage reads /internal/top-findings here. A separate
+# Service so the HTTPRoute (and its ReferenceGrant, scoped to atlas-web)
+# can never point at the unauthenticated port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: atlas-web-internal
+  namespace: atlas
+spec:
+  selector:
+    app: atlas-web
+  ports:
+    - name: internal
+      port: 8082
+      targetPort: internal
 ---
 # The route lives with the app but in the Gateway's namespace (like hermes);
 # the ReferenceGrant lets it point at the Service here. The Gateway's

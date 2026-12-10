@@ -133,6 +133,16 @@ spec:
         - ports:
             - port: "8081"
               protocol: TCP
+    # Homepage's "worst in the lab" card, server-side. Only this pod, and
+    # only the internal port (no Cloudflare Access on it).
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homepage
+            app.kubernetes.io/name: homepage
+      toPorts:
+        - ports:
+            - port: "8082"
+              protocol: TCP
   egress:
     - toFQDNs:
         - matchName: jupitertech7.cloudflareaccess.com
