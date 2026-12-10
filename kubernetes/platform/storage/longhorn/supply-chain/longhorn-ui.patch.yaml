@@ -10,12 +10,12 @@
 upstreamImage: longhornio/longhorn-ui:v1.13.0
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/longhorn-ui:v1.13.0-patched.20261129@sha256:cf27849a5105cf9add12104b1830111c69c4c2b1904372d471d20048a91293c2
-patchedOn: "2026-11-29"
+patched: registry.jupitertech.net/homelab/patched/longhorn-ui:v1.13.0-patched.20261210@sha256:6419722022e9ae406a8f299f2429c139a821aaf0557d0cc6e81f3ce219ce19d7
+patchedOn: "2026-12-10"
 patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 14}
+  before: {fixable: 25}
   after: {fixable: 0}
   remaining: "none"
 check: "Longhorn UI loads at http://10.77.20.51 and shows volumes; longhorn-ui pods Ready"

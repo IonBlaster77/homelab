@@ -124,7 +124,7 @@ image:
     ui:
       registry: registry.jupitertech.net
       repository: homelab/patched/longhorn-ui
-      tag: v1.13.0-patched.20261129
+      tag: v1.13.0-patched.20261210
   csi:
     attacher:
       tag: v4.13.1-20261126
