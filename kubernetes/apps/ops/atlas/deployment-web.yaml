@@ -39,7 +39,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: registry.jupitertech.net/homelab/atlas:09048c5f5fef@sha256:6fa367eec65a622b45853dbff6a116475d597fc1a33b31d875a2f74a13b681f5
+          image: registry.jupitertech.net/homelab/atlas:ec79029e7089@sha256:6e1fabf6bb7c0fa926fad45605ae906c45635f7caedcbb3338f73d2f14f0c84b
           command: ["node", "src/api/main.ts"]
           env:
             - name: HOST
