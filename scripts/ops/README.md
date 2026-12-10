@@ -38,6 +38,16 @@ leader last of all.
    (`lh-replicas.sh <volume> 1`), and spread the CNPG primaries out again:
    moving them node by node tends to pile them all on the last node upgraded.
 
+Drain blocked by Longhorn (2026-12-10, talos1): `node-drain-policy` is
+`block-if-contains-last-replica`, so the drain times out on the node's
+`instance-manager` pod while the node holds the only *healthy* replica of any
+volume. Check replicas (`replicas.longhorn.io`, `spec.nodeID`), not where the
+volume is attached: a single-replica volume whose pod moved away keeps its
+healthy replica on the old node until the best-effort data-locality rebuild on
+the new node finishes (the 40 GiB Prometheus volume took ~15 min). Wait for it
+or add a temporary replica (step 2), then rerun the upgrade; a failed drain
+leaves the node cordoned on the old version, which is safe.
+
 Known noise: longhorn-manager may crash-loop for about a minute after boot
 (Longhorn bug, recovers on its own); a few boot-time SELinux AVC denials are
 normal in permissive mode.
