@@ -7,7 +7,7 @@ image:
   repository: forgejo/forgejo
   # Latest stable, not the chart's default (the 15.x LTS line): decided
   # 2026-11-12. The chart appends -rootless.
-  tag: "17.0.2"
+  tag: "17.0.3"
   rootless: true
   # Our Copacetic-patched copy of code.forgejo.org/forgejo/forgejo:17.0.2-rootless
   # (OS packages; fixable Critical/High 7 -> 0): supply-chain/forgejo.patch.yaml.
