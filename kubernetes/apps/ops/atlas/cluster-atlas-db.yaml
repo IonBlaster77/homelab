@@ -29,6 +29,16 @@ spec:
   # "preferred", not "required": with two instances "required" would block all
   # writes while the replica is down. See cluster-paperclip-db.yaml.
   postgresql:
+    # WAL volume (2026-12-09): ~6.4 GB of WAL in 35 h for a ~200 MB database,
+    # almost all of it full-page images, because each collector run touches
+    # most pages and a 5 min checkpoint made every touch the first after a
+    # checkpoint. That refilled RustFS (14 d of archived WAL) and was the
+    # largest writer on the NVMe disks. lz4 compresses the page images;
+    # 15 min checkpoints cut how many get written. Both reload without a
+    # restart. Crash recovery replays at most ~15 min of WAL instead of 5.
+    parameters:
+      wal_compression: lz4
+      checkpoint_timeout: 15min
     synchronous:
       method: any
       number: 1
