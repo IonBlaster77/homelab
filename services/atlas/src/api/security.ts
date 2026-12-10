@@ -15,6 +15,8 @@ export interface OpenFinding {
   pkgName: string;
   pkgType: string | null;
   image: string;
+  /** Trivy's link for the vulnerability (Aqua AVD), if any. */
+  primaryLink: string | null;
   fixedVersion: string;
   firstSeenAt: string;
   fixAvailableAt: string | null;
@@ -43,7 +45,7 @@ export async function openFindings(pool: Pool, now = new Date()): Promise<OpenFi
   const { rows } = await pool.query(`
     select f.id, f.vuln_id, f.severity, f.score, f.title, f.pkg_name, f.pkg_type,
            f.image_registry || '/' || f.image_repository as image,
-           f.fixed_version, f.first_seen_at, f.fix_available_at, f.fix_in_control_at,
+           f.fixed_version, f.primary_link, f.first_seen_at, f.fix_available_at, f.fix_in_control_at,
            coalesce(vi.kev, false) as kev, vi.kev_added_at, coalesce(vi.kev_ransomware, false) as kev_ransomware,
            vi.epss, vi.epss_percentile,
            coalesce(max(case we.exposure when 'internet' then 2 when 'lan' then 1 end), 0) as exposure_rank,
@@ -71,6 +73,7 @@ export async function openFindings(pool: Pool, now = new Date()): Promise<OpenFi
       pkgName: r.pkg_name,
       pkgType: r.pkg_type,
       image: r.image,
+      primaryLink: r.primary_link,
       fixedVersion: r.fixed_version,
       firstSeenAt: iso(r.first_seen_at)!,
       fixAvailableAt: iso(r.fix_available_at),
@@ -182,4 +185,107 @@ export async function freshness(pool: Pool) {
            (select max(last_seen_at) from workload_exposure where active) as exposure
   `);
   return { collector: iso(rows[0].collector), intel: iso(rows[0].intel), exposure: iso(rows[0].exposure) };
+}
+
+// ---------------------------------------------------------------------------
+// The worst open vulnerabilities, for Homepage's "worst in the lab" card.
+// Homepage's customapi widget (display: dynamic-list) shows `name` on the
+// left, `label` on the right, and links each row to `url`.
+
+export interface TopFinding {
+  vulnId: string;
+  priority: Priority;
+  severity: string;
+  kev: boolean;
+  epss: number | null;
+  exposure: Exposure;
+  image: string;
+  packages: string[];
+  /** Workload names (namespace/name) it runs in. */
+  workloads: string[];
+  fixedVersion: string;
+  /** Disclosure page: NVD for CVEs, GitHub for GHSAs, else Trivy's link. */
+  url: string;
+  /** Homepage list row: left side, e.g. "P1 CVE-2026-1234 · hermes". */
+  name: string;
+  /** Homepage list row: right side, e.g. "KEV · EPSS 90% · no fix". */
+  label: string;
+}
+
+const PRIORITY_RANK: Record<Priority, number> = { P1: 0, P2: 1, P3: 2, P4: 3 };
+const SEVERITY_RANK: Record<string, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, UNKNOWN: 4 };
+const EXPOSURE_RANK: Record<Exposure, number> = { internet: 0, lan: 1, internal: 2 };
+
+/** Most urgent first: priority, then KEV, exposure, EPSS, severity, CVSS. */
+export function compareRisk(a: OpenFinding, b: OpenFinding): number {
+  return (
+    PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+    Number(b.kev) - Number(a.kev) ||
+    EXPOSURE_RANK[a.exposure] - EXPOSURE_RANK[b.exposure] ||
+    (b.epss ?? 0) - (a.epss ?? 0) ||
+    (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9) ||
+    (b.score ?? 0) - (a.score ?? 0) ||
+    a.vulnId.localeCompare(b.vulnId)
+  );
+}
+
+export function disclosureUrl(vulnId: string, primaryLink: string | null): string {
+  if (/^CVE-\d{4}-\d+$/.test(vulnId)) return `https://nvd.nist.gov/vuln/detail/${vulnId}`;
+  if (/^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/.test(vulnId)) return `https://github.com/advisories/${vulnId}`;
+  return primaryLink ?? "";
+}
+
+const shortName = (w: string) => {
+  const [ns, , name] = w.split("/");
+  return name ?? ns ?? w;
+};
+
+/**
+ * The `limit` most urgent vulnerabilities. One row per vulnerability + image:
+ * the same CVE in several packages of one image (openssl and libssl3, say)
+ * is one thing to fix, so it's one row.
+ */
+export function topFindings(rows: OpenFinding[], limit: number): TopFinding[] {
+  const groups = new Map<string, OpenFinding[]>();
+  for (const f of rows) {
+    const k = `${f.vulnId}|${f.image}`;
+    const g = groups.get(k);
+    if (g) g.push(f);
+    else groups.set(k, [f]);
+  }
+  const worst = [...groups.values()].map((g) => [...g].sort(compareRisk));
+  worst.sort((a, b) => compareRisk(a[0]!, b[0]!));
+  return worst.slice(0, limit).map((g) => {
+    const f = g[0]!;
+    const workloads = [...new Set(g.flatMap((x) => x.workloads))].sort();
+    const names = [...new Set(workloads.map(shortName))];
+    const where = names.length === 0 ? f.image.split("/").pop()! : names.length === 1 ? names[0]! : `${names[0]} +${names.length - 1}`;
+    const fixed = g.find((x) => x.fixedVersion !== "")?.fixedVersion ?? "";
+    const label = [
+      f.kev ? "KEV" : null,
+      f.epss !== null && f.epss >= 0.001 ? `EPSS ${Math.round(f.epss * 100)}%` : null,
+      f.exposure === "internet" ? "internet" : f.exposure === "lan" ? "LAN" : null,
+      fixed ? `fix ${fixed}` : "no fix",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      vulnId: f.vulnId,
+      priority: f.priority,
+      severity: f.severity,
+      kev: f.kev,
+      epss: f.epss,
+      exposure: f.exposure,
+      image: f.image,
+      packages: [...new Set(g.map((x) => x.pkgName))].sort(),
+      workloads: workloads.map((w) => {
+        const [ns, , name] = w.split("/");
+        return `${ns}/${name}`;
+      }),
+      fixedVersion: fixed,
+      url: disclosureUrl(f.vulnId, f.primaryLink),
+      name: `${f.priority} ${f.vulnId} · ${where}`,
+      label,
+    };
+  });
 }
