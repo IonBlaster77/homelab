@@ -112,6 +112,14 @@
       "depNameTemplate": "kubernetes-sigs/gateway-api",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "Grafana Alloy's image in alloy/values.yaml: tag and digest are separate fields (the chart can't take tag@digest), and the helm-values manager doesn't link them, so #830 bumped the tag and left the v1.22.0 digest running. This reads the four lines and updates tag and digest together; helm-values is turned off for this image (packageRules).",
+      "customType": "regex",
+      "managerFilePatterns": ["/^kubernetes/platform/observability/alloy/values\\.yaml$/"],
+      "matchStrings": ["\\n  registry: (?<registry>\\S+)\\n  repository: (?<repo>\\S+)\\n  tag: (?<currentValue>\\S+)\\n(?:  #[^\\n]*\\n)*  digest: \"(?<currentDigest>sha256:[0-9a-f]{64})\""],
+      "depNameTemplate": "{{{registry}}}/{{{repo}}}",
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -267,6 +275,13 @@
         "docker.io/grafana/alloy"
       ],
       "groupName": "alloy"
+    },
+    {
+      "description": "Alloy's image is read by its own regex customManager (tag and digest together); keep helm-values from raising a tag-only update.",
+      "matchManagers": ["helm-values"],
+      "matchFileNames": ["kubernetes/platform/observability/alloy/values.yaml"],
+      "matchPackageNames": ["grafana/alloy", "docker.io/grafana/alloy"],
+      "enabled": false
     },
     {
       "description": "Argo Workflows: the chart and the server and controller images (pinned by digest in values.yaml, MS-17) must move together; the executor image follows the chart.",
