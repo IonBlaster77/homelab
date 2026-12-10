@@ -10,12 +10,12 @@
 upstreamImage: ghcr.io/music-assistant/server:2.10.15
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.15-patched.20261203@sha256:8e772f7eae370818badebfa490a694d5c76e78063f7b0dbf9821e3b182dafba7
-patchedOn: "2026-12-03"
+patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.15-patched.20261210@sha256:f596f89171a68eec2ae88e2f03579d4bd42eb66eecd86df38d3776b295edf38e
+patchedOn: "2026-12-10"
 patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 187}
+  before: {fixable: 339}
   after: {fixable: 48}
   remaining: "Python and Go libraries inside Music Assistant: upstream (copa library patching is experimental)"
 check: "Web UI on :8095 loads; players and the music library show; a track plays"

@@ -47,7 +47,7 @@ spec:
           # Our Copacetic-patched copy of ghcr.io/music-assistant/server:2.10.15 (OS
           # packages; fixable Critical/High 187 -> 48). Upstream, results, rollback:
           # supply-chain/music-assistant-server.patch.yaml.
-          image: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.15-patched.20261203@sha256:8e772f7eae370818badebfa490a694d5c76e78063f7b0dbf9821e3b182dafba7
+          image: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.15-patched.20261210@sha256:f596f89171a68eec2ae88e2f03579d4bd42eb66eecd86df38d3776b295edf38e
           # No `ports:` block — with hostNetwork these are informational only,
           # and MA opens a range of ephemeral stream ports that cannot be
           # meaningfully enumerated here. The web UI/API is on 8095.
