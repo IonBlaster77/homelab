@@ -1,7 +1,7 @@
 // Writes a snapshot into the database: new findings, changes, resolutions and
 // re-openings, each as an event, plus sightings and raw reports. Runs in one
 // transaction, so a failed run leaves the previous state intact.
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import { findingEvents, findings, findingSightings, scanReports } from "../db/schema.ts";
 import { findingKey, type Snapshot } from "./snapshot.ts";
@@ -20,7 +20,19 @@ export interface ApplyOptions {
    */
   previousReportCount?: number;
   source?: string;
+  /**
+   * How stale last_seen_at may get before a run moves it (default
+   * LAST_SEEN_REFRESH_MS). Rows the run rewrites anyway always get `now`.
+   */
+  lastSeenRefreshMs?: number;
 }
+
+// last_seen_at is only displayed, so it doesn't need minute precision.
+// Moving it on every run rewrote every finding, sighting and raw report
+// every ~10-20 min: ~4M row updates a day, nearly all of atlas-db's WAL
+// (2026-12-09: ~3 GB/day archived to RustFS, the biggest NVMe writer).
+// Refreshing it at most every 6 h cuts that by an order of magnitude.
+export const LAST_SEEN_REFRESH_MS = 6 * 3_600_000;
 
 export interface ApplyStats {
   reports: number;
@@ -49,6 +61,7 @@ type EventRow = typeof findingEvents.$inferInsert;
 export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions): Promise<ApplyStats> {
   const { now } = opts;
   const source = opts.source ?? "collector";
+  const staleBefore = new Date(now.getTime() - (opts.lastSeenRefreshMs ?? LAST_SEEN_REFRESH_MS));
   const stats: ApplyStats = {
     reports: snap.reportCount,
     skippedReports: snap.skippedReports,
@@ -179,13 +192,17 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
             links: f.links,
             pkgType: f.pkgType,
             publishedAt: f.publishedAt,
+            lastSeenAt: now,
             updatedAt: now,
           })
           .where(eq(findings.id, e.id));
       }
     }
     for (const part of chunk(seenIds)) {
-      await tx.update(findings).set({ lastSeenAt: now }).where(inArray(findings.id, part));
+      await tx
+        .update(findings)
+        .set({ lastSeenAt: now })
+        .where(and(inArray(findings.id, part), lt(findings.lastSeenAt, staleBefore)));
     }
 
     // Open findings no longer seen: resolved. Patched if the image still
@@ -253,7 +270,10 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
     }
     stats.sightingsCreated = newSightings.length;
     for (const part of chunk(keep)) {
-      await tx.update(findingSightings).set({ lastSeenAt: now }).where(inArray(findingSightings.id, part));
+      await tx
+        .update(findingSightings)
+        .set({ lastSeenAt: now })
+        .where(and(inArray(findingSightings.id, part), lt(findingSightings.lastSeenAt, staleBefore)));
     }
     if (allowResolve) {
       const gone = [...activeByKey.values()];
@@ -263,16 +283,23 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
       stats.sightingsDeactivated = gone.length;
     }
 
-    // Raw reports: store new ones, move last_seen on the rest.
+    // Raw reports: store new ones, move a stale last_seen on the rest.
+    const stored = await tx
+      .select({ imageDigest: scanReports.imageDigest, contentHash: scanReports.contentHash, lastSeenAt: scanReports.lastSeenAt })
+      .from(scanReports);
+    const storedByKey = new Map(stored.map((x) => [`${x.imageDigest}|${x.contentHash}`, x.lastSeenAt]));
     for (const r of snap.reports) {
-      const updated = await tx
-        .update(scanReports)
-        .set({ lastSeenAt: now })
-        .where(and(eq(scanReports.imageDigest, r.imageDigest), eq(scanReports.contentHash, r.contentHash)))
-        .returning({ id: scanReports.id });
-      if (updated.length === 0) {
+      const seen = storedByKey.get(`${r.imageDigest}|${r.contentHash}`);
+      if (seen === undefined) {
         await tx.insert(scanReports).values({ ...r, firstSeenAt: now, lastSeenAt: now });
+        storedByKey.set(`${r.imageDigest}|${r.contentHash}`, now);
         stats.rawReportsStored++;
+      } else if (seen < staleBefore) {
+        await tx
+          .update(scanReports)
+          .set({ lastSeenAt: now })
+          .where(and(eq(scanReports.imageDigest, r.imageDigest), eq(scanReports.contentHash, r.contentHash)));
+        storedByKey.set(`${r.imageDigest}|${r.contentHash}`, now);
       }
     }
 
