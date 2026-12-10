@@ -88,3 +88,17 @@ port 8001.
 - **Initial admin login:** user `admin`, password `HARBOR_ADMIN_PASSWORD` in
   `secret-harbor.sops.yaml` (`sops -d` it yourself; it is never printed).
   Sign-in moves to Authentik once the OIDC app exists.
+- **Garbage collection runs weekly: Saturdays at 02:00 UTC.** It's set in
+  Harbor (Administration → Clean Up, or `PUT /api/v2.0/system/gc/schedule`),
+  not in git, because Harbor keeps it in its database.
+  - **Settings:** cron `0 0 2 * * 6`, `delete_untagged: false`, 1 worker.
+  - **Why it's needed:** the nightly tag-retention policies delete artifacts,
+    but only GC frees the layers behind them on disk.
+  - **History:** GC had never run until 2026-12-10, so `harbor-registry` had
+    grown to 115/147G at about 1.8G a day. The first run freed 84.7 GiB
+    (3,298 blobs, 936 manifests), down to 30G.
+  - **Untagged artifacts stay.** Proxy-cache pulls by digest and our
+    `tag@digest` pins can leave artifacts untagged, and deleting those
+    would break a pinned pull until it's fetched again.
+  - **If the schedule is ever missing** (for example after a Harbor
+    database restore), set it again.
