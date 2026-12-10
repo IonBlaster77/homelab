@@ -14,7 +14,13 @@
 // Env: DATABASE_URL (required; no password in it if DB_PASSWORD_FILE is set),
 // DB_PASSWORD_FILE, DB_SSL (require|disable, default require), DB_SSL_CA_FILE
 // (verify the server against this CA), HOST (127.0.0.1), PORT (8081),
-// WEB_DIR (web/dist), CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD.
+// WEB_DIR (web/dist), CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD, INTERNAL_PORT.
+//
+// INTERNAL_PORT (unset = off): a second listener for in-cluster callers with
+// no Cloudflare Access token. It serves only GET /internal/top-findings (the
+// worst open vulnerabilities, for Homepage) and /internal/healthz. It must
+// never be routed through the Gateway: only the atlas-web-internal Service
+// targets it, and the atlas-web network policy admits only Homepage to it.
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
@@ -24,7 +30,7 @@ import { compress } from "hono/compress";
 import { secureHeaders } from "hono/secure-headers";
 import pg from "pg";
 import { AccessVerifier, tokenFrom, type AccessIdentity } from "./access.ts";
-import { findingDetail, freshness, liveSince, openFindings, policySummary, trend, type OpenFinding } from "./security.ts";
+import { findingDetail, freshness, liveSince, openFindings, policySummary, topFindings, trend, type OpenFinding } from "./security.ts";
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
 const url = new URL(process.env.DATABASE_URL);
@@ -202,3 +208,21 @@ if (existsSync(webDir)) {
 }
 
 serve({ fetch: app.fetch, hostname: host, port }, () => log("api listening", { host, port, web: existsSync(webDir), access: !!access }));
+
+if (process.env.INTERNAL_PORT) {
+  const internalPort = Number(process.env.INTERNAL_PORT);
+  if (!Number.isInteger(internalPort) || internalPort === port) throw new Error("INTERNAL_PORT must be a port other than PORT");
+  const internal = new Hono();
+  internal.get("/internal/healthz", (c) => c.text("ok\n"));
+  internal.get("/internal/top-findings", async (c) => {
+    const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 10) || 10, 1), 25);
+    c.header("Cache-Control", "no-store");
+    return c.json({ items: topFindings(await cachedFindings(), limit) });
+  });
+  internal.notFound((c) => c.json({ error: "not found" }, 404));
+  internal.onError((e, c) => {
+    log("internal request failed", { path: c.req.path, error: String(e) });
+    return c.json({ error: "internal error" }, 500);
+  });
+  serve({ fetch: internal.fetch, hostname: host, port: internalPort }, () => log("internal api listening", { host, port: internalPort }));
+}
