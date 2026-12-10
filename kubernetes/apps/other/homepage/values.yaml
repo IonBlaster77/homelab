@@ -131,6 +131,18 @@ config:
         style: row
         columns: 3
         icon: mdi-chip
+      # Atlas' risk ranking (KEV, EPSS, exposure) above the raw Trivy counts.
+      Risk Priority:
+        tab: Patch Ops
+        style: row
+        columns: 4
+        icon: mdi-alert-decagram
+      Worst in the Lab:
+        tab: Patch Ops
+        style: row
+        # One full-width card: the top-10 list.
+        columns: 1
+        icon: mdi-format-list-numbered
       Vulnerabilities:
         tab: Patch Ops
         style: row
@@ -1112,6 +1124,88 @@ config:
                   label: Security
                 - field: data.result.0.metric.firmware
                   label: Firmware
+
+    # Atlas (kubernetes/apps/ops/atlas) ranks every open finding by real-world
+    # risk, not severity alone: P1 = CISA KEV, P2 = EPSS >= 10% or
+    # Critical/High on an internet-facing workload, P3 = Critical/High with
+    # EPSS >= 1% or LAN-reachable, P4 = the rest (services/atlas/src/collector/
+    # priority.ts). Counts are Atlas findings (image + CVE + package), from the
+    # collector's atlas_findings_open_priority metric; it updates every ~10 min.
+    - Risk Priority:
+        - P1 · Known exploited:
+            id: risk-p1-card
+            description: On CISA's KEV list — fix within 7 days
+            href: https://atlas.jupitertech.net
+            icon: mdi-skull-crossbones
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum%28atlas_findings_open_priority%7Bpriority%3D%22P1%22%7D%29%20or%20vector%280%29"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Findings
+                  format: number
+        - P2 · Likely or exposed:
+            id: risk-p2-card
+            description: EPSS ≥ 10%, or Critical/High on an internet-facing app
+            href: https://atlas.jupitertech.net
+            icon: mdi-alert
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum%28atlas_findings_open_priority%7Bpriority%3D%22P2%22%7D%29%20or%20vector%280%29"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Findings
+                  format: number
+        - P3 · Worth scheduling:
+            id: risk-p3-card
+            description: Critical/High, EPSS ≥ 1% or reachable from the LAN
+            href: https://atlas.jupitertech.net
+            icon: mdi-alert-outline
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum%28atlas_findings_open_priority%7Bpriority%3D%22P3%22%7D%29%20or%20vector%280%29"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Findings
+                  format: number
+        - Internet-facing P1 + P2:
+            id: risk-internet-card
+            description: The urgent ones on apps reachable from the internet
+            href: https://atlas.jupitertech.net
+            icon: mdi-web
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum%28atlas_findings_open_priority%7Bpriority%3D~%22P1%7CP2%22%2Cexposure%3D%22internet%22%7D%29%20or%20vector%280%29"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Findings
+                  format: number
+    # The 10 worst, one row per CVE + image: Atlas priority, then KEV,
+    # exposure, EPSS, severity. Row = "P1 CVE-… · app" | "KEV · EPSS 90% ·
+    # internet · no fix", linking to the disclosure page (NVD / GitHub
+    # advisory). Served by atlas-web's in-cluster-only port (no Cloudflare
+    # Access; the atlas-web network policy admits only this pod).
+    - Worst in the Lab:
+        - Top 10 vulnerabilities:
+            id: risk-top10-card
+            description: Ranked by Atlas — click a row for the disclosure
+            href: https://atlas.jupitertech.net
+            icon: mdi-format-list-numbered
+            widget:
+              type: customapi
+              url: http://atlas-web-internal.atlas.svc:8082/internal/top-findings?limit=10
+              refreshInterval: 300000
+              display: dynamic-list
+              mappings:
+                items: items
+                name: name
+                label: label
+                limit: 10
+                target: "{url}"
 
     # Running-image vulnerabilities from Trivy Operator
     # (kubernetes/platform/security/trivy-operator), read from the
