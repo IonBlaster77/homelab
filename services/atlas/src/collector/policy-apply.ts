@@ -1,9 +1,9 @@
 // Writes a policy snapshot into the database: new violations, re-openings and
 // resolutions, each as an event (the same lifecycle as vulnerability
 // findings in apply.ts). One transaction, so a failed run changes nothing.
-import { inArray } from "drizzle-orm";
+import { and, inArray, lt } from "drizzle-orm";
 import { policyViolationEvents, policyViolations } from "../db/schema.ts";
-import type { DB } from "./apply.ts";
+import { LAST_SEEN_REFRESH_MS, type DB } from "./apply.ts";
 import { violationKey, workloadKey, type PolicySnapshot } from "./policy-snapshot.ts";
 
 type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
@@ -18,6 +18,8 @@ export interface PolicyApplyOptions {
    */
   previousReportCount?: number;
   source?: string;
+  /** See ApplyOptions.lastSeenRefreshMs. */
+  lastSeenRefreshMs?: number;
 }
 
 export interface PolicyApplyStats {
@@ -40,6 +42,7 @@ const chunk = <T>(xs: T[], n = 1000): T[][] => {
 
 export async function applyPolicySnapshot(db: DB, snap: PolicySnapshot, opts: PolicyApplyOptions): Promise<PolicyApplyStats> {
   const { now } = opts;
+  const staleBefore = new Date(now.getTime() - (opts.lastSeenRefreshMs ?? LAST_SEEN_REFRESH_MS));
   const source = opts.source ?? "collector";
   const prev = opts.previousReportCount ?? 0;
   const allowResolve = !(prev > 0 && snap.reportCount < prev * 0.5);
@@ -120,6 +123,7 @@ export async function applyPolicySnapshot(db: DB, snap: PolicySnapshot, opts: Po
             message: v.message,
             category: v.category,
             severity: v.severity,
+            lastSeenAt: now,
             updatedAt: now,
           })
           .where(inArray(policyViolations.id, [e.id]));
@@ -130,7 +134,10 @@ export async function applyPolicySnapshot(db: DB, snap: PolicySnapshot, opts: Po
       }
     }
     for (const part of chunk(seen, 5000)) {
-      await tx.update(policyViolations).set({ lastSeenAt: now }).where(inArray(policyViolations.id, part));
+      await tx
+        .update(policyViolations)
+        .set({ lastSeenAt: now })
+        .where(and(inArray(policyViolations.id, part), lt(policyViolations.lastSeenAt, staleBefore)));
     }
 
     // Open but no longer failing: fixed if the workload is still reported

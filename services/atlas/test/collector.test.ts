@@ -8,7 +8,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { MIGRATIONS_DIR } from "../src/db/client.ts";
 import * as schema from "../src/db/schema.ts";
-import { findingEvents, findings, findingSightings } from "../src/db/schema.ts";
+import { findingEvents, findings, findingSightings, scanReports } from "../src/db/schema.ts";
 import { applySnapshot, type DB } from "../src/collector/apply.ts";
 import { applyHistory, mergeHistory } from "../src/collector/backfill.ts";
 import type { ReplicaSet, Vulnerability, VulnerabilityReport } from "../src/collector/k8s.ts";
@@ -175,6 +175,43 @@ describe("applySnapshot", () => {
     const b = await applySnapshot(db, buildSnapshot(r, rs), { now: at(10), imagesWithUpdate: new Set(), previousReportCount: 1 });
     assert.equal(a.rawReportsStored, 1);
     assert.equal(b.rawReportsStored, 0);
+  });
+
+  test("moves last_seen_at only once it is older than the refresh window", async () => {
+    const r = [report("web-1", "acme/web", "1", [vuln("CVE-1", "openssl", "HIGH"), vuln("CVE-2", "zlib", "LOW")])];
+    const rs = [replicaSet("web-1", 1)];
+    const lastSeen = async () => ({
+      findings: (await db.select().from(findings)).map((x) => x.lastSeenAt.getTime()),
+      sightings: (await db.select().from(findingSightings)).map((x) => x.lastSeenAt.getTime()),
+      reports: (await db.select().from(scanReports)).map((x) => x.lastSeenAt.getTime()),
+    });
+    const all = (t: Date) => ({ findings: [t.getTime(), t.getTime()], sightings: [t.getTime(), t.getTime()], reports: [t.getTime()] });
+    await applySnapshot(db, buildSnapshot(r, rs), { now: at(0), imagesWithUpdate: new Set() });
+    // 10 min and 5 h later: within the default 6 h window, nothing is rewritten.
+    await applySnapshot(db, buildSnapshot(r, rs), { now: at(10), imagesWithUpdate: new Set(), previousReportCount: 1 });
+    await applySnapshot(db, buildSnapshot(r, rs), { now: at(300), imagesWithUpdate: new Set(), previousReportCount: 1 });
+    assert.deepEqual(await lastSeen(), all(at(0)));
+    // Past the window: everything moves, and the raw report is not stored twice.
+    const late = await applySnapshot(db, buildSnapshot(r, rs), { now: at(361), imagesWithUpdate: new Set(), previousReportCount: 1 });
+    assert.deepEqual(await lastSeen(), all(at(361)));
+    assert.equal(late.rawReportsStored, 0);
+    assert.equal((await db.select().from(scanReports)).length, 1);
+  });
+
+  test("a finding rewritten for another reason gets last_seen_at = now", async () => {
+    const rs = [replicaSet("web-1", 1)];
+    await applySnapshot(db, buildSnapshot([report("web-1", "acme/web", "1", [vuln("CVE-1", "openssl", "HIGH")])], rs), {
+      now: at(0),
+      imagesWithUpdate: new Set(),
+    });
+    await applySnapshot(db, buildSnapshot([report("web-1", "acme/web", "1", [vuln("CVE-1", "openssl", "CRITICAL")])], rs), {
+      now: at(10),
+      imagesWithUpdate: new Set(),
+      previousReportCount: 1,
+    });
+    const [f] = await db.select().from(findings);
+    assert.equal(f!.severity, "CRITICAL");
+    assert.equal(f!.lastSeenAt.getTime(), at(10).getTime());
   });
 });
 
