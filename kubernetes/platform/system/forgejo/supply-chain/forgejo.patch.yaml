@@ -10,8 +10,8 @@
 upstreamImage: code.forgejo.org/forgejo/forgejo:17.0.3-rootless
 # Pulled for patching straight from code.forgejo.org (Harbor has no proxy for it)
 sourceProxy: code.forgejo.org (direct, no Harbor proxy for this registry)
-patched: registry.jupitertech.net/homelab/patched/forgejo:17.0.2-rootless-patched.20261129@sha256:2195ff711b1eb5dcbf1f3e81905f2138231805af6990191fb1753341cc73f43d
-patchedOn: "2026-11-29"
+patched: registry.jupitertech.net/homelab/patched/forgejo:17.0.3-rootless-patched.20261212@sha256:50059a6a6a081a0dce9b63424d8cbd7093c95c632e899db101681ea79047e315
+patchedOn: "2026-12-12"
 patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
