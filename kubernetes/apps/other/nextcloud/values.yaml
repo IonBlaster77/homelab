@@ -1,17 +1,16 @@
 # Values for the Nextcloud chart (nextcloud.github.io/helm).
 # Reference: https://github.com/nextcloud/helm/blob/main/charts/nextcloud/values.yaml
 
-# PHP-FPM image (tag = chart appVersion + flavor, so it moves with the chart
-# version in kustomization.yaml). Nextcloud upgrades must go ONE major
-# version at a time: never let a chart bump skip a Nextcloud major.
+# PHP-FPM image. tag is pinned here (by digest), so the chart's appVersion
+# does not pick the Nextcloud version: Renovate bumps this tag. Nextcloud
+# upgrades must go ONE major version at a time: never skip a Nextcloud major.
 image:
-  # Our Copacetic-patched copy of nextcloud:35.0.3-fpm-alpine (OS packages;
-  # fixable Critical/High 7 -> 0): supply-chain/nextcloud.patch.yaml. Setting
-  # tag means the chart's appVersion no longer picks the Nextcloud version:
-  # upgrade by re-patching (see that file).
-  registry: registry.jupitertech.net
-  repository: homelab/patched/nextcloud
-  tag: "35.0.3-fpm-alpine-patched.20261129@sha256:8924ba5d223cb5c1d399d4d26a6c89dd030a7efc2c3d6e83d2b127cb42b5c700"
+  # Upstream image again since 2026-12-12: nextcloud:35.0.4-fpm-alpine already
+  # ships every OS fix our Copacetic patch added (0 fixable Critical/High), so
+  # there is nothing left to patch (docs/projects/image-patching.md).
+  registry: docker.io
+  repository: library/nextcloud
+  tag: "35.0.4-fpm-alpine@sha256:4e75e48d26eceab88b50002b6d3cc1955b76f299d14e015a079315e991f36719"
   flavor: fpm-alpine
 
 # nginx serves static files and passes PHP to FPM on 127.0.0.1:9000. The
