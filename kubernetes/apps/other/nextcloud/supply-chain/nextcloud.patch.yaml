@@ -11,7 +11,7 @@
 # ignored). Upgrade by bumping upstreamImage here and re-patching; keep the
 # one-major-at-a-time rule.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: library/nextcloud:35.0.3-fpm-alpine
+upstreamImage: library/nextcloud:35.0.4-fpm-alpine
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
 patched: registry.jupitertech.net/homelab/patched/nextcloud:35.0.3-fpm-alpine-patched.20261129@sha256:8924ba5d223cb5c1d399d4d26a6c89dd030a7efc2c3d6e83d2b127cb42b5c700
