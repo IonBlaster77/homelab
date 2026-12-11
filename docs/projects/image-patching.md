@@ -164,8 +164,9 @@ Notes:
   the switch, so it isn't serving any clients at the moment. If it takes over
   DHCP later, remember patched images live only in Harbor (see Rules).
 - **Nextcloud**: `image.tag` is now set in values.yaml, so the chart's
-  appVersion no longer picks the Nextcloud version. Upgrade by bumping
-  `upstreamImage` in supply-chain/nextcloud.patch.yaml and re-patching.
+  appVersion no longer picks the Nextcloud version. Back on the upstream
+  image since 2026-12-12 (see "Back to upstream"): Renovate bumps
+  `image.tag` in values.yaml directly.
 - **Forgejo** is pulled straight from code.forgejo.org (Harbor has no proxy
   for it); the chart's `image.fullOverride` carries the patched reference.
 - **Not patchable: nshttpd/mikrotik-exporter 1.0.11.** Its base is Debian 9
@@ -205,3 +206,4 @@ Patch again later if Trivy shows new fixable OS findings.
 | 2026-12-10 | linuxserver/bazarr v1.6.2-ls376 | Upstream clean at OS level; the 12 remaining Critical/High are Bazarr's Python libraries |
 | 2026-12-10 | curlimages/curl 8.24.0 | Upstream clean at OS level (log-digest, Langfuse trace-retention, AdGuard dns-rewrites hook) |
 | 2026-12-10 | linuxserver/prowlarr 3.1.0.5799-ls172 | Upstream has 0 fixable Critical/High; copa found nothing to update |
+| 2026-12-12 | library/nextcloud 35.0.4-fpm-alpine | Upstream has 0 fixable Critical/High (Alpine 3.25); copa found nothing to update |

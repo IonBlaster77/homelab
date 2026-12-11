@@ -1,4 +1,0 @@
--libexpat 2.10.0-r0
-+libexpat 2.11.0-r0
--libxml2 2.13.9-r2
-+libxml2 2.13.9-r5
