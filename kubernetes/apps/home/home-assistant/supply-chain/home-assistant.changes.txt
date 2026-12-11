@@ -2,6 +2,12 @@
 -busybox-binsh 1.37.0-r31
 +busybox 1.37.0-r32
 +busybox-binsh 1.37.0-r32
+-dbus 1.16.2-r2
+-dbus-daemon-launch-helper 1.16.2-r2
+-dbus-libs 1.16.2-r2
++dbus 1.16.6-r0
++dbus-daemon-launch-helper 1.16.6-r0
++dbus-libs 1.16.6-r0
 -ffmpeg 8.1.3-r0
 -ffmpeg-libavcodec 8.1.3-r0
 -ffmpeg-libavdevice 8.1.3-r0
