@@ -9,7 +9,9 @@ metadata:
     homelab/reason: >-
       node-exporter reports node metrics, so it runs in the host network and
       PID namespaces and reads /proc, /sys and the root filesystem through
-      host paths (read-only). It already runs as non-root.
+      host paths (read-only). It already runs as non-root. In the host
+      network the API server sets hostPort to the containerPort (9100), so
+      disallow-host-ports follows from the same design.
     homelab/expires: "2027-11-29"
     homelab/tracking: "policy-remediation.md: Exceptions"
 spec:
@@ -18,6 +20,8 @@ spec:
     - name: disallow-host-namespaces
       kind: ValidatingPolicy
     - name: disallow-host-path
+      kind: ValidatingPolicy
+    - name: disallow-host-ports
       kind: ValidatingPolicy
     - name: restrict-volume-types
       kind: ValidatingPolicy

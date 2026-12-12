@@ -1,14 +1,18 @@
 # Policy remediation backlog (Kyverno MS-xx)
 
-**Status:** batches 1-4 and the exceptions done 2026-11-29 (below). Everything else is listed here
+**Status:** batches 1-5 and the exceptions done 2026-11-29, batch 6 2026-12-13 (below). Everything else is listed here
 with what it needs, so it can be picked up one item at a time. The rules are
 in [`manifest-standards.md`](manifest-standards.md) and
 [`kubernetes/platform/security/kyverno/README.md`](../../kubernetes/platform/security/kyverno/README.md).
 All policies are still Audit: nothing here blocks anything yet.
 
 Numbers are workloads (Deployments, StatefulSets, DaemonSets, CronJobs) from
-the PolicyReports on 2026-11-29, not report rows: the Compliance tile counts
-ReplicaSets and Pods too, so its numbers are higher.
+the PolicyReports on 2026-11-29, not report rows. The Compliance tile now
+comes from the Atlas collector, which folds Pods and ReplicaSets up to their
+workload the same way (and skips 0-replica rollout ReplicaSets), so its
+numbers are workload results too: score = pass / (pass + fail) over
+`atlas_policy_workloads`. Raw `kubectl get policyreports` fail counts are
+several times higher.
 
 ## Batch 1: done (low risk, no design change)
 
@@ -142,6 +146,23 @@ metrics-server, snapshot-controller, Matrix, Forgejo, and:
   RBAC lists only the components its config uses. Left: argo-workflows-server
   (its UI reads Secrets in workflow namespaces; narrowing it means choosing
   those namespaces).
+
+## Batch 6: exception gaps and Talos-owned objects (2026-12-13)
+
+Baseline from Atlas that day: 4,835 pass / 576 fail = 89.36%. This batch
+changes only Kyverno objects, no workloads:
+
+| Change | Results | Why it is by design |
+|---|---|---|
+| `longhorn-data-plane` + `instance-manager`, `weekly-backup` | 48 | The instance managers run every volume's engine and replica (privileged, host `/`), and longhorn-manager creates them, not the chart; the weekly RecurringJob was added on 2026-12-04, after the exception |
+| New `talos-control-plane` (mirror pods only) | 33 | Talos writes the apiserver, controller-manager and scheduler static pods; host network, Talos host paths and localhost probes are not configurable. They already run non-root with all capabilities dropped |
+| `node-exporter-host` + `disallow-host-ports` | 1 | In the host network the API server sets hostPort = containerPort (9100) |
+| MS-18 skips Talos's `default/talos` Service | 1 | Talos creates it for `kubernetesTalosAPIAccess` (etcd-backup); name and namespace are Talos's |
+
+These are exceptions and skips, not fixes: the checks leave the score's
+total rather than turning green, and Atlas records them as resolved
+`fixed` (see the exceptions README). Expected after sync: about 494 fail,
+90.7%.
 
 ## Needs a design decision or more work
 

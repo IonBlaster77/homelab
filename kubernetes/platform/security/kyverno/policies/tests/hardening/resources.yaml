@@ -124,6 +124,25 @@ metadata:
 spec:
   ports: [{port: 443}]
 ---
+# Talos's own Service for kubernetesTalosAPIAccess: skipped.
+apiVersion: v1
+kind: Service
+metadata:
+  name: talos
+  namespace: default
+  labels: {provider: talos.dev, component: apid}
+spec:
+  ports: [{port: 50000}]
+---
+# Same name without Talos's label: still fails.
+apiVersion: v1
+kind: Service
+metadata:
+  name: talos-lookalike
+  namespace: default
+spec:
+  ports: [{port: 50000}]
+---
 apiVersion: v1
 kind: Service
 metadata:

@@ -1,0 +1,41 @@
+# Talos control plane: kube-apiserver, kube-controller-manager and
+# kube-scheduler are static pods Talos writes on talos1-3 (MS-08).
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: talos-control-plane
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Talos runs kube-apiserver, kube-controller-manager and kube-scheduler as
+      static pods on each control-plane node; what shows in the API is the
+      kubelet's mirror pod. They use the host network, read their
+      certificates and config from Talos host paths (/system/secrets,
+      /system/config, /var/log/audit), and the controller manager and
+      scheduler probe localhost. Talos generates these specs from the machine
+      config, which has no setting for any of that. They already run as
+      non-root with all capabilities dropped, so only the host network,
+      host path and host probe rules are excepted.
+    homelab/expires: "2027-12-13"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-12-13T00:00:00Z"
+  policyRefs:
+    - name: disallow-host-namespaces
+      kind: ValidatingPolicy
+    - name: disallow-host-path
+      kind: ValidatingPolicy
+    - name: disallow-host-probes
+      kind: ValidatingPolicy
+    - name: restrict-volume-types
+      kind: ValidatingPolicy
+  matchConditions:
+    # Mirror pods only: an ordinary pod that happens to share a name prefix
+    # still fails.
+    - name: talos-static-pods
+      expression: >-
+        object.kind == 'Pod' &&
+        object.metadata.namespace == 'kube-system' &&
+        'kubernetes.io/config.mirror' in object.metadata.?annotations.orValue({}) &&
+        ['kube-apiserver','kube-controller-manager','kube-scheduler'].exists(n, object.metadata.name.startsWith(n + '-'))
