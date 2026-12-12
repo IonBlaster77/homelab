@@ -10,12 +10,12 @@
 upstreamImage: ghcr.io/music-assistant/server:2.10.16
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.15-patched.20261210@sha256:f596f89171a68eec2ae88e2f03579d4bd42eb66eecd86df38d3776b295edf38e
-patchedOn: "2026-12-10"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.10.16-patched.20261212@sha256:6700e2b25b0311cd9b7ff4ee8d70b7de5afafd0a0702fb1cc199100477aa1d3f
+patchedOn: "2026-12-12"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0), ignoreErrors=true (Samba libtalloc2/libtdb1 false failure: docs/projects/image-patching.md)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 339}
+  before: {fixable: 345}
   after: {fixable: 48}
   remaining: "Python and Go libraries inside Music Assistant: upstream (copa library patching is experimental)"
 check: "Web UI on :8095 loads; players and the music library show; a track plays"

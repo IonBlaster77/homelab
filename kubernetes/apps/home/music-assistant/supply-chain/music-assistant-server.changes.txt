@@ -82,6 +82,12 @@
 +libssl3t64 3.5.10-1~deb13u1
 -libswresample5 7.1.5-0+deb13u1
 +libswresample5 7.1.6-0+deb13u1
+-libtalloc2 2.4.3+samba4.22.10+dfsg-0+deb13u2
++libtalloc2 2.4.3+samba4.22.11+dfsg-0+deb13u2
+-libtdb1 1.4.13+samba4.22.10+dfsg-0+deb13u2
++libtdb1 1.4.13+samba4.22.11+dfsg-0+deb13u2
+-libwbclient0 4.22.10+dfsg-0+deb13u2
++libwbclient0 4.22.11+dfsg-0+deb13u2
 -libzstd1 1.5.7+dfsg-1
 +libzstd1 1.5.7+dfsg-1+deb13u1
 -login.defs 4.17.4-2
