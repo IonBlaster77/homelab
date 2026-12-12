@@ -389,6 +389,11 @@ cluster:
             # # The `advertisedSubnets` field configures the networks to pick etcd advertised IP from.
             # advertisedSubnets:
             #     - 10.0.0.0/8
+        # Metrics on plain HTTP so Prometheus can scrape etcd (kubeEtcd in
+        # monitoring/values.yaml). Serves /metrics and /health only, no data.
+        # The client port 2379 stays mTLS. Added 2026-12-12.
+        extraArgs:
+            listen-metrics-urls: http://0.0.0.0:2381
     # A list of urls that point to additional manifests.
     extraManifests: []
     #   - https://www.example.com/manifest1.yaml
@@ -434,8 +439,8 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-10T06:20:26Z"
-    mac: ENC[AES256_GCM,data:Chb09tOYer1DUptnUFhL1mf0P1/msusdw53nXV1ephfqcNgo49i+JID7ct2OhHCYyQ1vcXorJKgrHCq8H0jn8jR9UctmLkHXBgh/KJ2wMNTWA6hG+Nykg96oAh16EjJ44GdqBmWlIwRqh9soZAqtr4/1laTGmY8LkJXFOZ2X1EI=,iv:Y4F57CUYltG52rYxRHfHolmpbDv2HI0m/XHa/eJqP0Q=,tag:DNpO4X6441+W3Elj3Mhy4w==,type:str]
+    lastmodified: "2026-12-12T14:09:26Z"
+    mac: ENC[AES256_GCM,data:KxRXVAH2qQuLeTOzBsWlGUZae8Y691N9Hvr598N+yj+vEfW68XTlcJ8nsnNy9yqEw1OuALX0p2UiPS9ZkPxx9G4iGhcO3Dipg4ejn0rZqZOxwm15ht3Djh2jg5axrE01J9uWtu/U0I1q6J87PQ6sC5Rlldng6ranD3XJjn1HA4c=,iv:1MGgSSbwbZqQfCeZUC1PfJZ4jEuh/Cmop0K/PCqmoA0=,tag:a0vdXjOok3sSQ9fwF1b4mQ==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
 ---
@@ -457,7 +462,7 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-10T06:20:26Z"
-    mac: ENC[AES256_GCM,data:Chb09tOYer1DUptnUFhL1mf0P1/msusdw53nXV1ephfqcNgo49i+JID7ct2OhHCYyQ1vcXorJKgrHCq8H0jn8jR9UctmLkHXBgh/KJ2wMNTWA6hG+Nykg96oAh16EjJ44GdqBmWlIwRqh9soZAqtr4/1laTGmY8LkJXFOZ2X1EI=,iv:Y4F57CUYltG52rYxRHfHolmpbDv2HI0m/XHa/eJqP0Q=,tag:DNpO4X6441+W3Elj3Mhy4w==,type:str]
+    lastmodified: "2026-12-12T14:09:26Z"
+    mac: ENC[AES256_GCM,data:KxRXVAH2qQuLeTOzBsWlGUZae8Y691N9Hvr598N+yj+vEfW68XTlcJ8nsnNy9yqEw1OuALX0p2UiPS9ZkPxx9G4iGhcO3Dipg4ejn0rZqZOxwm15ht3Djh2jg5axrE01J9uWtu/U0I1q6J87PQ6sC5Rlldng6ranD3XJjn1HA4c=,iv:1MGgSSbwbZqQfCeZUC1PfJZ4jEuh/Cmop0K/PCqmoA0=,tag:a0vdXjOok3sSQ9fwF1b4mQ==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
