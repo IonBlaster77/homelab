@@ -6,9 +6,11 @@
 #   Harbor  registry.jupitertech.net/homelab/patched/<name>:<tag>
 #   GHCR    ghcr.io/ionblaster77/patched/<name>:<tag>   (same digest)
 #
-# Sets up, through the Harbor API (Harbor keeps both in its database):
+# Sets up, through the Harbor API (Harbor keeps all of it in its database):
 #   - registry endpoint "ghcr-push": type github-ghcr, credential from
 #     kubernetes/platform/system/harbor/secret-ghcr-push.sops.yaml
+#   - the existing proxy-cache endpoint "ghcr": logs in with the read-only
+#     token (secret-ghcr-pull.sops.yaml), so private images come through
 #   - replication policy "patched-to-ghcr": local homelab/patched/** (images
 #     only) -> ghcr-push, namespace ionblaster77 replacing "homelab"; on every
 #     push; never replicates deletions, never overwrites an existing tag.
@@ -69,6 +71,26 @@ else
 fi
 unset ep
 [ -n "$rid" ] || { unset PW; exit 1; }
+
+# Harbor's ghcr proxy-cache endpoint (made anonymous by
+# restructure-tools/harbor-proxy-setup.sh): log it in with the read-only token,
+# so nodes get our private ghcr.io/ionblaster77/* images through the proxy
+# too. Public ghcr.io images are unaffected.
+prx=$(api GET "/registries?q=name%3Dghcr" | body | jq -r '.[]|select(.name=="ghcr")|.id' | head -1)
+if [ -n "$prx" ]; then
+  PU=$(sec secret-ghcr-pull.sops.yaml username) || exit 1
+  PT=$(sec secret-ghcr-pull.sops.yaml password) || exit 1
+  cred=$(jq -n --arg u "$PU" --arg t "$PT" '{credential_type:"basic",access_key:$u,access_secret:$t}')
+  unset PT
+  c=$(api POST /registries/ping "$(jq '. + {type:"github-ghcr",url:"https://ghcr.io",insecure:false}' <<<"$cred")" | code)
+  if [ "$c" = 200 ]; then
+    c=$(api PUT "/registries/$prx" "$cred" | code)
+    echo "proxy endpoint ghcr (id $prx) logged in with the read token: HTTP $c"
+  else
+    echo "proxy endpoint ghcr: ping with the read token failed (HTTP $c), left unchanged"
+  fi
+  unset cred
+fi
 
 enabled=false; [ "${ENABLE:-0}" = 1 ] || [ "${RUN:-0}" = 1 ] && enabled=true
 pol=$(jq -n --arg n "$POL" --arg ns "$NS" --argjson rid "$rid" --argjson en "$enabled" \

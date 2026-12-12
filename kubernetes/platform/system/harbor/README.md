@@ -31,6 +31,7 @@ The homelab's container registry. Two jobs:
 | `secret-harbor.sops.yaml` | `harbor-secrets`: fixed internal secrets, registry credentials, initial admin password |
 | `secret-harbor-signing.sops.yaml` | `harbor-token`: core's token-signing certificate and key |
 | `secret-ghcr-push.sops.yaml` | `ghcr-push`: GitHub token (classic, `write:packages` only) that Harbor uses to copy patched images to GHCR. No pod mounts it; see "Copy of patched images on GHCR" |
+| `secret-ghcr-pull.sops.yaml` | `ghcr-pull`: GitHub token (classic, `read:packages` only) for pulling our private GHCR images: Harbor's `ghcr` proxy logs in with it, and the Talos nodes carry the same login. No pod mounts it |
 | `namespace.yaml` | Namespace with Pod Security `restricted` |
 | `cluster-harbor-db.yaml` | CloudNativePG cluster `harbor-db` (password generated into `harbor-db-app`) |
 | `httproute.yaml`, `referencegrant.yaml` | `registry.jupitertech.net` → Harbor's nginx |
@@ -111,10 +112,24 @@ port 8001.
     `ghcr-push` (type GitHub GHCR) and replication policy `patched-to-ghcr`.
     The policy copies images only, on every push, and never deletes or
     overwrites anything on GHCR. `STATUS=1` shows the last runs.
-  - **Credential:** `secret-ghcr-push.sops.yaml`, created 2026-12-12 with no
-    expiry date. To rotate: create a new token, `sops` the file, re-run the
-    script, then delete the old token on GitHub.
-  - **New packages on GHCR start private.** Make each one public once
-    (github.com → Packages → the package → Package settings → Change
-    visibility), or nodes can't pull it when they fall back to ghcr.io.
+  - **The packages stay private.** Two read-only logins let nodes pull them:
+    - Harbor's `ghcr` proxy-cache endpoint logs in, so pulls through Harbor
+      work. Public ghcr.io images are unaffected.
+    - every Talos node has a `RegistryAuthConfig` for ghcr.io
+      (`talos/talos*.yaml`), so the fallback to ghcr.io works while Harbor is
+      down.
+  - **Credentials** (both created 2026-12-12, no expiry date):
+    - push: `secret-ghcr-push.sops.yaml` (`write:packages`).
+    - pull: `secret-ghcr-pull.sops.yaml` (`read:packages`), the same token as
+      in the Talos files.
+    - To rotate: create the new token and `sops` the file. For the pull
+      token, also update the six Talos files and apply them one node at a
+      time (no reboot). Then re-run the script and delete the old token on
+      GitHub.
+  - **Test image:** `ghcr.io/ionblaster77/ghcr-pull-canary:1` (private
+    busybox). `talosctl -n <ip> image pull ghcr.io/ionblaster77/ghcr-pull-canary:1`
+    checks a node's login, and
+    `crane digest registry.jupitertech.net/ghcr/ionblaster77/ghcr-pull-canary:1`
+    checks Harbor's. Both were proven on all six nodes on 2026-12-12, before
+    Harbor's proxy had the login, so the direct fallback was tested too.
   - **If Harbor's database is ever restored or rebuilt,** run the script again.
