@@ -38,7 +38,8 @@ then restarts them on emptier nodes.
 - Anything a PodDisruptionBudget protects. The CNPG primary PDB allows 0, so
   **database primaries never move**: rebalance those by hand with
   `kubectl cnpg promote <cluster> <standby>`. The `CNPGPrimariesConcentrated`
-  alert (prometheusrule-cnpg.yaml) fires when more than 3 sit on one node.
+  alert (prometheusrule-cnpg.yaml) fires when a node holds more than one above
+  an even spread, `ceil(primaries / nodes) + 1` (5 with 19 clusters on 6 nodes).
 
 Pods with PVCs **are** allowed to move (Prometheus, Harbor, CNPG standbys):
 Longhorn re-attaches the volume on the new node, which takes about 30–60 s.
