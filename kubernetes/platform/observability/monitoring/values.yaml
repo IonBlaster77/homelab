@@ -1,8 +1,27 @@
 # Disable components that Talos doesn't expose externally
 kubeProxy:
   enabled: false
+# etcd runs as a Talos service, not a pod, so the chart gets the control-plane
+# IPs by hand. Talos serves etcd metrics on plain HTTP :2381 through
+# cluster.etcd.extraArgs listen-metrics-urls (talos/talos1-3.yaml). Talos
+# can't restart etcd through its API, so the port only opens after a node
+# reboot. Enabling this also adds the chart's etcd alerts (members down, DB
+# quota, fragmentation, slow fsync) and the etcd Grafana dashboard.
 kubeEtcd:
-  enabled: false
+  enabled: true
+  endpoints:
+    - 10.77.20.11
+    - 10.77.20.12
+    - 10.77.20.13
+  service:
+    port: 2381
+    targetPort: 2381
+  serviceMonitor:
+    scheme: http
+    # The chart sends Prometheus's service-account token by default. etcd's
+    # metrics port doesn't check it, and over plain HTTP it would cross the
+    # server VLAN unencrypted, so drop it.
+    authorization: null
 kubeScheduler:
   enabled: false
 kubeControllerManager:
