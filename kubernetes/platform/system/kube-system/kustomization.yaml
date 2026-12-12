@@ -16,3 +16,7 @@ resources:
   - daemonset-node-uncordon.yaml
   # Pod priorities (homelab-critical, homelab-batch) for OOM protection
   - priorityclass-homelab.yaml
+  # PSA labels on the namespaces Kubernetes creates itself (MS-11), and
+  # default deny in the ones with no pods (MS-10). Never pruned or deleted.
+  - namespaces-system.yaml
+  - networkpolicy-empty-namespaces.yaml

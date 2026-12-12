@@ -1,0 +1,60 @@
+# Default deny (MS-10) for the namespaces that run no pods: default,
+# kube-public, kube-node-lease and cilium-secrets. A CiliumNetworkPolicy only
+# acts on pods (Cilium endpoints), so with no pods there is nothing to break
+# today; if a pod ever lands in one of them it starts with no network, which
+# is the point. The apiserver behind the `kubernetes` Service, and Talos's
+# `talos` Service in default, are host endpoints, not pods, and are not
+# affected.
+#
+# A list with one EMPTY RULE (- {}) is the canonical deny-all; an empty list
+# (ingress: []) is rejected by Cilium and leaves the namespace open.
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: default
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: kube-public
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: kube-node-lease
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+# cilium-secrets holds Secrets Cilium copies in for Gateway TLS; Cilium reads
+# them through the API, never from a pod in this namespace.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: cilium-secrets
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
