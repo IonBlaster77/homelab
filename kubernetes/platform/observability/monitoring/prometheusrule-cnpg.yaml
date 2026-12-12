@@ -123,16 +123,22 @@ spec:
         # eight landed on talos2 on 2026-11-07), and the descheduler never moves
         # them (the primary PDB allows 0). Rebalance by hand with
         # `kubectl cnpg promote <cluster> <standby>` (docs/projects/oom-protection.md).
+        # The threshold is relative: more than one above an even spread
+        # (ceil(primaries / nodes) + 1). A fixed "> 3" stopped making sense at 19
+        # clusters on 6 nodes, where an even spread is already 4 per node; it
+        # fired on four nodes at once on 2026-12-12 with a 3/4/4/4/4 split.
         - alert: CNPGPrimariesConcentrated
           annotations:
-            description: "{{ $value }} CloudNativePG primaries are running on {{ $labels.node }}."
+            description: "{{ $value }} CloudNativePG primaries are running on {{ $labels.node }}, more than one above an even spread across the nodes."
             summary: "Database primaries are concentrated on one node; promote some standbys elsewhere."
           # topk keeps one kube_pod_info series per pod: group_left errors if ANY
           # pod (CNPG or not) has two. kube-state-metrics briefly exports a new pod
           # with and without pod_ip (seen 2026-11-09 on the prometheus-operator
           # rollout), and a rescheduled StatefulSet pod can show on two nodes until
           # the old series goes stale.
-          expr: count by (node) ((cnpg_pg_replication_in_recovery == 0) * on(namespace, pod) group_left(node) topk by (namespace, pod) (1, kube_pod_info)) > 3
+          expr: >-
+            count by (node) ((cnpg_pg_replication_in_recovery == 0) * on(namespace, pod) group_left(node) topk by (namespace, pod) (1, kube_pod_info))
+            > scalar(ceil(count(cnpg_pg_replication_in_recovery == 0) / count(kube_node_info)) + 1)
           for: 6h
           labels:
             severity: warning

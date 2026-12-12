@@ -24,9 +24,9 @@ spec:
             category: vulnerability
           annotations:
             summary: >-
-              {{ with printf "routeros_patch_info{device=%q}" $labels.device | query }}{{ with first }}{{ .Labels.name }} ({{ .Labels.model }}): RouterOS {{ .Labels.version }} has security fixes{{ end }}{{ end }}
+              {{ with printf "routeros_patch_info{device=%q}" $labels.device | query }}{{ with . | first }}{{ .Labels.name }} ({{ .Labels.model }}): RouterOS {{ .Labels.version }} has security fixes{{ end }}{{ end }}
             description: >-
-              {{ with printf "routeros_patch_info{device=%q}" $labels.device | query }}{{ with first }}{{ .Labels.name }} runs RouterOS {{ .Labels.installed }}; {{ .Labels.latest }} ({{ .Labels.channel }})
+              {{ with printf "routeros_patch_info{device=%q}" $labels.device | query }}{{ with . | first }}{{ .Labels.name }} runs RouterOS {{ .Labels.installed }}; {{ .Labels.latest }} ({{ .Labels.channel }})
               fixes: {{ .Labels.security }}.{{ end }}{{ end }}
               Changelogs: https://mikrotik.com/download/changelogs ; advisories: https://mikrotik.com/supportsec
               {{ if eq $labels.device "switch" }}The NAS hangs off this switch: scale the media-nfs apps to 0 through git before rebooting it (docs/runbooks/nas-and-switch-maintenance.md).{{ end }}
@@ -41,7 +41,7 @@ spec:
           annotations:
             summary: "{{ $labels.device }}: RouterBOARD firmware is behind RouterOS"
             description: >-
-              {{ with printf "routeros_patch_info{device=%q}" $labels.device | query }}{{ with first }}{{ .Labels.name }} firmware {{ .Labels.firmware }}.{{ end }}{{ end }}
+              {{ with printf "routeros_patch_info{device=%q}" $labels.device | query }}{{ with . | first }}{{ .Labels.name }} firmware {{ .Labels.firmware }}.{{ end }}{{ end }}
               The RouterOS upgrade was done but the firmware step wasn't: run
               /system routerboard upgrade and reboot (or set
               /system routerboard settings set auto-upgrade=yes).
