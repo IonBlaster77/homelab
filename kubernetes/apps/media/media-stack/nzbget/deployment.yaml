@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: nzbget
-          image: ghcr.io/linuxserver/nzbget:v26.3-ls275@sha256:4257ff027ce8974cca69a5d8dc7fb562a54c041953b133537569b025b83fd250
+          image: ghcr.io/linuxserver/nzbget:v26.3-ls276@sha256:cb1044e2ae4ba95dd2f2b26b5501ee308880ec9ce94240b51110752e82106977
           ports:
             - containerPort: 6789
           env:
