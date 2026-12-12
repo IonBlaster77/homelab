@@ -1,3 +1,52 @@
+# kube-prometheus-stack upgrades
+
+Chart majors arrive from Renovate as draft `needs-planning` PRs. Plan each
+here, one chart major per step, with the checks under "Each step" below.
+
+## 94.7.1 → 96.2.1 (Renovate #862)
+
+Plan written 2026-12-12. Two steps: there is only one 95.x release (95.0.0).
+
+| Step | Chart | What changes | Watch |
+|---|---|---|---|
+| 1 | **95.0.0** | Grafana chart 14.9 → **15.0**: the dashboard and datasource sidecars stop sending the Grafana admin credentials with every request (they went to any `*.url` in a watched ConfigMap/Secret, [GHSA-w924-56xw-8jfv](https://github.com/grafana-community/helm-charts/security/advisories/GHSA-w924-56xw-8jfv)). A chart-provided script (`ConfigMap/monitoring-grafana-sidecar-reload`, run via the sidecar's `SCRIPT` hook) now calls Grafana's reload endpoint and is the only thing that sees the credentials. | Grafana pod restarts once; sidecar logs show `sidecar-reload`, 34 dashboards, Prometheus + Loki datasources OK |
+| 2 | **96.2.1** | Prometheus **3.16.0 → 3.17.0** (still distroless). Alertmanager **v0.35.1 → v0.35.1-distroless** (same version, no shell; `amtool` is still in `/usr/bin`, so `kubectl exec ... -- amtool ...` keeps working) | Both Prometheus replicas and the 3 Alertmanager replicas roll; targets/rules back; Watchdog still firing |
+
+Unchanged in both: operator v0.95.2 (CRDs stay 0.95.2, so no CRD update),
+Grafana **13.4.0** (pinned in `values.yaml`, so **no Grafana database
+migration**), kube-state-metrics 2.21.0, node-exporter 1.13.1, k8s-sidecar 2.14.3.
+
+Checked against our config:
+
+- `values.yaml` sets none of the `REQ_USERNAME`/`REQ_PASSWORD`(`_FILE`)
+  sidecar overrides that Grafana chart 15 now rejects, and all 130 of our
+  overrides still exist in 96.2.1 (CI values-drift check).
+- The advisory applied to us until step 1: the sidecars watch
+  `searchNamespace: ALL` (chart default). Rotate the Grafana admin password
+  if anything besides the admin and Argo CD could create a ConfigMap or Secret
+  labelled for the sidecars; not done as part of this upgrade.
+- Prometheus 3.17 `[CHANGE]` items (Kubernetes SD `loadbalancer_ip` label,
+  `info(v, {})`, `__type__`/`__unit__` labels) match nothing in our scrape
+  configs or rules.
+- CI's upgrade review shows "images –" for #862 because the Prometheus and
+  Alertmanager images live in the `Prometheus`/`Alertmanager` resources, not
+  in pod templates. The image changes are real (values drift lists them).
+
+Baseline before step 1 (2026-12-12 ~05:50 UTC): **135/135 targets up**, **56
+groups / 302 rules, all ok**, Grafana 13.4.0 `database: ok`, Prometheus and
+Loki datasources OK (the Alertmanager datasource answers "Plugin unavailable"
+to the health API: it has no health check), 34 dashboards. Already firing:
+TrivyNewVulnerabilities, RouterOSSecurityUpdatePending, CNPGPrimariesConcentrated,
+CriticalPodOverMemoryRequest (cilium), EtcdBackupNeverSucceeded/KubeJobFailed,
+LonghornDiskUsageHigh (talos5). Don't blame these on the upgrade.
+
+Restore points: fresh Barman backup of `grafana-db` before step 1 (no schema
+change is expected, but it is cheap); Longhorn snapshots of both Prometheus
+volumes before step 2.
+
+Rolling back: revert `targetRevision` and sync `bootstrap-apps`, then
+`monitoring`. Prometheus 3.16 reads 3.17's TSDB (no format change listed).
+
 # kube-prometheus-stack upgrade: 83.7.0 → 92.x
 
 **Done 2026-10-25: 83.7.0 → 92.13.1** in nine steps (#318–#323, #326–#328),
