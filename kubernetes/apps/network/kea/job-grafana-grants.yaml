@@ -10,8 +10,29 @@ spec:
   template:
     spec:
       restartPolicy: OnFailure
+      # Restricted Pod Security (MS-08), own ServiceAccount with no token
+      # (MS-14/15). psql with -c only reads its env and talks to Postgres:
+      # no files written, so the root filesystem is read-only (MS-13) and it
+      # runs as nobody (the image defaults to root).
+      serviceAccountName: kea-grafana-grants
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: grants
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
           # Only psql is needed: reuse the patched kea-admin image (postgresql18-client,
           # 0 fixable Critical/High; already pulled for Kea's schema init container).
           # Was postgres:19-alpine, whose Go binaries kept 26 findings after patching.

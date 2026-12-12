@@ -164,6 +164,17 @@ total rather than turning green, and Atlas records them as resolved
 `fixed` (see the exceptions README). Expected after sync: about 494 fail,
 90.7%.
 
+Real fixes in the same push of work (separate PRs):
+
+- **PostSync hook Jobs** `kea-grafana-grants` and `adguard-dns-rewrites`
+  failed 8 rules each (16): own ServiceAccount with no token, restricted
+  Pod Security (non-root: nobody for psql, the image's own curl_user
+  100:101 for curl; seccomp RuntimeDefault; no privilege escalation; drop
+  ALL), read-only root filesystem, requests. Checked first with throwaway
+  pods using the same settings and read-only commands (a `select` on kea-db,
+  a GET of the rewrite list): both ran. The hooks re-run on the next sync,
+  which is the real test.
+
 ## Needs a design decision or more work
 
 ### MS-24: LoadBalancer NodePorts (all 10 LAN Services)

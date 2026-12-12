@@ -23,5 +23,6 @@ resources:
   - service-ui.yaml
   - referencegrant.yaml
   # PostSync hook: applies the *.jupitertech.net rewrites
+  - serviceaccount-adguard-dns-rewrites.yaml
   - job-dns-rewrites.yaml
   - httproute.yaml
