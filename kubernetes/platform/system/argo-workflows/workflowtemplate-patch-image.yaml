@@ -76,6 +76,17 @@ spec:
       # builder lacks; a failed rebuild fails the whole patch.
       - name: skipFiles
         value: ""
+      # "true" passes copa's --ignore-errors in OS mode too (library mode
+      # always does). In OS mode it only turns copa's after-install version
+      # check into warnings; an apt failure still fails the patch. For Debian
+      # binary packages that carry their own version but come from another
+      # source package: Trivy reports the source's fixed version (Samba
+      # 2:4.22.11...) while libtalloc2 is 2:2.4.3+samba4.22.11..., so copa
+      # calls the updated package "lower than required" and fails. When set,
+      # read the "copa errors ignored" list at the end of the patch log and
+      # the verify step. docs/projects/image-patching.md, "Copa false failures".
+      - name: ignoreErrors
+        value: "false"
   volumes:
     - name: tools
       emptyDir: {}
@@ -156,6 +167,14 @@ spec:
                 # --pkg-types only exists in experimental mode: copa rejects it otherwise.
                 extra="--pkg-types {{workflow.parameters.pkgTypes}} --library-patch-level {{workflow.parameters.libraryPatchLevel}} --toolchain-patch-level --ignore-errors" ;;
             esac
+            ignore="{{workflow.parameters.ignoreErrors}}"
+            case "$extra" in
+              *--ignore-errors*) ignore=true ;;
+              *) if [ "$ignore" = true ]; then extra="$extra --ignore-errors"; fi ;;
+            esac
+            # Output goes to a file as well, so the ignored errors can be
+            # listed at the end instead of hunted for in a long log.
+            set -o pipefail
             /tools/copa patch \
               -i "{{workflow.parameters.source}}" \
               -r /work/report.json \
@@ -165,8 +184,12 @@ spec:
               --addr "unix://$sock" \
               --timeout 30m \
               --push \
-              --format openvex --output /work/vex.json
+              --format openvex --output /work/vex.json 2>&1 | tee /work/copa.log
             echo "patched CVEs (VEX statements): $(grep -c '"vulnerability"' /work/vex.json 2>/dev/null || echo 0)"
+            if [ "$ignore" = true ]; then
+              echo "--- copa errors ignored (--ignore-errors); the verify step must show these packages fixed:"
+              grep 'level=error' /work/copa.log || echo "(none)"
+            fi
         env:
           - {name: XDG_RUNTIME_DIR, value: /home/user/.local/tmp}
           - {name: COPA_VEX_AUTHOR, value: homelab patch-image}

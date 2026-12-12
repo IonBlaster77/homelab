@@ -46,6 +46,9 @@ spec:
     parameters:
       - {name: source, value: registry.jupitertech.net/dockerhub/<repo>:<tag>}
       - {name: target, value: registry.jupitertech.net/homelab/patched/<name>:<tag>-patched.<YYYYMMDD>}
+      # Only when copa fails on a known false "lower than required"
+      # (see "Copa false failures" below):
+      # - {name: ignoreErrors, value: "true"}
 EOF
 ```
 
@@ -78,6 +81,44 @@ new introduced):
 | jellyfin/jellyfin 10.11.11 | 165 | 23 | .NET libraries |
 | music-assistant/server 2.10.14 | 187 | 48 | Python and Go |
 | longhornio/longhorn-ui v1.13.0 | 14 | 0 | |
+
+## Copa false failures
+
+After installing the updates, copa checks each package's new version
+against the "fixed version" in the Trivy report and fails the whole patch
+if one is lower. Trivy takes Debian's fixed version from the *source*
+package. Most binary packages share that version, but some carry their own.
+Then copa compares two different numbering schemes and calls a correctly
+updated package "lower than required".
+
+First seen 2026-12-11 on Music Assistant 2.10.16 (#866), after Debian's
+Samba 4.22.11 security update. Both packages had been updated to that build:
+
+```
+downloaded package libtalloc2:amd64 version 2:2.4.3+samba4.22.11+dfsg-0+deb13u2 lower than required 2:4.22.11+dfsg-0+deb13u2 for update
+downloaded package libtdb1:amd64 version 2:1.4.13+samba4.22.11+dfsg-0+deb13u2 lower than required 2:4.22.11+dfsg-0+deb13u2 for update
+```
+
+(libwbclient0, from the same source, shares Samba's version and passed.)
+Other Debian packages built this way can fail the same way (e.g. other
+Samba libraries, or anything with a `+<source><version>` suffix).
+
+Fix: run the workflow with `ignoreErrors: "true"`. In OS mode copa's
+`--ignore-errors` only turns this after-install check into warnings
+(copa v0.15.0 `validateDebianPackageVersions`): a failed `apt-get install`
+still fails the patch. Two checks replace it:
+
+1. The end of the patch log lists every ignored error ("copa errors
+   ignored"). Each must be this kind of mismatch: the downloaded version
+   contains the fixed source version (`+samba4.22.11` vs `4.22.11`).
+   Anything else, such as "lower than currently installed", is a real
+   failure: don't use the image.
+2. The verify step must show the fixable count down as usual and no new
+   findings. Trivy compares the source version, so it does see the
+   package as fixed.
+
+Copa upstream treats these as report/database mismatches (issue #559,
+"use `--ignore-errors`"), so no fix is expected there.
 
 ## Rules
 
