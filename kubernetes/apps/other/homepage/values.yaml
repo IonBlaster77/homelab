@@ -1090,7 +1090,7 @@ config:
         # All display strings are labels on routeros_patch_info.
         - Juno router (CCR1036):
             id: routeros-router-card
-            description: RouterOS v6 long-term — TILE CPU, can't run v7
+            description: RouterOS v6 long-term — v7 available for TILE, migration planned (task #54)
             href: https://mikrotik.com/download/changelogs
             icon: mikrotik.png
             widget:
