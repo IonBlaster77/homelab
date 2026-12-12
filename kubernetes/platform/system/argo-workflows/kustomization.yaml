@@ -9,6 +9,7 @@ resources:
   - networkpolicy.yaml
   - workflowtemplate-build-image.yaml
   - workflowtemplate-patch-image.yaml
+  - workflowtemplate-patch-go.yaml
   - secret-registry-push.sops.yaml
   - workflowtemplate-harbor-preload.yaml
   - rbac-harbor-preload.yaml

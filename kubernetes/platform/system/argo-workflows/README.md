@@ -23,6 +23,8 @@ this runs jobs.
 | `namespace-argo-builds.yaml` | The build sandbox namespace; its header explains the `privileged` label |
 | `networkpolicy.yaml` | Default-deny for both namespaces, plus DNS, API server, HTTPS out for builds, Prometheus and Homepage in |
 | `workflowtemplate-build-image.yaml` | The reusable image build (BuildKit, daemonless, as uid 1000), pushing to Harbor |
+| `workflowtemplate-patch-image.yaml` | Patches a third-party image's OS packages with Copacetic and pushes `homelab/patched/*`; also the ConfigMap with the Trivy output templates. docs/projects/image-patching.md |
+| `workflowtemplate-patch-go.yaml` | Rebuilds a Go program in a third-party image from its source with newer Go and fixed libraries (as-is rebuild must match upstream byte for byte first). docs/projects/image-patching.md, "Go programs" |
 | `secret-registry-push.sops.yaml` | Push credential: Harbor robot `robot$homelab+argo-builds` (push+pull on project `homelab` only). Created and rotated (`--rotate`) by `restructure-tools/harbor-build-robot.sh` |
 
 The chart makes the CRDs, controller, UI server and RBAC. The `argo-workflows`
