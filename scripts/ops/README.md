@@ -11,7 +11,7 @@ directory, so run them from anywhere.
 | `cnpg-move.sh <ns> <cluster> <target-pod>` | **yes** | Controlled switchover to a replica (refuses if it is >1 MiB behind), waits until healthy |
 | `cnpg-move-batch.sh <ns>:<cluster>:<pod> ...` | **yes** | `cnpg-move.sh` for several clusters, stops at the first failure |
 | `lh-replicas.sh <volume> <count>` | **yes** | Set a Longhorn volume's replica count, wait until healthy |
-| `harbor-ghcr-replication.sh` | **yes** (Harbor) | Set up Harbor's copy of patched images to GHCR; `ENABLE=1`, `RUN=1` (copy everything now), `STATUS=1` |
+| `harbor-ghcr-replication.sh` | **yes** (Harbor) | Set up Harbor's copy of its own patched images (`homelab/patched/harbor-*`) to GHCR and the GHCR logins; `ENABLE=1`, `RUN=1` (copy matching images now), `STATUS=1` |
 | `talos-upgrade-node.sh <node> <ip>` | **yes** | Upgrade one node with a power cycle, print a health summary |
 | `wait-node-settled.sh <node> [minutes]` | no | Wait for Longhorn volumes and Cilium health, then check etcd and pods |
 

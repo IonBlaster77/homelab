@@ -104,14 +104,24 @@ port 8001.
     would break a pinned pull until it's fetched again.
   - **If the schedule is ever missing** (for example after a Harbor
     database restore), set it again.
-- **Copy of patched images on GHCR.** Harbor copies every image pushed to
-  `homelab/patched/*` to `ghcr.io/ionblaster77/patched/*`, with the same digest,
-  so patched images can still be pulled while Harbor is down. Like the GC
-  schedule, this lives in Harbor's database, not in git.
+- **Copy of Harbor's own patched images on GHCR.** If Harbor runs patched
+  images of itself, it can't pull them from itself when its pods restart.
+  So Harbor copies every image pushed to `homelab/patched/harbor-*` to
+  `ghcr.io/ionblaster77/patched/harbor-*`, with the same digest. Only
+  those: every other patched app may depend on Harbor and stays Harbor-only,
+  which keeps GHCR storage small (decided 2026-12-12). Like the GC schedule,
+  this lives in Harbor's database, not in git.
+  - **Naming rule:** a patched Harbor component image is `harbor-` plus the
+    upstream name without a duplicate prefix: `goharbor/harbor-core` ->
+    `harbor-core`, `goharbor/nginx-photon` -> `harbor-nginx-photon`.
   - **Set up by** `scripts/ops/harbor-ghcr-replication.sh`: registry endpoint
-    `ghcr-push` (type GitHub GHCR) and replication policy `patched-to-ghcr`.
-    The policy copies images only, on every push, and never deletes or
-    overwrites anything on GHCR. `STATUS=1` shows the last runs.
+    `ghcr-push` (type GitHub GHCR) and replication policy `patched-to-ghcr`
+    (filter `homelab/patched/harbor-*`). The policy copies images only, on
+    every push, and never deletes or overwrites anything on GHCR. `STATUS=1`
+    shows the last runs.
+  - **Anything else that must start without Harbor** (for example patched
+    Longhorn core images, which Harbor's storage needs) needs its own filter
+    added to the script first.
   - **The packages stay private.** Two read-only logins let nodes pull them:
     - Harbor's `ghcr` proxy-cache endpoint logs in, so pulls through Harbor
       work. Public ghcr.io images are unaffected.
