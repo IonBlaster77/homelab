@@ -19,4 +19,5 @@ resources:
   - configmap.yaml
   - deployment.yaml
   - service.yaml
+  - serviceaccount-kea-grafana-grants.yaml
   - job-grafana-grants.yaml

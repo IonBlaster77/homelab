@@ -14,8 +14,29 @@ spec:
   template:
     spec:
       restartPolicy: OnFailure
+      # Restricted Pod Security (MS-08), own ServiceAccount with no token
+      # (MS-14/15). The script only holds curl output in shell variables: no
+      # files written, so the root filesystem is read-only (MS-13). The image
+      # already runs as curl_user; runAsNonRoot needs its numeric uid/gid.
+      serviceAccountName: adguard-dns-rewrites
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: apply-rewrites
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
           # Upstream image again since 2026-12-10: 8.24.0 already ships the OS fixes our
           # Copacetic patch added (docs/projects/image-patching.md, "Back to upstream").
           image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
