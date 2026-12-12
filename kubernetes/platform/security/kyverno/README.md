@@ -32,7 +32,7 @@ Kyverno answers "is what we deploy configured the way we said it would be?".
 | MS-15 | `ms-15-no-default-sa` | A pod running as the namespace's `default` ServiceAccount |
 | MS-16 | `ms-16-image-registry` | An image from a registry Harbor doesn't mirror, so it never goes through Harbor. Keep its list in step with the Talos `RegistryMirrorConfig` |
 | MS-17 | `ms-17-image-digest` | An image without a `@sha256:` digest |
-| MS-18 | `ms-18-no-default-namespace` | A pod, pod controller or Service in `default` (the apiserver's `kubernetes` Service excepted) |
+| MS-18 | `ms-18-no-default-namespace` | A pod, pod controller or Service in `default` (the apiserver's `kubernetes` Service and Talos's `talos` Service, label `provider: talos.dev`, excepted) |
 | MS-19 | `ms-19-rbac-cluster-admin` | A ClusterRoleBinding or RoleBinding to `cluster-admin` (bootstrap bindings excepted) |
 | MS-20 | `ms-20-rbac-wildcards` | A ClusterRole or Role with `*` in verbs or resources (bootstrap and aggregated roles excepted) |
 | MS-21 | `ms-21-rbac-escalation` | A ClusterRole or Role granting `escalate`, `bind` or `impersonate` |

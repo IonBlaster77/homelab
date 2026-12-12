@@ -1,8 +1,10 @@
 # MS-18: nothing runs in the `default` namespace. Every app lives in a
 # namespace of its own, with its own PSA label (MS-11) and network policy
 # (MS-10). Something in `default` was almost always applied by hand or by a
-# manifest that forgot its namespace. The apiserver's own `kubernetes`
-# Service is the one expected object.
+# manifest that forgot its namespace. Two Services are expected there and
+# are not ours to move: the apiserver's own `kubernetes` Service, and Talos's
+# `talos` Service (labels provider=talos.dev, component=apid), which Talos
+# creates for machine.features.kubernetesTalosAPIAccess (etcd-backup).
 apiVersion: policies.kyverno.io/v1beta1
 kind: ValidatingPolicy
 metadata:
@@ -30,6 +32,10 @@ spec:
     - name: not-the-apiserver-service
       expression: >-
         !(object.kind == 'Service' && object.metadata.name == 'kubernetes')
+    - name: not-the-talos-api-service
+      expression: >-
+        !(object.kind == 'Service' && object.metadata.name == 'talos' &&
+          object.metadata.?labels[?'provider'].orValue('') == 'talos.dev')
   validations:
     - expression: object.metadata.?namespace.orValue('default') != 'default'
       messageExpression: >-

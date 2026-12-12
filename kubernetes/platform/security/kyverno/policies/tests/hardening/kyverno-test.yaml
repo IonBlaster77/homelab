@@ -98,11 +98,11 @@ results:
     result: fail
   - policy: ms-18-no-default-namespace
     kind: Service
-    resources: [default/stray-svc]
+    resources: [default/stray-svc, default/talos-lookalike]
     result: fail
   - policy: ms-18-no-default-namespace
     kind: Service
-    resources: [default/kubernetes]
+    resources: [default/kubernetes, default/talos]
     result: skip
   # MS-19 cluster-admin bindings
   - policy: ms-19-rbac-cluster-admin
