@@ -222,8 +222,10 @@ there. Not a bulk change.
 
 homepage, cnpg-system, adguard, media, argocd, music-assistant,
 longhorn-system, vpa, kea, networking, monitoring, descheduler, logging,
-cert-manager, authentik, pgadmin, plus the system namespaces (default,
-kube-system, kube-public, kube-node-lease, cilium-secrets).
+cert-manager, authentik, pgadmin, plus kube-system. The four pod-less
+namespaces (default, kube-public, kube-node-lease, cilium-secrets) got a
+plain default deny on 2026-12-13 (kube-system app,
+`networkpolicy-empty-namespaces.yaml`): 17 left.
 - Each needs a CiliumNetworkPolicy allowing exactly what Hubble shows the
   namespace using, then the namespace-wide deny. Build each from a week of
   `hubble observe --namespace <ns>`, the way the existing namespaces were done.
@@ -232,11 +234,14 @@ kube-system, kube-public, kube-node-lease, cilium-secrets).
 
 ### MS-11: system namespaces
 
-kube-system (needs `privileged`), default, kube-public, kube-node-lease
-(`restricted`, no pods) and cilium-secrets (Cilium chart). Not in git today;
-managing kube-system's Namespace object from Argo CD risks a prune deleting it.
-Decision: label them in the Talos machine config / once by hand, or add
-Namespace manifests with `Prune=false,Delete=false`.
+**Done 2026-12-13** except cilium-secrets: Namespace manifests with
+`Prune=false,Delete=false` in the kube-system app
+(`kubernetes/platform/system/kube-system/namespaces-system.yaml`), applied
+with Server-Side Apply so Argo CD owns only the label. kube-system
+`privileged`; default, kube-public, kube-node-lease `restricted` (no pods;
+server dry-run clean). Left: cilium-secrets, whose Namespace the Cilium chart
+creates (manual sync); label it through the chart if it gains a value for it,
+or accept it (no pods run there).
 
 ### MS-14 / MS-15: chart-managed workloads
 

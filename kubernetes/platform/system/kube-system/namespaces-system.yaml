@@ -1,0 +1,54 @@
+# The four namespaces Kubernetes creates itself, managed here only for their
+# Pod Security Admission label (MS-11). Argo CD applies these with Server-Side
+# Apply, so it owns just the fields below and leaves the rest alone.
+#
+# Prune=false,Delete=false: removing a manifest from this file, or deleting
+# the app, must never delete the namespace itself (deleting kube-system or
+# default would take the cluster down with it).
+#
+# Levels, checked with `kubectl label --dry-run=server` on 2026-12-13 (the
+# apiserver lists any running pod a label would refuse; none were listed):
+#   kube-system      privileged  Talos's control-plane static pods, Cilium,
+#                                CoreDNS. Talos's PSA config already exempts
+#                                this namespace, so the label only records it.
+#   default          restricted  No pods; nothing should run here (MS-18).
+#   kube-public      restricted  No pods; holds the cluster-info ConfigMap.
+#   kube-node-lease  restricted  No pods; holds node heartbeat Leases.
+# cilium-secrets is the Cilium chart's namespace (manual sync), so it is not
+# labelled from here.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kube-system
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: default
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kube-public
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kube-node-lease
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  labels:
+    pod-security.kubernetes.io/enforce: restricted

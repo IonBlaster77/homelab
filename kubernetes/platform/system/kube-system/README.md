@@ -1,12 +1,17 @@
 # kube-system
 
 The `kube-system` namespace belongs to Talos (control-plane static pods,
-bootstrap RBAC and so on). This app manages two things in it:
+bootstrap RBAC and so on). This app manages three things:
 
 1. **CoreDNS, all of it** (DaemonSet, `kube-dns` Service, RBAC and the
    Corefile): DNS for every pod. Talos's copy is disabled
    (`cluster.coreDNS.disabled: true` in `talos/*.yaml`) since 2026-11-22.
 2. **node-uncordon**: puts each node back into service after it boots.
+3. **The built-in namespaces' policy labels** (since 2026-12-13): the Pod
+   Security label on `kube-system` (privileged), `default`, `kube-public`
+   and `kube-node-lease` (restricted), and a default-deny network policy in
+   the namespaces with no pods (those three plus `cilium-secrets`). Only the
+   labels are Argo CD's; the namespaces are never pruned or deleted.
 
 | | |
 |---|---|
@@ -28,6 +33,8 @@ bootstrap RBAC and so on). This app manages two things in it:
 | `rbac-coredns.yaml` | CoreDNS's ServiceAccount plus read-only list/watch on Services, EndpointSlices, Pods, Namespaces |
 | `serviceaccount-`, `clusterrole-`, `clusterrolebinding-node-uncordon.yaml` | Permission to `get` and `patch` nodes, nothing else |
 | `daemonset-node-uncordon.yaml` | One pod per node; its init container runs `kubectl uncordon <its node>`, then a tiny pause container keeps the pod present |
+| `namespaces-system.yaml` | `kube-system`, `default`, `kube-public`, `kube-node-lease`: PSA `enforce` label only (MS-11), `Prune=false,Delete=false` |
+| `networkpolicy-empty-namespaces.yaml` | Default-deny CiliumNetworkPolicy in `default`, `kube-public`, `kube-node-lease`, `cilium-secrets` (MS-10). None of them runs a pod |
 
 ## Why node-uncordon exists
 
