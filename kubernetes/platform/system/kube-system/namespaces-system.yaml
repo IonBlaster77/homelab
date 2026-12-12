@@ -12,7 +12,8 @@
 #                                CoreDNS. Talos's PSA config already exempts
 #                                this namespace, so the label only records it.
 #   default          restricted  No pods; nothing should run here (MS-18).
-#   kube-public      restricted  No pods; holds the cluster-info ConfigMap.
+#   kube-public      restricted  No pods; empty here (Talos publishes no
+#                                cluster-info ConfigMap in it).
 #   kube-node-lease  restricted  No pods; holds node heartbeat Leases.
 # cilium-secrets is the Cilium chart's namespace (manual sync), so it is not
 # labelled from here.
