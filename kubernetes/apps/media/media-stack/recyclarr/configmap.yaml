@@ -253,7 +253,10 @@ data:
               - d660701077794679fd59e8bdf4ce3a29  # AMZN
               - f67c9ca88f463a48346062e8ad07713f  # ATVP
               - 77a7b25585c18af08f60b1547bb9b4fb  # CC
-              - 36b72f59f4ea20aad9316f475f2d9fbb  # NF
+              # 36b72f59... was commented "# NF" but is DCU, so Netflix had no
+              # bonus until d3487069... (the real NF id) was added.
+              - 36b72f59f4ea20aad9316f475f2d9fbb  # DCU
+              - d34870697c9db575f17700212167be23  # NF
               - 1656adc6d7bb2c8cca6acfb6592db421  # PCOK
               - c67a75ae4a1715f2bb4d492755ba4195  # PMTP
             assign_scores_to:
