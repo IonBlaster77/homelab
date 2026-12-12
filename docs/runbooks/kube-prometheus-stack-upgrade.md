@@ -5,6 +5,31 @@ here, one chart major per step, with the checks under "Each step" below.
 
 ## 94.7.1 → 96.2.1 (Renovate #862)
 
+**Done 2026-12-12: 94.7.1 → 96.2.1** in two steps (#881, #862). End state:
+operator v0.95.2 (CRDs 0.95.2), Prometheus 3.17.0, Alertmanager
+v0.35.1-distroless, Grafana 13.4.0, 135/135 targets, 302/302 rules ok, no new
+alerts. Restore point kept: Barman backup `grafana-db-pre-kps-95-20261212`.
+The Prometheus snapshots were deleted once step 2 checked out: talos5 holds
+a replica of both Prometheus volumes, its disk was 82% full, and compaction
+makes snapshots of a TSDB grow fast.
+
+What happened:
+
+- Step 1: both sidecars reloaded Grafana through the new script (`POST
+  .../provisioning/{dashboards,datasources}/reload: 200 OK` in their logs).
+  The dashboard sidecar logs an `OSError: [Errno 98] Address in use`
+  traceback at start. It is older than this upgrade (Loki shows it on earlier
+  Grafana pods): both k8s-sidecar containers open their health server on port
+  8080 and the second one loses. Nothing probes that port.
+- Step 2: the StatefulSet pods waited ~1 minute on `FailedAttachVolume`
+  (Longhorn detaching the old pod's volume) and Prometheus failed its startup
+  probe while it replayed the WAL; both normal. Prometheus logged one
+  `connection refused` sending alerts to an Alertmanager pod that was
+  restarting. The 20 rules in the 180 s / 300 s groups showed `unknown`
+  until their first evaluation (~3 minutes).
+- `RouterOSSecurityUpdatePending` (`for: 1h`) went back to pending after the
+  Prometheus restart and fires again after an hour.
+
 Plan written 2026-12-12. Two steps: there is only one 95.x release (95.0.0).
 
 | Step | Chart | What changes | Watch |
