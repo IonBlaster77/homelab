@@ -44,25 +44,36 @@ cilium:
       requests:
         cpu: 20m
         memory: 128Mi
-  # cilium-agent (top-level `resources` is the agent container), sized
-  # 2026-11-10: ~357 MiB 7-day average, 555 MiB 30-day peak, ~120m CPU.
+  # cilium-agent (top-level `resources` is the agent container). Resized
+  # 2026-12-12: on 6 nodes the agents run ~400 MiB on average, their highest
+  # 1-day average in 30 days was 543 MiB (talos5) and the peak 571 MiB, so
+  # the old 384Mi (sized 2026-11-10 on 4 nodes: ~357 MiB average, 555 MiB
+  # peak) kept CriticalPodOverMemoryRequest firing. 640Mi covers the peak
+  # with ~12% to spare.
   # Request only, no limit (an OOM-killed agent takes the node's networking
-  # with it). Added with a Cilium upgrade so the agent and Envoy restart
-  # together; restarting the agent alone can desync Envoy's proxy port.
+  # with it). Changing it restarts the agent, so roll it with Envoy: on its
+  # own, an agent restart can desync Envoy's proxy port.
   resources:
     requests:
       cpu: 100m
-      memory: 384Mi
-  # Roll the agent one node at a time (chart default is 2 = half this 4-node
-  # cluster). A bad version then breaks one node, the rollout stalls on its
-  # failing readiness, and the other three keep serving while it's undone.
+      memory: 640Mi
+  # TEMPORARY for the 2026-12-12 memory resize: OnDelete, so the sync
+  # restarts nothing and each node's agent and Envoy are restarted together
+  # by hand, one node at a time. Restore the RollingUpdate block below once
+  # all 6 nodes run the new request.
+  #
+  # Normally: roll the agent one node at a time (chart default is 2). A bad
+  # version then breaks one node, the rollout stalls on its failing
+  # readiness, and the other nodes keep serving while it's undone.
   # To pick the order yourself (as the 1.20.4 hop did, talos4 first), switch
   # both this and envoy.updateStrategy to `type: OnDelete` for that hop and
   # delete each node's cilium + cilium-envoy pods by hand.
+  #   updateStrategy:
+  #     type: RollingUpdate
+  #     rollingUpdate:
+  #       maxUnavailable: 1
   updateStrategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 1
+    type: OnDelete
   # Envoy (the Gateway's L7 proxy, one per node): ~97 MiB typical, 301 MiB
   # peak. Request only, no limit; the request lifts it out of BestEffort, the
   # class Talos' OOM controller kills first.
@@ -71,11 +82,11 @@ cilium:
       requests:
         cpu: 20m
         memory: 128Mi
-    # One node at a time, same reason as the agent's updateStrategy above.
+    # TEMPORARY OnDelete for the 2026-12-12 memory resize, as for the agent
+    # above; normally RollingUpdate with maxUnavailable: 1 (one node at a
+    # time, same reason as the agent).
     updateStrategy:
-      type: RollingUpdate
-      rollingUpdate:
-        maxUnavailable: 1
+      type: OnDelete
   hubble:
     # Hubble mTLS certs (server on each agent, relay client) come from
     # cert-manager, which renews them. Before 2026-12, method "helm" generated

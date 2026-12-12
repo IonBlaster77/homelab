@@ -153,7 +153,7 @@ operator:
 resources:
   requests:
     cpu: 100m
-    memory: 384Mi
+    memory: 640Mi
 
 # Upgrade one node at a time (chart default 2 = half the cluster), so a bad
 # version breaks one node and the rollout stalls there instead of spreading.
