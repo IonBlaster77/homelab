@@ -1,24 +1,57 @@
 # We run a patched copy of this third-party image: upstream's image with its
-# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
-# re-patch and the rules: docs/projects/image-patching.md.
+# fixable OS-package vulnerabilities updated by Copacetic, and gluetun's own
+# Go program rebuilt from source with a newer Go and fixed Go libraries.
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md
+# ("Go programs" for the rebuild).
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 #
-# Rollback: set the image back to upstreamImage and sync.
+# Rollback: set the image back to upstreamImage and sync (or to the previous
+# `patched` from git history: the OS-only patch).
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
-# new version and update `patched` (and the .txt files) in the same PR.
+# new version, then patch-go with goRebuild updated for it (commit, build
+# strings, Go version in the new binary, fixes still needed), and update
+# `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: qmcgaw/gluetun:v3.41.3
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/gluetun:v3.41.3-patched.20261129@sha256:853471dbd4cc3e579bca5f04655a2e7086a4ae6e873c88c9f7426ca0d92f82a6
-patchedOn: "2026-11-29"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+patched: registry.jupitertech.net/homelab/patched/gluetun:v3.41.3-patched.20261213@sha256:52c8702da8f4e23e7a3843dc8a738925f1b25e18f7a4333a7b4cb3bd066e53a5
+patchedOn: "2026-12-13"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2; 2026-11-29), then patch-go: /gluetun-entrypoint rebuilt from source (Trivy 0.77.0; 2026-12-13)"
+# The patch-go run, exactly as submitted (the template's parameters). Re-running
+# it gives the same image digest.
+goRebuild:
+  base: registry.jupitertech.net/homelab/patched/gluetun:v3.41.3-patched.20261129@sha256:853471dbd4cc3e579bca5f04655a2e7086a4ae6e873c88c9f7426ca0d92f82a6
+  upstream: registry.jupitertech.net/dockerhub/qmcgaw/gluetun:v3.41.3@sha256:1baa76576dea1dfbafbd62bb635daf40fd87171f63273c2fdfe630418783011e
+  binary: /gluetun-entrypoint
+  # The image's org.opencontainers.image.revision; it is tag v3.41.3. The
+  # project moved from github.com/qdm12 to the passteque organisation.
+  repo: https://github.com/passteque/gluetun.git
+  commit: "3d1e20c5551e9cae1f9d938dc7b7214a6987f27e"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.25.11-alpine3.22@sha256:65b4400aee0927412e9ed791a11893273a49d55df24841f7599660fb80dae464
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd
+  workdir: /tmp/gobuild
+  # Upstream's Dockerfile at that commit; the -X values are the strings in
+  # upstream's binary (with -trimpath, Go doesn't record -ldflags itself).
+  build: go build -trimpath -ldflags='-s -w -X main.version=v3.41.3 -X main.created=2026-07-30T14:53:40.495Z -X main.commit=3d1e20c' -o entrypoint cmd/gluetun/main.go
+  output: entrypoint
+  fixes: golang.org/x/net@v0.64.0 golang.org/x/crypto@v0.59.0 golang.org/x/text@v0.41.0 golang.org/x/sys@v0.44.0 github.com/klauspost/compress@v1.20.2 github.com/cloudflare/circl@v1.6.3
+  # The upstream image's created time (2026-07-30T14:53:40Z)
+  sourceDateEpoch: "1785423220"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary (sha256 c5930e42...)"
+    goModules: "fixable findings in the binary, any severity: 69 -> 0"
+    tests: "only internal/healthcheck fails, in the as-is build too (needs network the build sandbox doesn't have)"
+    note: "x/net 0.64 needs Go 1.26, so go.mod's go line went 1.25.0 -> 1.26.0 and the binary uses Go 1.26's default behaviour (docs: Go programs)"
 results:
-  # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 50}
-  after: {fixable: 32}
-  remaining: "Go libraries in gluetun itself: upstream"
+  # Critical/High, fixable. No new findings introduced (verify steps).
+  # Scanned 2026-12-13: upstream 56, the OS-only patch of 2026-11-29 38
+  # (50 -> 32 when it was made), this image 5.
+  before: {fixable: 56}
+  after: {fixable: 5}
+  remaining: "Alpine packages fixed after 2026-11-29 (OpenSSL, BusyBox): re-run patch-image"
 check: "VPN connects (public IP is the provider's); qBittorrent UI loads and torrents resume"
 files:
-  packages: gluetun.packages.txt   # every OS package in the patched image
-  changes: gluetun.changes.txt     # what the patch changed (- upstream, + ours)
+  packages: gluetun.packages.txt       # every OS package in the patched image
+  changes: gluetun.changes.txt         # what the OS patch changed (- upstream, + ours)
+  goChanges: gluetun.go-changes.txt    # what the Go rebuild changed (- upstream, + ours)

@@ -1,0 +1,361 @@
+# Rebuilds a Go program inside a THIRD-PARTY image from its own source, with a
+# newer Go release and/or fixed Go libraries, and puts the new binary into the
+# image in place of the old one. For vulnerabilities in Go code that upstream
+# has not shipped yet; copa only fixes OS packages (patch-image). First used
+# 2026-12-13 for gluetun. docs/projects/image-patching.md, "Go programs".
+#
+# Steps (one Workflow per image):
+#   build:  rootless BuildKit, one Dockerfile written here:
+#     1. as-is: the source at the given commit, built with upstream's Go
+#        version and build command. Must be BYTE-IDENTICAL to the binary in
+#        the upstream image (requireIdentical), which proves the recipe is
+#        upstream's own; otherwise nothing is pushed.
+#     2. patched: same source and command, newer Go (goImage), each library
+#        in `fixes` raised to at least that version (never lowered), then
+#        go mod tidy + verify (go.sum checked against sum.golang.org).
+#     3. tests: upstream's own tests (`test`) on both. A package that fails
+#        only in the patched build is retried 3 times; failing every time
+#        stops the run. Failures shared with the as-is build are environment
+#        (no network etc.) and only reported.
+#     4. final: `base` image + the patched binary at `binary`, one layer,
+#        timestamps fixed to sourceDateEpoch so a re-run gives the same digest.
+#   verify: Trivy scans base and target: findings before/after, anything new
+#           (must be none) and every package version that changed.
+# Nothing here deploys: switching an app to the patched image is a git change.
+#
+# Inputs are pinned: commit by full SHA, Go images and images by digest,
+# library versions explicit. Parameters reach the build as build-args and
+# small files, never pasted into the Dockerfile, so quotes in `build` are
+# safe. linux/amd64 only (GOARCH below).
+#
+# Same sandbox as build-image and patch-image (rootless BuildKit, uid 1000,
+# Unconfined seccomp). Unlike patch-image, the third-party project's own code
+# IS compiled and its tests run here, in the build sandbox (HTTPS out only).
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: patch-go
+  namespace: argo-builds
+spec:
+  serviceAccountName: argo-workflow
+  entrypoint: main
+  activeDeadlineSeconds: 3600
+  # Workers only: rootless BuildKit needs user namespaces (see build-image).
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [talos4]
+  ttlStrategy:
+    secondsAfterCompletion: 86400
+  podMetadata:
+    labels:
+      homelab/job: patch-go
+  arguments:
+    parameters:
+      # Upstream image (through Harbor's proxy cache), pinned by digest: the
+      # as-is build is compared with the binary in it.
+      - name: upstream
+        value: registry.jupitertech.net/dockerhub/example/app:1.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      # Image the new binary goes into: usually our OS-patched copy
+      # (patch-image's target), else the upstream image again.
+      - name: base
+        value: registry.jupitertech.net/homelab/patched/app:1.0.0-patched.19700101@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      # Full target reference, immutable tag: <upstream tag>-patched.<YYYYMMDD>
+      - name: target
+        value: registry.jupitertech.net/homelab/patched/app:1.0.0-patched.19700101
+      # Path of the Go binary inside the image.
+      - name: binary
+        value: /usr/local/bin/app
+      # Source: git URL and the FULL commit SHA the image was built from (the
+      # image's org.opencontainers.image.revision label, checked against the
+      # release tag).
+      - name: repo
+        value: https://github.com/example/app.git
+      - name: commit
+        value: "0000000000000000000000000000000000000000"
+      # Go image with the exact Go version in the upstream binary
+      # (`go version -m`), pinned by digest.
+      - name: goImageAsIs
+        value: registry.jupitertech.net/dockerhub/library/golang:1.25.0-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      # Go image for the patched build: lowest Go line that has every stdlib
+      # fix Trivy lists, newest patch release of it.
+      - name: goImage
+        value: registry.jupitertech.net/dockerhub/library/golang:1.26.0-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      # Directory the source is copied to (match upstream's Dockerfile).
+      - name: workdir
+        value: /src
+      # Upstream's build command (from its Dockerfile at that commit), run in
+      # workdir. Values of -X flags can be read from the upstream binary.
+      - name: build
+        value: go build -trimpath -o app ./cmd/app
+      # Where `build` writes the binary, relative to workdir.
+      - name: output
+        value: app
+      - name: cgo
+        value: "0"
+      # Space-separated module@version MINIMUMS. Per module: the highest
+      # fixed version over all of its findings (docs: "Choosing the fixes").
+      # Empty: Go version bump only.
+      - name: fixes
+        value: ""
+      # Upstream's tests; "" skips them.
+      - name: test
+        value: go test ./...
+      # Unix time for file and image timestamps (e.g. the upstream image's
+      # created time), so the image digest is reproducible.
+      - name: sourceDateEpoch
+        value: "0"
+      # "false": stop if the as-is build differs from upstream's binary.
+      - name: requireIdentical
+        value: "true"
+      # "false": build everything but don't push (and skip verify).
+      - name: push
+        value: "true"
+  volumes:
+    - name: work
+      emptyDir: {sizeLimit: 4Gi}
+    - name: buildkit-state
+      emptyDir: {}
+    - name: buildkit-tmp
+      emptyDir: {}
+    - name: registry-push
+      secret:
+        secretName: registry-push
+        items: [{key: .dockerconfigjson, path: config.json}]
+    # findings.tpl / packages.tpl, shared with patch-image.
+    - name: tpl
+      configMap: {name: patch-image-templates}
+  templates:
+    - name: main
+      dag:
+        tasks:
+          - name: build
+            template: build
+          - name: verify
+            template: verify
+            depends: build
+            when: "{{workflow.parameters.push}} == true"
+
+    - name: build
+      container:
+        image: moby/buildkit:v0.35.2-rootless@sha256:0d706fe3ed5604c894881c3c2b15a15f786f90520c3e40d3954b93c03db52585
+        command: [sh, -euc]
+        args:
+          - |
+            c=/work/ctx; mkdir -p $c
+            printf '%s\n' "$BUILD" > $c/build.sh
+            printf '%s\n' "$TEST" > $c/test-cmd.sh
+
+            cat > $c/run-build.sh <<'EOF'
+            set -eu
+            mkdir -p /res
+            sh -eu /ctx/build.sh
+            cp "$OUTPUT" /res/bin
+            go version -m /res/bin > /res/buildinfo.txt
+            EOF
+
+            # Raise each library to at least its fixed version. An earlier
+            # bump may already have raised a later one: never lower it.
+            cat > $c/bump.sh <<'EOF'
+            set -eu
+            mkdir -p /res
+            cp go.mod /res/go.mod.orig
+            lt() { awk -v a="${1#v}" -v b="${2#v}" 'BEGIN{split(a,x,/[.+-]/); split(b,y,/[.+-]/); for(i=1;i<=3;i++){if(x[i]+0<y[i]+0) exit 0; if(x[i]+0>y[i]+0) exit 1} exit 1}'; }
+            for fix in $FIXES; do
+              m=${fix%@*}; want=${fix#*@}
+              cur=$(go list -m "$m" | awk '{print $2}')
+              if lt "$cur" "$want"; then echo "BUMP $m $cur -> $want" | tee -a /res/bumps.txt; go get "$m@$want"
+              else echo "KEEP $m $cur (fix $want)" | tee -a /res/bumps.txt; fi
+            done
+            touch /res/bumps.txt
+            go mod tidy
+            go mod verify
+            diff -u /res/go.mod.orig go.mod > /res/gomod.diff || true
+            EOF
+
+            # Tests never fail the image build itself; results go to /res.
+            cat > $c/test.sh <<'EOF'
+            set -u
+            mkdir -p /res; : > /res/failed.txt; : > /res/broken.txt; : > /res/flaky.txt
+            if ! grep -q . /ctx/test-cmd.sh; then echo skipped > /res/test.txt; exit 0; fi
+            sh /ctx/test-cmd.sh > /res/test.log 2>&1; echo "exit=$?" > /res/test.txt
+            grep -E '^FAIL[[:space:]]' /res/test.log | awk '{print $2}' | sort -u > /res/failed.txt || true
+            [ -f /ctx/asis-failed.txt ] || exit 0
+            for p in $(comm -13 /ctx/asis-failed.txt /res/failed.txt); do
+              ok=0; for i in 1 2 3; do go test -count=1 "$p" > /dev/null 2>&1 && { ok=1; break; }; done
+              if [ $ok = 1 ]; then echo "$p" >> /res/flaky.txt; else echo "$p" >> /res/broken.txt; fi
+            done
+            EOF
+
+            cat > $c/Dockerfile <<'EOF'
+            ARG UPSTREAM
+            ARG BASE
+            ARG GO_IMAGE_ASIS
+            ARG GO_IMAGE
+            FROM ${UPSTREAM} AS upstream
+
+            FROM scratch AS src
+            ARG REPO
+            ARG COMMIT
+            ADD ${REPO}#${COMMIT} /src
+
+            FROM ${GO_IMAGE_ASIS} AS asis
+            ARG WORKDIR
+            ARG OUTPUT
+            ARG CGO
+            # ARGs (OUTPUT, FIXES) are environment variables for RUN.
+            ENV CGO_ENABLED=${CGO} GOTOOLCHAIN=local GOFLAGS= GOARCH=amd64
+            WORKDIR ${WORKDIR}
+            COPY --from=src /src/ ./
+            COPY build.sh test-cmd.sh run-build.sh test.sh /ctx/
+            RUN sh /ctx/run-build.sh
+            RUN sh /ctx/test.sh
+
+            FROM ${GO_IMAGE} AS patched
+            ARG WORKDIR
+            ARG OUTPUT
+            ARG CGO
+            ARG FIXES
+            ENV CGO_ENABLED=${CGO} GOTOOLCHAIN=local GOFLAGS= GOARCH=amd64
+            WORKDIR ${WORKDIR}
+            COPY --from=src /src/ ./
+            COPY build.sh test-cmd.sh run-build.sh test.sh bump.sh /ctx/
+            RUN sh /ctx/bump.sh
+            RUN sh /ctx/run-build.sh
+            COPY --from=asis /res/failed.txt /ctx/asis-failed.txt
+            RUN sh /ctx/test.sh
+
+            FROM scratch AS check
+            ARG BINARY
+            COPY --from=upstream ${BINARY} /upstream-bin
+            COPY --from=asis /res/ /asis/
+            COPY --from=patched /res/ /patched/
+
+            FROM ${BASE} AS final
+            ARG BINARY
+            COPY --from=patched --chmod=0755 /res/bin ${BINARY}
+            EOF
+
+            set -- --opt build-arg:UPSTREAM="$UPSTREAM" --opt build-arg:BASE="$BASE" \
+              --opt build-arg:GO_IMAGE_ASIS="$GO_IMAGE_ASIS" --opt build-arg:GO_IMAGE="$GO_IMAGE" \
+              --opt build-arg:REPO="$REPO" --opt build-arg:COMMIT="$COMMIT" \
+              --opt build-arg:WORKDIR="$WORKDIR" --opt build-arg:OUTPUT="$OUTPUT" --opt build-arg:CGO="$CGO" \
+              --opt build-arg:FIXES="$FIXES" --opt build-arg:BINARY="$BINARY" \
+              --opt build-arg:SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH"
+            b() {
+              log=/work/$1.log; shift
+              buildctl-daemonless.sh build --progress=plain --frontend=dockerfile.v0 \
+                --local context=$c --local dockerfile=$c --opt platform=linux/amd64 "$@" > $log 2>&1 \
+                || { echo "BUILD FAILED:"; grep -v -E 'sha256:|extracting|resolve ' $log | tail -40; exit 1; }
+            }
+
+            b check "$@" --opt target=check --output type=local,dest=/work/check
+            up=$(sha256sum < /work/check/upstream-bin | cut -c1-64)
+            asis=$(sha256sum < /work/check/asis/bin | cut -c1-64)
+            new=$(sha256sum < /work/check/patched/bin | cut -c1-64)
+            echo "upstream binary: $up"
+            echo "as-is rebuild:   $asis"
+            echo "patched binary:  $new"
+            echo "--- library bumps:"; cat /work/check/patched/bumps.txt
+            echo "--- go.mod change:"; cat /work/check/patched/gomod.diff
+            echo "--- Go version and modules changed (- upstream, + patched):"
+            for w in asis patched; do grep -E '^/res/bin:|^[[:space:]]+(dep|=>)' /work/check/$w/buildinfo.txt \
+              | sed -E 's/^\/res\/bin: /go /; s/^[[:space:]]+(dep|=>)[[:space:]]+//; s/[[:space:]]+h1:.*//; s/[[:space:]]+/ /g' | sort > /work/$w.mods; done
+            diff -U0 /work/asis.mods /work/patched.mods | grep -E '^[-+][^-+]' || echo "(none)"
+            echo "--- build settings of the patched binary:"; grep -E '^[[:space:]]+build' /work/check/patched/buildinfo.txt
+            echo "--- tests: as-is $(cat /work/check/asis/test.txt), patched $(cat /work/check/patched/test.txt)"
+            echo "failing in both (environment, reported only):"; comm -12 /work/check/asis/failed.txt /work/check/patched/failed.txt
+            echo "failed only in patched, passed on retry (flaky):"; cat /work/check/patched/flaky.txt
+            echo "failed only in patched, every retry (broken):"; cat /work/check/patched/broken.txt
+            if [ "$up" != "$asis" ]; then
+              echo "AS-IS REBUILD DIFFERS from upstream's binary: the recipe isn't upstream's."
+              [ "$REQUIRE_IDENTICAL" = true ] && exit 1
+              echo "(requireIdentical=false: continuing)"
+            else
+              echo "as-is rebuild is byte-identical to upstream's binary"
+            fi
+            if grep -q . /work/check/patched/broken.txt; then echo "TESTS BROKEN by the patch: not pushing"; exit 1; fi
+
+            b final "$@" --opt target=final \
+              --output type=image,name="$TARGET",push="$PUSH",rewrite-timestamp=true \
+              --metadata-file /work/meta.json
+            d=$(grep -o '"containerimage.digest": *"sha256:[0-9a-f]*"' /work/meta.json | grep -o 'sha256:[0-9a-f]*')
+            echo "image ($( [ "$PUSH" = true ] && echo pushed || echo NOT pushed )): $TARGET@$d"
+        env:
+          - {name: XDG_RUNTIME_DIR, value: /home/user/.local/tmp}
+          - {name: BUILDKITD_FLAGS, value: --oci-worker-no-process-sandbox}
+          - {name: UPSTREAM, value: "{{workflow.parameters.upstream}}"}
+          - {name: BASE, value: "{{workflow.parameters.base}}"}
+          - {name: TARGET, value: "{{workflow.parameters.target}}"}
+          - {name: BINARY, value: "{{workflow.parameters.binary}}"}
+          - {name: REPO, value: "{{workflow.parameters.repo}}"}
+          - {name: COMMIT, value: "{{workflow.parameters.commit}}"}
+          - {name: GO_IMAGE_ASIS, value: "{{workflow.parameters.goImageAsIs}}"}
+          - {name: GO_IMAGE, value: "{{workflow.parameters.goImage}}"}
+          - {name: WORKDIR, value: "{{workflow.parameters.workdir}}"}
+          - {name: BUILD, value: "{{workflow.parameters.build}}"}
+          - {name: OUTPUT, value: "{{workflow.parameters.output}}"}
+          - {name: CGO, value: "{{workflow.parameters.cgo}}"}
+          - {name: FIXES, value: "{{workflow.parameters.fixes}}"}
+          - {name: TEST, value: "{{workflow.parameters.test}}"}
+          - {name: SOURCE_DATE_EPOCH, value: "{{workflow.parameters.sourceDateEpoch}}"}
+          - {name: REQUIRE_IDENTICAL, value: "{{workflow.parameters.requireIdentical}}"}
+          - {name: PUSH, value: "{{workflow.parameters.push}}"}
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          seccompProfile: {type: Unconfined}
+        resources:
+          requests: {cpu: "1", memory: 2Gi}
+          limits: {cpu: "3", memory: 5Gi}
+        volumeMounts:
+          - {name: work, mountPath: /work}
+          - {name: buildkit-state, mountPath: /home/user/.local/share/buildkit}
+          - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
+          - {name: registry-push, mountPath: /home/user/.docker, readOnly: true}
+
+    - name: verify
+      container:
+        image: docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        command: [sh, -euc]
+        args:
+          - |
+            for which in base target; do
+              [ $which = base ] && img="$BASE" || img="$TARGET"
+              trivy image -q --scanners vuln --platform linux/amd64 --timeout 20m \
+                -f template --template @/tpl/findings.tpl "$img" | grep . | sort -u > /work/$which.txt || true
+              trivy image -q --scanners vuln --list-all-pkgs --platform linux/amd64 --timeout 20m \
+                -f template --template @/tpl/packages.tpl "$img" | grep . | sort -u > /work/$which.pkgs || true
+            done
+            for which in base target; do
+              f=/work/$which.txt
+              echo "$which: fixable C/H $(grep -c -E '^(CRITICAL|HIGH)\|fixable' $f || true), unfixed C/H $(grep -c -E '^(CRITICAL|HIGH)\|unfixed' $f || true), fixable any severity $(grep -c '|fixable|' $f || true)"
+            done
+            echo "--- findings in target that are not in base (must be empty):"
+            comm -13 /work/base.txt /work/target.txt
+            echo "--- fixable findings left in target:"
+            grep '|fixable|' /work/target.txt || echo "(none)"
+            echo "--- packages changed (- base, + target):"
+            diff -U0 /work/base.pkgs /work/target.pkgs | grep -E '^[-+][^-+]' || echo "(none)"
+        env:
+          - {name: HOME, value: /work}
+          - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}
+          - {name: BASE, value: "{{workflow.parameters.base}}"}
+          - {name: TARGET, value: "{{workflow.parameters.target}}"}
+        securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+        resources:
+          requests: {cpu: 100m, memory: 512Mi}
+          limits: {memory: 2Gi}
+        volumeMounts:
+          - {name: work, mountPath: /work}
+          - {name: tpl, mountPath: /tpl, readOnly: true}

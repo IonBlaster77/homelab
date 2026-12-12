@@ -27,6 +27,8 @@ and roll back with a git revert if anything breaks.
    - a verify step rescans both and prints before/after Critical/High, any
      finding that is new in the patched image (must be none) and the package
      changes.
+   Go programs get a second step, a rebuild from source with a newer Go and
+   fixed libraries: the `patch-go` template ("Go programs" below).
 3. **Switching an app** is a normal git change of its image reference (pinned
    by digest where the manifest allows). Argo CD rolls it out.
 4. **Rollback**: point the image back at upstream (the `upstream` line in the
@@ -60,7 +62,9 @@ that line. Before merging:
 run the workflow for the new version, then put the new patched image (and its
 packages/changes files) into the same PR. A merged bump without a new patched
 image changes nothing that runs, so the app silently stays on the old version
-until it is patched. Automating this step (a nightly CronWorkflow that patches
+until it is patched. If the patch record has a `goRebuild:` section, re-run
+patch-go too, with its inputs updated for the new release (commit, build
+strings, the binary's Go version, which fixes are still needed). Automating this step (a nightly CronWorkflow that patches
 and raises the PR) needs a GitHub credential for the workflow; not done yet.
 
 ## What copa can and can't fix
@@ -136,8 +140,9 @@ Copa upstream treats these as report/database mismatches (issue #559,
   back to ghcr.io when Harbor is down. The packages are private: Harbor's
   ghcr proxy and every Talos node log in with a read-only token (Harbor
   README, "Copy of patched images on GHCR").
-- OS packages only by default. Library patching is opt-in per image, and only
-  with a real functional check.
+- OS packages only by default. Library patching and Go rebuilds (patch-go) are
+  opt-in per image, and only with a real functional check. A Go rebuild only
+  when the as-is rebuild matches upstream's binary byte for byte.
 - Always pin the patched image by digest in the manifest when it allows it.
 - A patched image ages like any other: re-run the workflow when Trivy shows
   new fixable OS findings, or when upstream releases.
@@ -168,6 +173,125 @@ components). The hub covers about 57 projects, mostly Rancher/Harvester, last
 updated 2026-03. Longhorn is in it, but its statements don't touch the SUSE
 packages that make up Longhorn's remaining findings. Not enabled; recheck if
 projects we run start publishing VEX.
+
+## Go programs: rebuild from source (patch-go), since 2026-12-13
+
+Copa only updates OS packages. Vulnerabilities in a Go program itself (its Go
+version's standard library, or the Go libraries compiled into it) wait for
+upstream to rebuild. The `patch-go` WorkflowTemplate
+(`kubernetes/platform/system/argo-workflows/workflowtemplate-patch-go.yaml`)
+does that rebuild ourselves with Go's own tools (`go get`, `go mod tidy`,
+`go mod verify`, `go build`, `go test`), and puts the new binary into the image
+in place of the old one, as one layer.
+
+1. **As-is rebuild first.** It builds the program from the commit the image was
+   built from, with upstream's Go version and build command. The result must be
+   byte-identical to the binary in the upstream image, or nothing is pushed.
+   That proves the recipe is upstream's own, so the patched binary differs only
+   by the changes listed.
+2. **Patched build.** Same source and command, with a newer Go and each library
+   in `fixes` raised to at least that version (never lowered: one bump often
+   raises another). Go checks every download against its public checksum
+   database (sum.golang.org).
+3. **Tests.** Upstream's own tests run on both builds. A package that fails
+   only in the patched build is retried three times; if it fails every time,
+   nothing is pushed. Failures shared with the as-is build are the build
+   sandbox (no network etc.) and are only reported.
+4. **Image.** `base` (usually our OS-patched copy) plus the new binary.
+   Timestamps are fixed to `sourceDateEpoch`, so a re-run gives the same image
+   digest. A verify step then scans base and target like patch-image's.
+
+Every input is in the app's patch record under `goRebuild:` (commit by full
+SHA, images by digest, exact `fixes`), and those are the template's
+parameters. `push: "false"` builds everything without pushing, to check
+reproducibility.
+
+**Finding the inputs** (once per app and upstream release):
+
+- Source: the image's `org.opencontainers.image.revision` label, checked
+  against the release tag; `org.opencontainers.image.source` for the repo.
+- Go version in the binary, CGO, `-trimpath`: `go version -m <binary>` (or
+  extract the binary with `crane export <image> - | tar -x <path>`).
+- Build command: upstream's Dockerfile at that commit. With `-trimpath`, Go
+  doesn't record `-ldflags` in the binary, but the `-X` strings (version,
+  commit, date) can be read from it with `strings`.
+
+**Choosing the fixes** from Trivy's report of the upstream image:
+
+```bash
+trivy image -q --scanners vuln -f json <upstream image> | jq -r '
+  [.Results[] | select(.Type=="gobinary") | .Vulnerabilities[]?
+   | select((.FixedVersion // "") != "")] | group_by(.PkgName)[]
+  | "\(.[0].PkgName) \(.[0].InstalledVersion): \([.[].FixedVersion] | unique | join(" | "))"'
+```
+
+- A library: the HIGHEST fixed version over all its findings, not the first
+  one. If that is a pseudo-version (an untagged commit, `v0.58.1-0.2026...`),
+  use the next tagged release (`https://proxy.golang.org/<module>/@v/list`).
+- `stdlib` (the Go version): the lowest Go line that appears in every
+  finding's fix list, at its newest patch release with a `golang` image. A
+  Go line past end of support gets no fixes, so this can mean a minor jump.
+
+**What can go wrong**
+
+- A library may need a newer Go than the program declared. `go get` then
+  raises the `go` line in go.mod, and the binary takes on the newer Go
+  release's default behaviour (Go keeps old behaviour only for programs that
+  declare the old version). The go.mod change in the build log shows it.
+- A newer library may change its API. Then the build or a test fails and
+  nothing is pushed.
+- Programs with C code (cgo, e.g. Music Assistant's go-librespot) need their
+  C libraries in the build image; not supported yet.
+
+**First use: gluetun v3.41.3, 2026-12-13** (`kubernetes/apps/media/media-stack/qbittorrent/supply-chain/`):
+
+- The as-is rebuild was byte-identical to upstream's binary in all four runs
+  (two test workflows, two with this template). A pushed run and a
+  `push: "false"` run gave the same image digest.
+- Go 1.25.11 -> 1.26.12 (Go 1.25 is past end of support), x/net 0.47 ->
+  0.64, x/crypto 0.45 -> 0.60, x/text 0.31 -> 0.44, x/sys 0.38 -> 0.50,
+  klauspost/compress 1.18.1 -> 1.20.2, circl 1.6.1 -> 1.6.3. Fixable findings
+  in the binary: 69 -> 0. The image: fixable Critical/High 56 (upstream) -> 5.
+- x/net 0.64 needs Go 1.26, so gluetun's go.mod went from `go 1.25.0` to
+  `go 1.26.0`. gluetun therefore runs with Go 1.26's defaults where 1.25
+  differed (the `DefaultGODEBUG` an earlier test build carried:
+  `cryptocustomrand`, `httpservecontentmaxranges`, `tlssecpmlkem`,
+  `urlstrictcolons`). That is what upstream gets too once it moves to Go 1.26.
+- Tests: `internal/healthcheck` fails in the sandbox on both builds (it dials
+  localhost:0). `internal/natpmp` and `internal/portforward/service` failed
+  now and then under Go 1.26.12, with gluetun's original libraries as well as
+  the new ones, so not because of the library bumps (never seen with the
+  as-is Go 1.25.11 build, over fewer runs). They are timing-sensitive UDP
+  tests, and our gluetun (Mullvad, WireGuard) doesn't use port forwarding.
+- A first try that pinned exact versions failed (`go get` conflict: the fixed
+  x/crypto needs a newer x/sys than its own minimum fix), hence "raise only".
+
+Run a Go rebuild (from WSL); the values are the patch record's `goRebuild:`:
+
+```bash
+kubectl create -f - <<'EOF'
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata: {generateName: patch-go-<name>-, namespace: argo-builds}
+spec:
+  workflowTemplateRef: {name: patch-go}
+  arguments:
+    parameters:
+      - {name: upstream, value: "<upstream image>@sha256:..."}
+      - {name: base, value: "<our OS-patched image>@sha256:..."}
+      - {name: target, value: registry.jupitertech.net/homelab/patched/<name>:<tag>-patched.<YYYYMMDD>}
+      - {name: binary, value: /path/in/image}
+      - {name: repo, value: https://github.com/<owner>/<repo>.git}
+      - {name: commit, value: "<full 40-character SHA>"}
+      - {name: goImageAsIs, value: "registry.jupitertech.net/dockerhub/library/golang:<binary's Go>-alpine@sha256:..."}
+      - {name: goImage, value: "registry.jupitertech.net/dockerhub/library/golang:<fixed Go>-alpine@sha256:..."}
+      - {name: workdir, value: /src}
+      - {name: build, value: "<upstream's go build command>"}
+      - {name: output, value: <binary path written by build, relative to workdir>}
+      - {name: fixes, value: "<module@version> ..."}
+      - {name: sourceDateEpoch, value: "<unix time>"}
+EOF
+```
 
 ## Round 2, 2026-11-29
 
