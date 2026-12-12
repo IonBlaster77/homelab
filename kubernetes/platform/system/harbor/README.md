@@ -30,6 +30,7 @@ The homelab's container registry. Two jobs:
 | `values-secret.sops.yaml` | Secret chart values (the Redis password), every value encrypted |
 | `secret-harbor.sops.yaml` | `harbor-secrets`: fixed internal secrets, registry credentials, initial admin password |
 | `secret-harbor-signing.sops.yaml` | `harbor-token`: core's token-signing certificate and key |
+| `secret-ghcr-push.sops.yaml` | `ghcr-push`: GitHub token (classic, `write:packages` only) that Harbor uses to copy patched images to GHCR. No pod mounts it; see "Copy of patched images on GHCR" |
 | `namespace.yaml` | Namespace with Pod Security `restricted` |
 | `cluster-harbor-db.yaml` | CloudNativePG cluster `harbor-db` (password generated into `harbor-db-app`) |
 | `httproute.yaml`, `referencegrant.yaml` | `registry.jupitertech.net` → Harbor's nginx |
@@ -102,3 +103,18 @@ port 8001.
     would break a pinned pull until it's fetched again.
   - **If the schedule is ever missing** (for example after a Harbor
     database restore), set it again.
+- **Copy of patched images on GHCR.** Harbor copies every image pushed to
+  `homelab/patched/*` to `ghcr.io/ionblaster77/patched/*`, with the same digest,
+  so patched images can still be pulled while Harbor is down. Like the GC
+  schedule, this lives in Harbor's database, not in git.
+  - **Set up by** `scripts/ops/harbor-ghcr-replication.sh`: registry endpoint
+    `ghcr-push` (type GitHub GHCR) and replication policy `patched-to-ghcr`.
+    The policy copies images only, on every push, and never deletes or
+    overwrites anything on GHCR. `STATUS=1` shows the last runs.
+  - **Credential:** `secret-ghcr-push.sops.yaml`, created 2026-12-12 with no
+    expiry date. To rotate: create a new token, `sops` the file, re-run the
+    script, then delete the old token on GitHub.
+  - **New packages on GHCR start private.** Make each one public once
+    (github.com → Packages → the package → Package settings → Change
+    visibility), or nodes can't pull it when they fall back to ghcr.io.
+  - **If Harbor's database is ever restored or rebuilt,** run the script again.

@@ -18,6 +18,9 @@ resources:
   - serviceaccounts.yaml
   - secret-harbor.sops.yaml
   - secret-harbor-signing.sops.yaml
+  # GHCR push credential for copying patched images off-cluster (not mounted;
+  # scripts/ops/harbor-ghcr-replication.sh reads it)
+  - secret-ghcr-push.sops.yaml
   - cluster-harbor-db.yaml
   - podmonitor-harbor-db.yaml
   # harbor-db's point-in-time-recovery backups to RustFS (Barman Cloud plugin)
