@@ -24,6 +24,17 @@ controller:
   # can take 1-2 CPU for minutes. Raise this once there is dedicated
   # worker capacity to absorb it.
   parallelism: 2
+  # Every workflow is deleted (with its pods) 24 h after it finishes, the
+  # same TTL the patch-image and build-image templates set. This catches
+  # workflows submitted without a template or from an older template: five
+  # such patch runs from 2026-12-11/12 had no TTL and kept 9 finished pods
+  # around indefinitely, each counted by Kyverno/Atlas (9 violations per
+  # workflow). A
+  # workflow's own ttlStrategy still wins over this default.
+  workflowDefaults:
+    spec:
+      ttlStrategy:
+        secondsAfterCompletion: 86400
   # The chart ships runAsNonRoot/drop-ALL but NOT seccompProfile, so
   # both Deployments are rejected outright by this namespace's
   # `restricted` PodSecurity enforcement ("must set
