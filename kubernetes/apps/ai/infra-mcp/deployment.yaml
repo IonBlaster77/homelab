@@ -65,6 +65,9 @@ spec:
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            # MS-13: read-only root. pip installs to $HOME/.local and the CLIs go to
+            # $HOME/.local/bin (/home/app, an emptyDir); pip unpacks in /tmp.
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
             seccompProfile:
@@ -78,6 +81,8 @@ spec:
               readOnly: true
             - name: home
               mountPath: /home/app
+            - name: tmp
+              mountPath: /tmp
             - name: talosconfig
               mountPath: /etc/talos/talosconfig
               subPath: talosconfig
@@ -106,6 +111,9 @@ spec:
             defaultMode: 0444
         - name: home
           emptyDir: {}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
         - name: talosconfig
           secret:
             secretName: infra-mcp-secret
