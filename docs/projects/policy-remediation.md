@@ -136,8 +136,8 @@ metrics-server, Matrix, Forgejo, and (snapshot-controller done in batch 7):
   has no ICMP module), unpackerr (1032:100, the media share's owner),
   arr-dashboard (1000:1000, its rootless mode), job-server (65534). Still
   root, each needing more than a user change: ollama (model store owned by
-  root), homepage (writes inside the image), adguard-sync (linuxserver.io),
-  research-worker (sshd), hermes, home-assistant.
+  root), homepage (writes inside the image), adguard-sync (linuxserver.io;
+  done in batch 9), research-worker (sshd), hermes, home-assistant.
 - **Secret access (MS-22):** kube-state-metrics drops its `secrets`
   collector (nothing used `kube_secret_*`); Grafana's sidecars and Loki's
   rules sidecar watch ConfigMaps only and bind to the shared ConfigMaps-only
@@ -241,9 +241,42 @@ Found along the way:
   a Helm-repo source. They need a chart change or an exception (both use the
   API, so the value would be `true`).
 
+## Batch 9: NodePorts, LSIO non-root, gluetun (2026-12-13)
+
+Starting point: Atlas 93.57% (the weekly-trim CronJob added 10 fails
+after batch 8). After the merges: 4,781 pass / 319 fail = 93.75% at 14:10Z,
+before Kyverno's hourly rescan. Same method: one PR at a time, a health
+check after each, throwaway pods with the exact manifest first.
+
+| App | What changed | Results |
+|---|---|---|
+| Longhorn weekly-trim (#940) | Added to the `longhorn-data-plane` exception: the filesystem-trim RecurringJob runs the longhorn-manager image like the backup jobs | 6 |
+| adguard-dns, kea-dhcp4 (#941) | `allocateLoadBalancerNodePorts: false`, then the old NodePorts removed by hand (MS-24 below) | 2 |
+| homelab-gateway (#942) | Own GatewayClass `cilium-homelab` with a CiliumGatewayClassConfig, and the IP pin in `spec.infrastructure.annotations` (MS-24 below). Tested first on throwaway Gateways, including a replica of the live state | 1 |
+| radarr, sonarr, bazarr, nzbget (#943–#946) | The linuxserver.io recipe (MS-13 below) as 1032:100, without `fsGroup`. Tested against a throwaway Postgres (tables created, root folders on `/data` accessible, backups written). Live: same libraries, root folders and download clients | 16 |
+| adguard-sync (#947) | The recipe as 1000:1000, plus readiness (`/healthz`) and liveness (TCP) on its API port 8080. The startup sync after the merge succeeded | 5 |
+| qbittorrent (#948) | qbittorrent container: the recipe as 1032:100, set per container. gluetun: `allowPrivilegeEscalation: false`; it stays root, now recorded in the `gluetun-vpn` exception. Tested with a fake WireGuard endpoint (192.0.2.10, random keys): firewall up, kill switch holds, web UI reachable through it. Live: same Netherlands exit, downloads resumed | 2 of 3 |
+
+Found along the way:
+- **gluetun must run as root.** Kubernetes gives an added capability only to
+  root: a uid 1000 container with NET_ADMIN added had CapEff 0 and
+  `ip link add` was refused (containerd 2.3.8 sets no ambient
+  capabilities). Its read-only root (MS-13) stays open. Its DNS step runs
+  only once the tunnel is up, and a test copy can't use the live WireGuard
+  key without breaking the live tunnel, so it can only be tried on the live
+  pod.
+- **adguardhome-sync's `/healthz` stays 200 when every sync fails.** Sync
+  errors show only in its log and on `/api/v1/status`.
+- **The Cilium Gateway Service takes annotations only from
+  `spec.infrastructure.annotations`**, and Service settings only from a
+  CiliumGatewayClassConfig on the GatewayClass (gateway README).
+- **The ~1% DNS timeouts seen from WSL** during #941 were my client's own
+  path: over the same 90s, WSL lost 3 of 304 queries to 1.1.1.1, while
+  queries to 10.77.20.53 lost none, from WSL or from a pod.
+
 ## Needs a design decision or more work
 
-### MS-24: LoadBalancer NodePorts (all 10 LAN Services)
+### MS-24: LoadBalancer NodePorts (all 10 LAN Services; 8 done)
 
 Every LoadBalancer Service also has a NodePort open on **every node IP**
 (e.g. the Longhorn UI on `<any node>:31042`). Cilium serves the LB IPs
@@ -271,15 +304,25 @@ without them.
     value). Nothing outside the cluster referenced their NodePorts. The
     LDAP and RADIUS Services still have no backends: their outposts don't
     exist yet (authentik README).
-  - adguard-dns and kea-dhcp4: flag set after the control-plane reboots.
-    The router's own DNS and every DHCP network point at the LB IP
-    10.77.20.53, not a node port (read-only RouterOS API), and Kea isn't
-    the LAN's DHCP server yet. The old NodePorts are removed by hand after
-    the sync, one Service at a time.
-  - The gateway: Cluster health's per-node checks use its NodePort 31504
-    (`https://<node>:31504`); switch them to 10.77.20.60 first. The gateway's
-    setting goes in a CiliumGatewayClassConfig on the `cilium` GatewayClass,
-    and the exposure note in the Gateway's `spec.infrastructure.annotations`.
+  - **Done** for adguard-dns and kea-dhcp4 (#941, NodePorts removed at
+    13:43Z, adguard first). The router's own DNS and every DHCP network
+    point at the LB IP 10.77.20.53, not a node port (read-only RouterOS
+    API), and Kea isn't the LAN's DHCP server yet. DNS kept answering over
+    UDP and TCP, from the LAN and from pods. The router learns .53 from the
+    two nodes running AdGuard (`externalTrafficPolicy: Local`) and .63 from
+    all six.
+  - **Done** for the gateway (#942, 14:06Z). It has its own GatewayClass
+    `cilium-homelab` (same Cilium controller), whose CiliumGatewayClassConfig
+    sets `allocateLoadBalancerNodePorts: false`. The Cilium chart's `cilium`
+    class has no parametersRef and no value for one, and that app syncs by
+    hand. The Cilium operator dropped the old NodePorts itself, with no
+    manual patch. The exposure note and the LB IP pin sit in
+    `spec.infrastructure.annotations`, the only annotations this Cilium
+    version copies to the Service; the Service's old IP annotation was a
+    leftover from an older Cilium. Requests every 0.5s during the switch:
+    LAN 438/438 and tunnel 397/397 OK, and the IP stayed 10.77.20.60.
+    Nothing used the NodePorts (repo, ConfigMaps, Probes, Homepage, the
+    tunnel, router NAT; Cluster health moved its checks to the LB IP).
   - Needs a decision: argocd-server and longhorn-frontend. Neither chart
     has the setting, and both also need a `homelab/exposure` note. The
     options are a separate LAN LoadBalancer Service on the same IP (with
@@ -311,9 +354,12 @@ there. Not a bulk change.
 - **linuxserver.io images** (sonarr, radarr, prowlarr, bazarr, nzbget,
   qbittorrent, adguard-sync) can run non-root with a read-only root.
   Recipe, first used for prowlarr (#937):
-  - pod `runAsUser`/`runAsGroup`/`fsGroup` set to the owner of the config
-    volume, with `fsGroupChangePolicy: OnRootMismatch`; container drops ALL,
-    no privilege escalation, `readOnlyRootFilesystem`;
+  - pod `runAsUser`/`runAsGroup` set to the owner of the config volume;
+    container drops ALL, no privilege escalation, `readOnlyRootFilesystem`.
+    **No `fsGroup` when that user already owns every file**: even with
+    `fsGroupChangePolicy: OnRootMismatch`, the kubelet walks the volume
+    once unless its root is already group-writable and setgid (prowlarr's
+    `/config` went from 755 to 2775);
   - emptyDirs for `/run` (Memory; s6 uses about 400K) and `/tmp`;
   - **an init container** (same image, same uid) running `mkdir -p /x/run`
     on the `/run` volume, which the main container mounts with
@@ -324,8 +370,11 @@ there. Not a bulk change.
     never starts. (`LSIO_NON_ROOT_USER=1` also works, but it's internal.)
   - `PUID`/`PGID` do nothing in this mode; drop them.
 
-  radarr, sonarr, bazarr and nzbget run as 1032:100 (the media share's
-  owner) and also write to `/data`, so test each one before its PR.
+  **Done for all seven** (batch 9). radarr, sonarr, bazarr, nzbget and
+  qbittorrent run as 1032:100 (the media share's owner, which already owned
+  every file on their config volumes) and write to `/data` (NFS, 777).
+  adguard-sync runs as 1000:1000 (no volume; read-only Secret config).
+  qbittorrent sets it per container, since its gluetun sidecar stays root.
 - **Charts** (Longhorn 12, Harbor 7, nextcloud 3, ...): chart values where
   offered, exceptions otherwise.
 - Easiest first: the MCP/AI tool pods and exporters, which already run as
@@ -384,10 +433,11 @@ otherwise. `true` for the API users, `false` for the rest:
 [`kubernetes/platform/security/kyverno/exceptions/`](../../kubernetes/platform/security/kyverno/exceptions/README.md)
 cover 133 workload results that are by design: Cilium, the Longhorn data
 plane, alloy, node-exporter, music-assistant's hostNetwork, gluetun's
-NET_ADMIN, Longhorn's support-bundle binding, Argo CD and Longhorn wildcard
-roles, and the operators that read Secrets. Each has a reason and expires
-2027-11-29, except Longhorn UI/global-manager/driver-deployer (2027-05-29:
-the chart has no securityContext values; recheck on chart upgrades).
+NET_ADMIN (and, since batch 9, the root it needs to use it), Longhorn's
+support-bundle binding, Argo CD and Longhorn wildcard roles, and the
+operators that read Secrets. Each has a reason and expires 2027-11-29,
+except Longhorn UI/global-manager/driver-deployer (2027-05-29: the chart has
+no securityContext values; recheck on chart upgrades).
 
 Still to fix rather than except: MS-22 for Grafana's sidecar, Loki, alloy,
 kube-state-metrics and argo-workflows-server (they need named Secrets, one
