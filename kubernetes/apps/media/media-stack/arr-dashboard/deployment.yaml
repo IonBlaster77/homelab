@@ -33,7 +33,10 @@ spec:
         - name: arr-dashboard
           image: khak1s/arr-dashboard:2.25.4@sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
           securityContext:
+            # MS-13: read-only root. Runtime writes outside /config: a health marker
+            # in /tmp and Next.js's cache dir (empty in the image), both emptyDirs.
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           ports:
@@ -66,6 +69,10 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
+            - name: tmp
+              mountPath: /tmp
+            - name: next-cache
+              mountPath: /app/web/apps/web/.next/cache
           livenessProbe:
             tcpSocket:
               port: 3000
@@ -86,6 +93,12 @@ spec:
               memory: 1Gi
               cpu: 1000m
       volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: next-cache
+          emptyDir:
+            sizeLimit: 256Mi
         - name: config
           persistentVolumeClaim:
             claimName: arr-dashboard-config

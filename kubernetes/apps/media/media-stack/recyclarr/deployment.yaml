@@ -78,8 +78,13 @@ spec:
               mountPath: /state
             - name: data
               mountPath: /data
+            - name: tmp
+              mountPath: /tmp
           securityContext:
+            # MS-13: read-only root. It writes to /state and /data; the .NET runtime
+            # and the sync's git cache may also use /tmp, an emptyDir.
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
@@ -110,6 +115,9 @@ spec:
             limits:
               memory: 512Mi
       volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
         - name: config
           configMap:
             name: recyclarr-config

@@ -33,7 +33,10 @@ spec:
         - name: seerr
           image: ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
           securityContext:
+            # MS-13: read-only root. Runtime writes outside /app/config: npm's logs and
+            # update-notifier stamp in ~/.npm, Node's compile cache in /tmp (emptyDirs).
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           ports:
@@ -78,6 +81,10 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /app/config
+            - name: tmp
+              mountPath: /tmp
+            - name: npm
+              mountPath: /home/node/.npm
           livenessProbe:
             tcpSocket:
               port: 5055
@@ -98,6 +105,12 @@ spec:
               memory: 1Gi
               cpu: 500m
       volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: npm
+          emptyDir:
+            sizeLimit: 64Mi
         - name: config
           persistentVolumeClaim:
             claimName: seerr-config

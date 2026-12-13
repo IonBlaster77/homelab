@@ -58,7 +58,10 @@ spec:
                 - name: tmp
                   mountPath: /tmp
               securityContext:
+                # MS-13: read-only root; it only calls the server's API, and its scratch
+                # dirs are in the /tmp emptyDir.
                 allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
                 capabilities:
                   drop:
                     - ALL
