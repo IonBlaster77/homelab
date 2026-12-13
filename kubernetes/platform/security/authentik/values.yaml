@@ -38,6 +38,37 @@ server:
   # no token. The server never calls the Kubernetes API; until 2026-12-13 it
   # ran on `default`, which has no RBAC, so nothing it did could have used one.
   serviceAccountName: authentik-server
+  # Non-root, read-only (MS-08, MS-13). The image already runs as 1000:1000
+  # with no capabilities; this declares it and locks the root filesystem.
+  # Nothing is written there at runtime (TMPDIR is /dev/shm, its own tmpfs).
+  # /data and /media (file uploads) are empty and were never persistent, so
+  # emptyDirs keep that behaviour; /tmp is for libraries that ignore TMPDIR.
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 256Mi
+    - name: data
+      emptyDir:
+        sizeLimit: 256Mi
+    - name: media
+      emptyDir:
+        sizeLimit: 256Mi
+  volumeMounts:
+    - name: tmp
+      mountPath: /tmp
+    - name: data
+      mountPath: /data
+    - name: media
+      mountPath: /media
   automountServiceAccountToken: false
   metrics:
     enabled: true
@@ -71,6 +102,33 @@ worker:
   # automountServiceAccountToken field.
   serviceAccountName: authentik
   automountServiceAccountToken: true
+  # Same as server (see there).
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 256Mi
+    - name: data
+      emptyDir:
+        sizeLimit: 256Mi
+    - name: media
+      emptyDir:
+        sizeLimit: 256Mi
+  volumeMounts:
+    - name: tmp
+      mountPath: /tmp
+    - name: data
+      mountPath: /data
+    - name: media
+      mountPath: /media
   metrics:
     enabled: true
     serviceMonitor:
