@@ -274,6 +274,67 @@ Found along the way:
   path: over the same 90s, WSL lost 3 of 304 queries to 1.1.1.1, while
   queries to 10.77.20.53 lost none, from WSL or from a pod.
 
+## Batch 10: authentik, Matrix digests, probes, four namespace policies (2026-12-13)
+
+Starting point: Atlas 93.85% (312 fails) at 14:30Z. All nine PRs merged
+21:30–21:59Z, one at a time with a health check after each. The score at
+22:05Z (92.03%, 440 fails) reflects neither these merges (Kyverno rescans
+hourly) nor tonight's 18 patch-build Workflows in argo-builds (about 128
+fails; they expire 24h after creation).
+
+| App | What changed | Results |
+|---|---|---|
+| Loki (#958) | Liveness on Loki as TCP on `http-metrics`, not `/ready` (which fails during WAL replay after a restart), and `/healthz` on 8080 probes for the `loki-sc-rules` sidecar | 1 |
+| Prometheus, Alertmanager (#960) | Probes on the operator-generated `config-reloader` (`/healthz` on `reloader-web`), via a container of the same name in `prometheusSpec.containers` / `alertmanagerSpec.containers`; the operator merges it by name | 2 |
+| Nextcloud (#961) | TCP probes on php-fpm (9000) through a kustomize patch; a 30-minute startup probe, because the entrypoint upgrades Nextcloud before php-fpm listens | 1 |
+| Matrix (#957) | Element's images from `ghcr.io/element-hq` (same digests as `oci.element.io`) and haproxy from Docker Hub, all pinned by digest. Separate `tag` and `digest` values with a Renovate regex manager, like Alloy (`tag@digest` breaks the chart's version label) | 10 |
+| authentik server, worker (#956) | uid 1000, non-root, read-only root, drop ALL, no privilege escalation; emptyDirs for /tmp, /data and /media. Tested against a throwaway Postgres first. Live: same SSO flow, Nextcloud's OIDC redirect, embedded outpost | 8 |
+| homepage (#962) | Default deny plus DNS, kube API, widget targets by namespace and pod port, Music Assistant on the host network, world 80/443 and the NAS DSM | 1 |
+| kea (#964) | Default deny plus DHCP from the five relay addresses and remote nodes (SNAT load balancing), the unauthenticated API for Homepage and the blackbox probe only, and the database's operator, backup, metrics and reader traffic | 1 |
+| cert-manager (#966) | Default deny plus kube API, DNS, ACME and Cloudflare on 443, the DNS-01 resolvers (1.1.1.1/8.8.8.8:53), webhook ingress from the API server, metrics | 1 |
+| cnpg-system (#967) | Default deny plus kube API, DNS, intra-namespace (operator to plugin), the operator to every instance manager on 8000, webhook ingress from the API server, metrics. The cnpg app now renders its folder too (kustomization) | 1 |
+
+Each network policy was first tested in throwaway namespaces with stand-in
+pods carrying the same labels. After each merge, checks included a Homepage
+sweep (site monitors and widget proxies, before and after) and Hubble drops.
+For kea: replication, a forced WAL archive and the blackbox probe. For
+cert-manager: dry runs plus an invalid Certificate (the webhook must reject
+it), and a throwaway letsencrypt-staging DNS-01 certificate that went Ready
+in 84s. For CNPG: dry runs plus a bad cron (the CRD doesn't validate it, so
+only the webhook can reject it), 19/19 clusters healthy, and an on-demand
+kea-db plugin backup (6s).
+
+Found along the way:
+- **Cilium's Gateway proxy enforces the caller's egress policy against the
+  route's backend.** Inside the cluster every `*.jupitertech.net` name
+  resolves to the Gateway. After #962, Homepage's site monitors on cloud.,
+  matrix. and langfuse.jupitertech.net got 403s from the proxy, because
+  those backends weren't in its egress list. Fixed by #973. Any namespace
+  that calls a public name needs the backend's namespace and pod port.
+- **Rollback for a namespace policy:** apply an untracked
+  `break-glass-allow-all` CNP (`fromEntities: [all]`, `toEntities: [all]`).
+  Argo CD ignores untracked objects, so self-heal leaves it alone, and it
+  reopened traffic within 4s in a test. Then revert. Deleting the
+  default-deny policy by hand doesn't work, because self-heal recreates it.
+  Apps with `prune: false` (cert-manager, cnpg) also need the policies
+  deleted by hand after the revert.
+- **Testing policies:** netshoot's `nc` is OpenBSD (no `-e`), so use
+  `python3 -m http.server PORT` as the listener. A stand-in peer without
+  the target's labels is itself default-denied. To test API-server-to-webhook
+  rules, use the pod proxy (`kubectl get --raw
+  /api/v1/namespaces/NS/pods/POD:PORT/proxy/`): any HTTP error means it
+  connected, while "dial tcp" means blocked. On a control-plane node, Hubble
+  labels the host as kube-apiserver too, so kubelet probes show as
+  kube-apiserver.
+- **Hubble's flow metric misses some paths.** The cert-manager resolver
+  traffic (only during a challenge) and Kea's DHCP (not live yet) never
+  appeared, so those rules come from config. Homepage's flows are bursty:
+  it calls widgets only while someone has the page open.
+- **Probes left without chart values:** Alloy's config-reloader, Grafana's
+  sc-* sidecars (both try to bind health port 8080, and only the first
+  succeeds), cert-manager and argo-workflows controller readiness, and
+  Kyverno's reports-controller.
+
 ## Needs a design decision or more work
 
 ### MS-24: LoadBalancer NodePorts (all 10 LAN Services; 8 done)
@@ -385,7 +446,7 @@ there. Not a bulk change.
 | Image | Registry | Fix |
 |---|---|---|
 | Forgejo (3 containers) | `code.forgejo.org` | Harbor proxy project + Talos `RegistryMirrorConfig` (talos/*.yaml, all nodes; no reboot) |
-| Element Web, Synapse, MAS | `oci.element.io` | Same, or switch to the upstream `ghcr.io/element-hq/*` images after checking they are the same builds the matrix-stack chart expects |
+| Element Web, Synapse, MAS | `oci.element.io` | **Done** in batch 10 (#957): the same builds from `ghcr.io/element-hq/*` (identical digests) |
 
 ### MS-10: namespace default-deny network policy (21 namespaces)
 
@@ -396,6 +457,10 @@ namespaces (default, kube-public, kube-node-lease, cilium-secrets) got a
 plain default deny on 2026-12-13 (kube-system app,
 `networkpolicy-empty-namespaces.yaml`), and pgadmin its own in batch 8
 (#934): 16 left.
+vpa and descheduler followed in batch 7 (#911), and batch 10 did homepage,
+kea, cert-manager and cnpg-system: 10 left (adguard, argocd, authentik,
+kube-system, logging, longhorn-system, media, monitoring, music-assistant,
+networking).
 - Each needs a CiliumNetworkPolicy allowing exactly what Hubble shows the
   namespace using, then the namespace-wide deny. Build each from a week of
   `hubble observe --namespace <ns>`, the way the existing namespaces were done.
