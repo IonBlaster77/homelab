@@ -56,3 +56,8 @@ Prometheus takes a few minutes to replay its WAL.
   --verdict DROPPED`.
 - Upgrades: bump `version` in kustomization.yaml. Descheduler minors track
   Kubernetes minors (0.35.x for Kubernetes 1.35).
+- Since 2026-12-13 it runs our patched copy of the upstream image: the same
+  program rebuilt from source with a newer Go and fixed Go libraries
+  (`supply-chain/descheduler.patch.yaml`). A chart/image bump PR from
+  Renovate changes `upstreamImage` there; re-run patch-go for the new version
+  (or go back to upstream if it has the fixes) in the same PR.

@@ -1,0 +1,63 @@
+# We run a patched copy of this third-party image: descheduler's own Go
+# program rebuilt from source with a newer Go and fixed Go libraries. The image
+# is FROM scratch (no OS packages), so there is no OS patch step.
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md
+# ("Go programs").
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set image back to upstreamImage (pinned digest in the comment in
+# values.yaml) and sync.
+# Upstream release: Renovate bumps upstreamImage together with the chart
+# (group "descheduler"); re-run patch-go with goRebuild updated for it (commit,
+# -X strings, Go version in the new binary, fixes still needed), or go back to
+# upstream if it already has them, in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: registry.k8s.io/descheduler/descheduler:v0.37.0
+# Pulled for patching through Harbor's registry.k8s.io proxy cache
+sourceProxy: registry.jupitertech.net/k8s
+patched: registry.jupitertech.net/homelab/patched/descheduler:v0.37.0-patched.20261213@sha256:b0001a1b77fd0a49ed7ccfd0ffef66434ea33ff9a3863dc91cfc6e6863e2e2ba
+patchedOn: "2026-12-13"
+patcher: "patch-go: /bin/descheduler rebuilt from source (Trivy 0.77.0; 2026-12-13)"
+# The patch-go run, exactly as submitted (the template's parameters).
+goRebuild:
+  base: registry.jupitertech.net/k8s/descheduler/descheduler:v0.37.0@sha256:88deef34ff5c85cb69676d7073dd641bd5c35b156bc1ef4a35ca8fbf9644da98
+  upstream: registry.jupitertech.net/k8s/descheduler/descheduler:v0.37.0@sha256:88deef34ff5c85cb69676d7073dd641bd5c35b156bc1ef4a35ca8fbf9644da98
+  binary: /bin/descheduler
+  repo: https://github.com/kubernetes-sigs/descheduler.git
+  # Tag v0.37.0 (the image has no revision label; the binary has no VCS info).
+  commit: "0756d2fc3b78ec05e0ae80a7748fb0f9fa29bc30"
+  # Upstream's Dockerfile builds with golang:1.26.0 (Debian), no -trimpath.
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.0@sha256:fb612b7831d53a89cbc0aaa7855b69ad7b0caf603715860cf538df854d047b84
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f
+  # Upstream's Dockerfile WORKDIR. Without -trimpath, source paths are in the
+  # binary, so this must match for the as-is rebuild to be identical.
+  workdir: /go/src/sigs.k8s.io/descheduler
+  # Makefile target build.amd64, with the -ldflags recorded in upstream's
+  # binary (`go version -m`). The first line regenerates vendor/ after the
+  # bumps; patch-go now does that itself, so it is redundant but harmless.
+  build: |
+    if [ -f /res/go.mod.orig ]; then go mod vendor; fi
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-X sigs.k8s.io/descheduler/pkg/version.version=v20261004-v0.37.0 -X sigs.k8s.io/descheduler/pkg/version.buildDate=2026-10-04T15:13:25+0000 -X sigs.k8s.io/descheduler/pkg/version.gitbranch= -X sigs.k8s.io/descheduler/pkg/version.gitsha1=" -o _output/bin/descheduler sigs.k8s.io/descheduler/cmd/descheduler
+  output: _output/bin/descheduler
+  # Only the libraries with Critical/High findings. OpenTelemetry stays at
+  # 1.44: its fixes are low/medium, and sdk 1.45+ reports semconv v1.43.0,
+  # which conflicts with the v1.41.0 schema descheduler's tracing declares
+  # (pkg/tracing TestCreateTraceableResource failed on every retry in the
+  # first run, so nothing was pushed).
+  fixes: golang.org/x/crypto@v0.59.0 golang.org/x/net@v0.64.0
+  # Upstream's test/run-unit-tests.sh
+  test: go test $(go list sigs.k8s.io/descheduler/... | grep -v sigs.k8s.io/descheduler/vendor/ | grep -v sigs.k8s.io/descheduler/test/)
+  # The upstream image's created time (2026-10-04T15:19:41Z)
+  sourceDateEpoch: "1791127181"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary (sha256 1677bf9d...)"
+    goModules: "go.mod's go line unchanged (1.26.0): same default behaviour as upstream"
+    tests: "all upstream unit tests pass on both builds"
+results:
+  # From patch-go's verify step. No new findings introduced.
+  before: {fixable: 28, fixableAnySeverity: 68}
+  after: {fixable: 0, fixableAnySeverity: 5}
+  remaining: "OpenTelemetry 1.44 (3 low, 2 medium findings): left for upstream, see fixes"
+check: "A --dry-run Job with this image gave the same result as upstream's image (same plugins, all nodes underutilized, 0 evictions); the next nightly run completes"
+files:
+  goChanges: descheduler.go-changes.txt   # what the Go rebuild changed (- upstream, + ours)
