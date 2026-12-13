@@ -12,7 +12,8 @@
 #        upstream's own; otherwise nothing is pushed.
 #     2. patched: same source and command, newer Go (goImage), each library
 #        in `fixes` raised to at least that version (never lowered), then
-#        go mod tidy + verify (go.sum checked against sum.golang.org).
+#        go mod tidy + verify (go.sum checked against sum.golang.org), and
+#        go mod vendor if the repo vendors its libraries.
 #     3. tests: upstream's own tests (`test`) on both. A package that fails
 #        only in the patched build is retried 3 times; failing every time
 #        stops the run. Failures shared with the as-is build are environment
@@ -171,15 +172,22 @@ spec:
             mkdir -p /res
             cp go.mod /res/go.mod.orig
             lt() { awk -v a="${1#v}" -v b="${2#v}" 'BEGIN{split(a,x,/[.+-]/); split(b,y,/[.+-]/); for(i=1;i<=3;i++){if(x[i]+0<y[i]+0) exit 0; if(x[i]+0>y[i]+0) exit 1} exit 1}'; }
+            # -mod=mod: in a repo with vendor/, plain `go list -m` stops
+            # working once the first `go get` changes go.mod (vendor/ no
+            # longer matches), which silently disabled the never-lower check
+            # (descheduler, 2026-12-13). A failed lookup now stops the run.
             for fix in $FIXES; do
               m=${fix%@*}; want=${fix#*@}
-              cur=$(go list -m "$m" | awk '{print $2}')
+              line=$(go list -mod=mod -m "$m"); cur=$(echo "$line" | awk '{print $2}')
               if lt "$cur" "$want"; then echo "BUMP $m $cur -> $want" | tee -a /res/bumps.txt; go get "$m@$want"
               else echo "KEEP $m $cur (fix $want)" | tee -a /res/bumps.txt; fi
             done
             touch /res/bumps.txt
             go mod tidy
             go mod verify
+            # Vendored projects build from vendor/, which must match go.mod
+            # again or go build refuses ("inconsistent vendoring").
+            if [ -f vendor/modules.txt ]; then go mod vendor; fi
             diff -u /res/go.mod.orig go.mod > /res/gomod.diff || true
             EOF
 

@@ -91,7 +91,12 @@ deschedulerPolicy:
         deschedule:
           enabled: []
 
-# MS-17: pinned by digest; renovate.json groups it with the chart.
+# MS-17: pinned by digest. Our patched copy of upstream v0.37.0: the same
+# program rebuilt from source with Go 1.26.12 and fixed x/net and x/crypto
+# (supply-chain/descheduler.patch.yaml; docs/projects/image-patching.md).
+# Renovate tracks upstreamImage in that file, grouped with the chart.
+# Rollback: registry.k8s.io/descheduler/descheduler with tag
+# "v0.37.0@sha256:88deef34ff5c85cb69676d7073dd641bd5c35b156bc1ef4a35ca8fbf9644da98".
 image:
-  repository: registry.k8s.io/descheduler/descheduler
-  tag: "v0.37.0@sha256:88deef34ff5c85cb69676d7073dd641bd5c35b156bc1ef4a35ca8fbf9644da98"
+  repository: registry.jupitertech.net/homelab/patched/descheduler
+  tag: "v0.37.0-patched.20261213@sha256:b0001a1b77fd0a49ed7ccfd0ffef66434ea33ff9a3863dc91cfc6e6863e2e2ba"

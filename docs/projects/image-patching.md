@@ -231,6 +231,12 @@ trivy image -q --scanners vuln -f json <upstream image> | jq -r '
 - `stdlib` (the Go version): the lowest Go line that appears in every
   finding's fix list, at its newest patch release with a `golang` image. A
   Go line past end of support gets no fixes, so this can mean a minor jump.
+- By default, only libraries with Critical/High findings. Every extra bump is
+  one more chance to break the program (descheduler, below); low and medium
+  findings can wait for upstream.
+- List the fixes lowest-level first (e.g. x/crypto before x/net, a library
+  before the libraries that use it), so a later bump can only raise an
+  earlier one.
 
 **What can go wrong**
 
@@ -240,6 +246,14 @@ trivy image -q --scanners vuln -f json <upstream image> | jq -r '
   declare the old version). The go.mod change in the build log shows it.
 - A newer library may change its API. Then the build or a test fails and
   nothing is pushed.
+- A newer library may also change behaviour the program relies on while
+  everything still compiles. Upstream's tests are the only guard for that.
+- Projects that keep their libraries in `vendor/`: patch-go runs
+  `go mod vendor` after the bumps. Before 2026-12-13 its never-lower check
+  silently stopped working in such repos after the first bump (fixed).
+- Without `-trimpath`, source paths are compiled into the binary, so
+  `workdir` must be upstream's exact build directory for the as-is rebuild
+  to match.
 - Programs with C code (cgo, e.g. Music Assistant's go-librespot) need their
   C libraries in the build image; not supported yet.
 
@@ -265,6 +279,29 @@ trivy image -q --scanners vuln -f json <upstream image> | jq -r '
   tests, and our gluetun (Mullvad, WireGuard) doesn't use port forwarding.
 - A first try that pinned exact versions failed (`go get` conflict: the fixed
   x/crypto needs a newer x/sys than its own minimum fix), hence "raise only".
+
+**Second use: descheduler v0.37.0, 2026-12-13** (`kubernetes/platform/system/descheduler/supply-chain/`):
+
+- Upstream's latest release, built with Go 1.26.0. Fixable Critical/High:
+  28 (26 Go standard library, 2 x/net). The image is `FROM scratch`, so the
+  Go binary is the whole image and there is no OS patch.
+- The as-is rebuild was byte-identical to upstream's binary. Recipe: upstream's
+  Dockerfile (`golang:1.26.0`, workdir `/go/src/sigs.k8s.io/descheduler`, no
+  `-trimpath`) and its Makefile's `go build`, with the `-ldflags` recorded in
+  upstream's binary.
+- First run: also raised OpenTelemetry 1.44 -> 1.47 for its low and medium
+  findings. SDK 1.45+ reports semantic-conventions schema v1.43.0, which
+  conflicts with the v1.41.0 schema descheduler's tracing declares, so setting
+  up tracing fails. Upstream's `pkg/tracing` test caught it on every retry,
+  and nothing was pushed. The second run left OpenTelemetry alone.
+- Second run: Go 1.26.0 -> 1.26.12, x/net 0.58 -> 0.64, x/crypto 0.56 -> 0.60
+  (plus x/sync, x/sys, x/term, x/text as their requirements). go.mod's `go`
+  line stayed 1.26.0, so default behaviour is unchanged. All unit tests passed
+  on both builds. Fixable Critical/High 28 -> 0, any severity 68 -> 5 (the
+  OpenTelemetry ones); nothing new.
+- Functional check: a one-off `--dry-run` Job with the patched image and one
+  with upstream's gave the same result (same plugins, same decision, 0
+  evictions).
 
 Run a Go rebuild (from WSL); the values are the patch record's `goRebuild:`:
 
