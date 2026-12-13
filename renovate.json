@@ -39,14 +39,14 @@
       "datasourceTemplate": "docker"
     },
     {
-      "description": "Versions no manager can see (CI tool pins, packages installed by scripts at pod start, binaries downloaded by URL, kustomize image overrides): put `# renovate: datasource=<ds> depName=<name>` (optionally `extractVersion=<regex>`) on the line above, and the first x.y.z on the next line is tracked.",
+      "description": "Versions no manager can see (CI tool pins, packages installed by scripts at pod start, binaries downloaded by URL, kustomize image overrides): put `# renovate: datasource=<ds> depName=<name>` (optionally `extractVersion=<regex>`) on the line above, and the first x.y.z on the next line is tracked (with its `@sha256:` digest, if one follows it).",
       "customType": "regex",
       "managerFilePatterns": [
         "/^kubernetes/.+\\.ya?ml$/",
         "/^\\.github/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+extractVersion=(?<extractVersion>\\S+))?\\s*\\n[^\\n]*?(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
+        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+extractVersion=(?<extractVersion>\\S+))?\\s*\\n[^\\n]*?(?<currentValue>v?\\d+\\.\\d+\\.\\d+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
       ]
     },
     {
