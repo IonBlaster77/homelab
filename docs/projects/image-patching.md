@@ -130,14 +130,14 @@ Copa upstream treats these as report/database mismatches (issue #559,
   live only in Harbor, inside this cluster, and the Talos registry fallback to
   the public registries doesn't apply to them. So: no Argo CD, Cilium, CNPG,
   Longhorn manager/engine/instance-manager, CoreDNS or Harbor itself until the
-  patched images are also replicated off-cluster. Since 2026-12-12 Harbor
-  copies its own patched images (`homelab/patched/harbor-*`, naming rule in
-  the Harbor README) to `ghcr.io/ionblaster77/patched/harbor-*` (same digest;
-  `scripts/ops/harbor-ghcr-replication.sh`). Only those, to keep GHCR small;
-  anything else that must start without Harbor (Longhorn core) needs its own
-  filter in that script first. Such a component references the `ghcr.io/...`
-  name, pinned by digest: nodes pull it through Harbor's ghcr proxy and fall
-  back to ghcr.io when Harbor is down. The packages are private: Harbor's
+  patched images are also replicated off-cluster. Harbor copies every
+  patched image (`homelab/patched/<name>`) to `ghcr.io/ionblaster77/patched/<name>`
+  with the same digest (`scripts/ops/harbor-ghcr-replication.sh`; Harbor's own
+  `harbor-*` images since 2026-12-12, naming rule in the Harbor README; all of
+  them since 2026-12-14). A component that must start without Harbor
+  references the `ghcr.io/...` name, pinned by digest: nodes pull it through
+  Harbor's ghcr proxy and fall back to ghcr.io when Harbor is down. Other
+  apps may do the same; new rollouts use the `ghcr.io/...` name. The packages are private: Harbor's
   ghcr proxy and every Talos node log in with a read-only token (Harbor
   README, "Copy of patched images on GHCR").
 - OS packages only by default. Library patching and Go rebuilds (patch-go) are
