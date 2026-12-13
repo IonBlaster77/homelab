@@ -144,6 +144,12 @@ Copa upstream treats these as report/database mismatches (issue #559,
   opt-in per image, and only with a real functional check. A Go rebuild only
   when the as-is rebuild matches upstream's binary byte for byte.
 - Always pin the patched image by digest in the manifest when it allows it.
+- **Watch a rebuilt image for 30+ minutes after rollout, memory included.**
+  Compare its memory with the old image's (Prometheus
+  `container_memory_working_set_bytes`), and check restarts and the last
+  termination reason, not just Ready. The gluetun Go rebuild looked healthy
+  for its first 2 minutes, then jumped to 4x memory and was OOMKilled
+  (2026-12-12, "First use: gluetun" below).
 - A patched image ages like any other: re-run the workflow when Trivy shows
   new fixable OS findings, or when upstream releases.
 
@@ -279,6 +285,19 @@ trivy image -q --scanners vuln -f json <upstream image> | jq -r '
   tests, and our gluetun (Mullvad, WireGuard) doesn't use port forwarding.
 - A first try that pinned exact versions failed (`go get` conflict: the fixed
   x/crypto needs a newer x/sys than its own minimum fix), hence "raise only".
+- **Incident, 2026-12-12/13.** About 2 minutes after its VPN came up, the
+  rebuild's memory jumped from ~60Mi to 190-223Mi (the OS-only image ran at
+  ~44Mi) and it was OOMKilled at its 256Mi limit. Each restart then failed on
+  the first run's leftover WireGuard rule ("adding IPv6 rule ... file
+  exists"), so qBittorrent had no VPN for ~8.5 hours. The post-rollout check
+  had run inside those first 2 minutes. #916 fixed it forward: before each
+  start, eth0's IPv6 address and routes are flushed (gluetun is then
+  IPv4-only) and leftover rules deleted. The jump never came back (15-hour
+  soak: max 56Mi, no restarts). The cause is unknown: the failed run was the
+  only one with IPv6 set up; Go 1.26's defaults or a bumped library are the
+  other candidates. Memory is now 64Mi request / 512Mi limit (2026-12-14), so
+  a repeat runs instead of crashlooping. Details:
+  `supply-chain/gluetun.patch.yaml` (`incident`).
 
 **Second use: descheduler v0.37.0, 2026-12-13** (`kubernetes/platform/system/descheduler/supply-chain/`):
 
