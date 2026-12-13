@@ -9,16 +9,40 @@ image:
   tag: "9.20@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077"
 env:
   email: admin@jupitertech.net
+  variables:
+    # Postfix only sends password-reset mail, nothing is set up to relay it, and
+    # the image starts it with sudo, which no_new_privs blocks.
+    - name: PGADMIN_DISABLE_POSTFIX
+      value: "true"
+    # The entrypoint writes config_distro.py at each start; keep it off the
+    # read-only root. /tmp is the chart's emptyDir, so it's rebuilt every start,
+    # as it was in the image layer.
+    - name: PGADMIN_CUSTOM_CONFIG_DISTRO_FILE
+      value: /tmp/config_distro.py
 
 # Pod Security restricted (MS-08): declare the RuntimeDefault seccomp profile
 # (every kubelet already defaults to it); merged into the chart's pod
-# securityContext (uid/gid 5050). Dropping ALL capabilities waits on moving
-# off port 80 (it binds it with a file capability): policy-remediation.md.
+# securityContext (uid/gid 5050).
 securityContext:
   # It already runs as 5050 (the chart's runAsUser); this only declares it.
   runAsNonRoot: true
   seccompProfile:
     type: RuntimeDefault
+
+# Container hardening (disallow-privilege-escalation, disallow-capabilities-strict,
+# MS-13). With no_new_privs the image runs plain python instead of its
+# NET_BIND_SERVICE copy, so it listens on 8080; the Service and HTTPRoute stay
+# on port 80 (targetPort is the named port). With readOnlyRootFilesystem the
+# chart adds emptyDirs for /tmp and /var/log/pgadmin; data stays on the PVC.
+containerPorts:
+  http: 8080
+containerSecurityContext:
+  enabled: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
 
 # MS-15: its own ServiceAccount instead of `default`. No RBAC and no token
 # (the chart's serviceAccount.automountServiceAccountToken defaults to false):

@@ -42,7 +42,7 @@ Left from these rules, and why:
 
 - **No port to probe (MS-07):** hermes-agent, unpackerr, adguard-sync, node-uncordon's `pause`. unpackerr and adguard-sync can expose a health or metrics endpoint (a config change, then probe it); `pause` needs an exception.
 - **Chart containers (MS-07):** Argo CD, cert-manager, Kyverno, Grafana sidecars, Loki, the config-reloader, nextcloud, langfuse-worker, alloy, Longhorn: chart values or exceptions, one chart at a time.
-- **pgadmin (MS-08):** it binds port 80 through a file capability, so `allowPrivilegeEscalation: false` and drop ALL would stop it starting. Move it to 8080 (`containerPorts.http` and the Service) first.
+- **pgadmin (MS-08):** done 2026-12-13. The image's entrypoint already handles restricted contexts: with no_new_privs it runs plain python on 8080 instead of the file-capability copy on 80. `containerPorts.http: 8080` (the Service stays on 80, targetPort is the named port), `PGADMIN_DISABLE_POSTFIX` (it starts postfix with sudo; nothing relays its mail), and `PGADMIN_CUSTOM_CONFIG_DISTRO_FILE=/tmp/config_distro.py` so the generated config leaves the read-only root. The chart adds the `/tmp` and `/var/log/pgadmin` emptyDirs itself when `readOnlyRootFilesystem` is set.
 - **Running as root (MS-08):** homepage, hermes, research-worker, home-assistant, adguard-sync, arr-dashboard, unpackerr, job-server, ollama, the exporters: each needs its volume ownership checked before `runAsNonRoot`.
 
 A YAML lesson from this batch: `kubectl apply --dry-run=server` accepts a
