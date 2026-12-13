@@ -20,9 +20,41 @@ spec:
     spec:
       serviceAccountName: radarr
       automountServiceAccountToken: false
+      # Non-root, read-only (MS-08, MS-13), the linuxserver.io recipe from
+      # prowlarr (docs/projects/policy-remediation.md, MS-13): s6-overlay runs as
+      # the pod's user and skips its root-only steps (the PUID/PGID switch,
+      # chown). 1032:100 (the media share's owner) already owns everything on
+      # the config volume, so no fsGroup: with the volume root at 755 the
+      # kubelet would re-mode every file once (group write, setgid) for nothing.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 1032
+        runAsGroup: 100
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # The image only enters its non-root mode when /run is owned by a
+        # non-root user, and an emptyDir is always created root-owned. This
+        # makes a 1032-owned directory that the main container mounts as /run
+        # (subPath). Without it s6 tries to switch to user `abc` and loops.
+        - name: make-run-dir
+          image: registry.jupitertech.net/homelab/patched/radarr:7.0.3.10918-ls330-patched.20261210@sha256:59512d402b55f0730e10bf41a2c046feb278a7d10af9facc4f7a2bd29e928ba8
+          command: ["/bin/mkdir", "-p", "/x/run"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: run
+              mountPath: /x
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 32Mi
       containers:
         - name: radarr
           # Our Copacetic-patched copy of ghcr.io/linuxserver/radarr:7.0.3.10918-ls330 (OS packages; fixable
@@ -32,10 +64,6 @@ spec:
           ports:
             - containerPort: 7878
           env:
-            - name: PUID
-              value: "1032"
-            - name: PGID
-              value: "100"
             - name: TZ
               value: Australia/Adelaide
             # Database: Postgres 17 in the CNPG cluster radarr-db
@@ -67,11 +95,23 @@ spec:
               value: radarr-main
             - name: RADARR__POSTGRES__LOGDB
               value: radarr-log
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
           volumeMounts:
             - name: config
               mountPath: /config
             - name: media
               mountPath: /data
+            # s6-overlay's runtime state (about 400K).
+            - name: run
+              mountPath: /run
+              subPath: run
+            - name: tmp
+              mountPath: /tmp
           livenessProbe:
             tcpSocket:
               port: 7878
@@ -98,3 +138,10 @@ spec:
         - name: media
           persistentVolumeClaim:
             claimName: media-nfs
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
