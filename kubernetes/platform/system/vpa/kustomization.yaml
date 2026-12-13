@@ -15,6 +15,7 @@ helmCharts:
 resources:
   - namespace.yaml
   - verticalpodautoscalers.yaml
+  - networkpolicy.yaml
 # MS-14: the recommender reads metrics and writes VPA status through the API
 # (it already had the token by default); the pod field now says so. The chart
 # has no value for it.

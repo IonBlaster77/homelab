@@ -13,6 +13,7 @@ helmCharts:
     valuesFile: values.yaml
 resources:
   - namespace.yaml
+  - networkpolicy.yaml
 # MS-14: descheduler lists pods and evicts them through the API (it already
 # had the token by default); the pod field now says so. The chart has no
 # value for it.

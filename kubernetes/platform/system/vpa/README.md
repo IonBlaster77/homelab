@@ -62,3 +62,8 @@ Cilium (agent, envoy, operator), CoreDNS and the Kyverno admission controller.
   created in the same sync.
 - New app: after merging, `argocd app sync bootstrap-apps` so the root app
   creates it.
+- Network policy (`networkpolicy.yaml`, MS-10): default deny, plus egress to
+  the API server on 6443, the only connection Hubble saw in 7 days. Kubelet
+  probes come from the node, which Cilium always allows. If you add the
+  updater or admission controller, or a Prometheus history source, open
+  their ports there first.
