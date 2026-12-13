@@ -1,0 +1,39 @@
+# The Gateway's own GatewayClass, so it can carry Service settings. The Cilium
+# chart creates the `cilium` GatewayClass with no parametersRef and offers no
+# value for one, and that app syncs by hand; a class of our own leaves it alone.
+#
+# MS-24: Cilium serves the LB IP itself (kube-proxy replacement + BGP), so the
+# Gateway Service needs no NodePorts. With allocateLoadBalancerNodePorts false
+# the Cilium operator also drops the existing ones from the Service.
+#
+# Sync wave -1: the class must exist (and be Accepted) before gateway.yaml
+# points at it. Tested 2026-12-13 on a throwaway Gateway with the real one's
+# annotations: switching class in place kept the LB IP, and 113 of 113
+# requests during the switch answered.
+---
+apiVersion: cilium.io/v2alpha1
+kind: CiliumGatewayClassConfig
+metadata:
+  name: homelab-gateway
+  namespace: networking
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  service:
+    type: LoadBalancer
+    allocateLoadBalancerNodePorts: false
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: cilium-homelab
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  controllerName: io.cilium/gateway-controller
+  description: Cilium with Service settings from homelab-gateway config
+  parametersRef:
+    group: cilium.io
+    kind: CiliumGatewayClassConfig
+    name: homelab-gateway
+    namespace: networking

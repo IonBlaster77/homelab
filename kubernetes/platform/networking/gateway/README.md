@@ -26,6 +26,7 @@ Cloudflare tunnel ────────────┘
 | `kustomization.yaml` | Lists the manifests below |
 | `namespace.yaml` | The `networking` namespace |
 | `gateway.yaml` | `homelab-gateway`: HTTP (80) and HTTPS (443) listeners; `allowedRoutes: All` namespaces, though by convention every route lives in `networking` |
+| `gatewayclass.yaml` | GatewayClass `cilium-homelab` and its `CiliumGatewayClassConfig`: the same Cilium controller, plus the Gateway Service's settings (no NodePorts, MS-24). Sync wave -1, so it exists before the Gateway uses it |
 | `certificate.yaml` | The wildcard `Certificate` (its Secret must sit next to the Gateway, hence here rather than with cert-manager) |
 | `httproute-redirect.yaml` | Port 80 → HTTPS redirect for every hostname |
 | `httproute-argocd.yaml`, `referencegrant-argocd.yaml` | Argo CD's route, until the argocd app moves |
@@ -55,4 +56,11 @@ Each app owns its route. In the app's folder:
   folder in October 2026.
 - **Never ping 10.77.20.60.** Cilium LoadBalancer IPs don't answer ICMP; test
   with `curl --resolve <host>:443:10.77.20.60`.
+- **Service annotations go in `spec.infrastructure.annotations`.** Cilium
+  copies only those to the Gateway's Service (`cilium-gateway-homelab-gateway`),
+  not the Gateway's own metadata annotations. The LB IP pin lives there.
+  Removing it would let LB-IPAM hand the Service a different address.
+- **Service settings come from the GatewayClass.** `allocateLoadBalancerNodePorts`
+  and friends are set in the `CiliumGatewayClassConfig` (`gatewayclass.yaml`),
+  not on the Service, which the Cilium operator owns.
 - **Port 80 only redirects.** All real routes attach to the `https` listener.
