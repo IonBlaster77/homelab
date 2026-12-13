@@ -35,8 +35,14 @@ spec:
           # Critical/High 18 -> 0). Upstream, results, rollback:
           # supply-chain/streamystats-job-server.patch.yaml.
           image: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.22.3-patched.20261129@sha256:f599c26895f897e645cba58c1426e861a70a5bb85973cb3c61a432bd11ba2b79
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           securityContext:
+            # MS-13: read-only root. It runs as nobody, so /app (root-owned) was never
+            # writable anyway; Bun puts any temp files in /tmp, an emptyDir.
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           ports:
@@ -82,3 +88,7 @@ spec:
             limits:
               memory: 1Gi
               cpu: 1000m
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

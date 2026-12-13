@@ -34,8 +34,17 @@ spec:
           # Critical/High 19 -> 12). Upstream, results, rollback:
           # supply-chain/streamystats-nextjs.patch.yaml.
           image: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.22.3-patched.20261129@sha256:2f49afe11aa0a4228181759f2e37721d330d7da0b6fee26a59e35bd775d7438f
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: next-cache
+              mountPath: /app/apps/nextjs-app/.next/cache
           securityContext:
+            # MS-13: read-only root. Nothing was written in 2.5 days up; Next.js would
+            # put its image/ISR cache in .next/cache and Node temp files in /tmp,
+            # both emptyDirs.
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           ports:
@@ -93,3 +102,10 @@ spec:
             limits:
               memory: 1Gi
               cpu: 1000m
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: next-cache
+          emptyDir:
+            sizeLimit: 256Mi
