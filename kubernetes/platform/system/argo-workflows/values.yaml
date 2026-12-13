@@ -58,6 +58,11 @@ server:
   # reachable URL is effectively an unauthenticated cluster admin UI.
   authModes:
     - server
+  # MS-07: the chart ships a liveness probe for the server but leaves it off.
+  # Same endpoint as its readiness probe (GET / on 2746, plain HTTP since
+  # --secure=false), with the chart's timings.
+  livenessProbe:
+    enabled: true
   # Same restricted-PSA requirement as the controller above.
   podSecurityContext:
     seccompProfile:

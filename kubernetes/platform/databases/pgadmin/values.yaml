@@ -15,8 +15,16 @@ env:
 # securityContext (uid/gid 5050). Dropping ALL capabilities waits on moving
 # off port 80 (it binds it with a file capability): policy-remediation.md.
 securityContext:
+  # It already runs as 5050 (the chart's runAsUser); this only declares it.
+  runAsNonRoot: true
   seccompProfile:
     type: RuntimeDefault
+
+# MS-15: its own ServiceAccount instead of `default`. No RBAC and no token
+# (the chart's serviceAccount.automountServiceAccountToken defaults to false):
+# pgAdmin never talks to the Kubernetes API.
+serviceAccount:
+  create: true
 
 persistentVolume:
   enabled: true
