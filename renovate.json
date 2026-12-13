@@ -138,6 +138,11 @@
       "enabled": false
     },
     {
+      "description": "GHCR copies of our patched images (ghcr.io/ionblaster77/patched/*, copied there by Harbor; docs/projects/image-patching.md). Their tag follows upstreamImage in the app's supply-chain/*.patch.yaml, which Renovate does track; whoever re-patches updates the tag.",
+      "matchPackageNames": ["ghcr.io/ionblaster77/patched/**"],
+      "enabled": false
+    },
+    {
       "description": "All CNPG Postgres clusters run the same image, so they update together in one PR. Each cluster restarts its replica, then switches over (a few seconds' blip). Postgres majors (18 -> 19) need a dump/import or pg_upgrade: they arrive as draft needs-planning PRs (rule above).",
       "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
       "groupName": "cnpg postgresql"
