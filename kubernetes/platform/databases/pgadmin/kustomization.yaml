@@ -9,3 +9,5 @@ resources:
   - secret.sops.yaml
   - httproute.yaml
   - referencegrant.yaml
+  # MS-10: default deny plus DNS, Postgres and UI ingress
+  - networkpolicy.yaml

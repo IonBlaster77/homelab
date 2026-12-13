@@ -1,0 +1,88 @@
+# MS-10: default deny for the pgadmin namespace, plus exactly what pgAdmin
+# needs. Hubble over 7 days (2026-12-06..13) saw only kubelet probes and
+# Homepage's status check; the rest comes from what pgAdmin does when used.
+# Kubelet probes come from the host and Cilium always allows those.
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pgadmin-default-deny
+  namespace: pgadmin
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pgadmin-allow-dns
+  namespace: pgadmin
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: pgadmin4
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+---
+# The UI: the Gateway (pgadmin.jupitertech.net, behind Cloudflare Access) and
+# Homepage's status check. `http` is the container's named port (8080).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pgadmin-allow-ui-ingress
+  namespace: pgadmin
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: pgadmin4
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: http
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: homepage
+            app.kubernetes.io/name: homepage
+      toPorts:
+        - ports:
+            - port: http
+              protocol: TCP
+---
+# Postgres on any CNPG instance. pgAdmin is the cluster's database admin UI;
+# each database namespace's own policy still decides whether pgAdmin gets in
+# (today: Authentik, Grafana and Kea, the ones in the README).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pgadmin-allow-postgres-egress
+  namespace: pgadmin
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: pgadmin4
+  egress:
+    - toEndpoints:
+        - matchExpressions:
+            - key: io.kubernetes.pod.namespace
+              operator: Exists
+            - key: cnpg.io/cluster
+              operator: Exists
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
