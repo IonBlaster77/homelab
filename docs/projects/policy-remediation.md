@@ -212,6 +212,35 @@ Notes:
   app's `syncOptions` (ServerSideApply), or it client-side applies and the
   big CRDs fail on annotation size.
 
+## Batch 8: exposure, pgadmin, LSIO non-root (2026-12-13)
+
+Starting point: Atlas 93.31%; after the merges below, 93.66% (12:05Z, before Kyverno's
+hourly rescan). Same method as batch 7: one PR at a time,
+`kyverno apply` and a server dry run first, throwaway pods for anything
+that changes how an app starts.
+
+| App | What changed | Results |
+|---|---|---|
+| authentik-ldap, authentik-radius, home-assistant-lan, log-receiver, forgejo-ssh (#931) | `allocateLoadBalancerNodePorts: false` (forgejo through a kustomize patch), then the old NodePorts removed by hand (MS-24 below). All LB IPs still answer, BGP still advertises them, and Talos node logs (`{job="talos"}`) kept arriving from all six nodes | 5 |
+| pgadmin4 (#932) | Drop ALL, no privilege escalation, read-only root. Its entrypoint already handles restricted contexts (plain python on 8080), so `containerPorts.http: 8080` with the Service still on 80, postfix off, `config_distro.py` in `/tmp` | 3 (workload clean) |
+| pgadmin namespace (#934) | Default deny plus DNS, Postgres 5432 to CNPG pods, and UI ingress from the Gateway and Homepage on the named port. Upgrade check off (no internet egress). Tested in a throwaway namespace: allowed flows pass, internet, kube API and other namespaces blocked | 1 |
+| cilium-secrets namespace (#935) | `secretsNamespaceLabels` in the Cilium values sets PSA `restricted`. The rendered chart differs by that one line, and only `Namespace/cilium-secrets` was synced (the app is manual sync); no Cilium pods restarted | 1 |
+| nextcloud (+ cron), forgejo (#936) | Own ServiceAccounts with no token (MS-14/MS-15). Neither app can reach the API today anyway: their default-deny policies only let the CNPG pods through (curl from the app pods times out, from the DB pod it connects). Kustomize patches put the fields on the pod specs, since neither chart sets them there | 6 |
+| prowlarr (#937) | Non-root (1000:1000) and read-only root: the linuxserver.io recipe below. Tested in a `restricted` namespace with SQLite, then with the exact manifest against a throwaway Postgres | 4 (workload clean) |
+| CoreDNS (#923) | `runAsNonRoot` (the image already runs as 65532) and memory request 70Mi → 96Mi by the sizing method (7-day p99 81Mi × 1.15). 70Mi had fired `CriticalPodOverMemoryRequest` after the control-plane reboots. Rolling restart, DNS answered throughout | 1 (workload clean) |
+| kea-dhcp4 (#924) | Liveness probe: the same TCP check on the control API as readiness, slower (20s period, 3 failures). Kea isn't the LAN's DHCP server yet (the router is), so the restart affected no clients | 1 |
+
+Found along the way:
+- **pgAdmin has no saved servers**, and Hubble shows no traffic from it in 7
+  days: nobody has used it yet.
+- **Home Assistant was never onboarded** (`/api/onboarding`: all steps
+  false). `ha.jupitertech.net` returns 400 through the Gateway because its
+  `http` integration has no `trusted_proxies`.
+- **argo-workflows server and controller (MS-14):** the chart has no way to
+  set `automountServiceAccountToken` on the pod spec, and Argo CD can't patch
+  a Helm-repo source. They need a chart change or an exception (both use the
+  API, so the value would be `true`).
+
 ## Needs a design decision or more work
 
 ### MS-24: LoadBalancer NodePorts (all 10 LAN Services)
@@ -236,9 +265,12 @@ without them.
   The LB IP stays and keeps answering (tested on a throwaway Service). A
   revert re-allocates *new* random ports, not the old numbers.
 - **Status 2026-12-13:**
-  - Flag set for authentik-ldap, authentik-radius, home-assistant-lan,
-    log-receiver and forgejo-ssh (a kustomize patch, since the chart has
-    no value). Nothing outside the cluster referenced their NodePorts.
+  - **Done** for authentik-ldap, authentik-radius, home-assistant-lan,
+    log-receiver and forgejo-ssh (#931, flag synced and NodePorts removed
+    at 10:15Z; forgejo through a kustomize patch, since the chart has no
+    value). Nothing outside the cluster referenced their NodePorts. The
+    LDAP and RADIUS Services still have no backends: their outposts don't
+    exist yet (authentik README).
   - Held until after the control-plane reboots: adguard-dns and kea-dhcp4,
     one at a time, and the gateway. Cluster health's per-node checks use
     the gateway's NodePort 31504 (`https://<node>:31504`); switch them to
@@ -273,10 +305,24 @@ Gateway, and the Longhorn UI has **no authentication of its own**.
 
 Per app: find every path it writes to and mount an `emptyDir` (or its PVC)
 there. Not a bulk change.
-- **linuxserver.io images** (all of media: sonarr, radarr, prowlarr, bazarr,
-  jellyfin, qbittorrent, nzbget, ...) use s6-overlay, which writes to `/run`
-  and more at start. Some LSIO images support read-only with a tmpfs `/run`;
-  test one (prowlarr is the smallest) before planning the rest.
+- **linuxserver.io images** (sonarr, radarr, prowlarr, bazarr, nzbget,
+  qbittorrent, adguard-sync) can run non-root with a read-only root.
+  Recipe, first used for prowlarr (#937):
+  - pod `runAsUser`/`runAsGroup`/`fsGroup` set to the owner of the config
+    volume, with `fsGroupChangePolicy: OnRootMismatch`; container drops ALL,
+    no privilege escalation, `readOnlyRootFilesystem`;
+  - emptyDirs for `/run` (Memory; s6 uses about 400K) and `/tmp`;
+  - **an init container** (same image, same uid) running `mkdir -p /x/run`
+    on the `/run` volume, which the main container mounts with
+    `subPath: run`. The image only enters its non-root mode when `/run` is
+    owned by a non-root user (`/docker-mods`: `stat /run -c %u`), and an
+    emptyDir is always root-owned. Without it, s6 loops on
+    `s6-applyuidgid: unable to set supplementary group list` and the app
+    never starts. (`LSIO_NON_ROOT_USER=1` also works, but it's internal.)
+  - `PUID`/`PGID` do nothing in this mode; drop them.
+
+  radarr, sonarr, bazarr and nzbget run as 1032:100 (the media share's
+  owner) and also write to `/data`, so test each one before its PR.
 - **Charts** (Longhorn 12, Harbor 7, nextcloud 3, ...): chart values where
   offered, exceptions otherwise.
 - Easiest first: the MCP/AI tool pods and exporters, which already run as
@@ -293,38 +339,41 @@ there. Not a bulk change.
 
 homepage, cnpg-system, adguard, media, argocd, music-assistant,
 longhorn-system, vpa, kea, networking, monitoring, descheduler, logging,
-cert-manager, authentik, pgadmin, plus kube-system. The four pod-less
+cert-manager, authentik, plus kube-system. The four pod-less
 namespaces (default, kube-public, kube-node-lease, cilium-secrets) got a
 plain default deny on 2026-12-13 (kube-system app,
-`networkpolicy-empty-namespaces.yaml`): 17 left.
+`networkpolicy-empty-namespaces.yaml`), and pgadmin its own in batch 8
+(#934): 16 left.
 - Each needs a CiliumNetworkPolicy allowing exactly what Hubble shows the
   namespace using, then the namespace-wide deny. Build each from a week of
   `hubble observe --namespace <ns>`, the way the existing namespaces were done.
-- Start with the simplest (vpa, descheduler, pgadmin, homepage); leave
+- Start with the simplest (homepage, music-assistant); leave
   kube-system, longhorn-system and the networking namespace for last.
 
 ### MS-11: system namespaces
 
-**Done 2026-12-13** except cilium-secrets: Namespace manifests with
+**Done 2026-12-13.** Namespace manifests with
 `Prune=false,Delete=false` in the kube-system app
 (`kubernetes/platform/system/kube-system/namespaces-system.yaml`), applied
 with Server-Side Apply so Argo CD owns only the label. kube-system
 `privileged`; default, kube-public, kube-node-lease `restricted` (no pods;
-server dry-run clean). Left: cilium-secrets, whose Namespace the Cilium chart
-creates (manual sync); label it through the chart if it gains a value for it,
-or accept it (no pods run there).
+server dry-run clean). cilium-secrets, whose Namespace the Cilium chart
+creates, gets `restricted` from the chart's `secretsNamespaceLabels` (#935);
+after a values change only that Namespace needs syncing.
 
 ### MS-14 / MS-15: chart-managed workloads
 
 Set through chart values where the chart offers them, a reviewed exception
 otherwise. `true` for the API users, `false` for the rest:
-- **Call the API (`true`), still to do:** argo-workflows (server, controller),
+- **Call the API (`true`), still to do:** argo-workflows (server, controller;
+  no chart value, see batch 8),
   cnpg operator, barman-cloud plugin, metrics-server (no chart value; see
   batch 3), alloy, Longhorn (manager, CSI, driver, backups), authentik-worker
   (outpost management). Done in batch 3: cert-manager (3), snapshot-controller,
   vpa recommender, descheduler.
-- **Don't (`false` + own ServiceAccount):** authentik-server, longhorn-ui,
-  forgejo, nextcloud (+ cron), Harbor (7), pgadmin.
+- **Don't (`false` + own ServiceAccount):** longhorn-ui, Harbor (7). Done:
+  authentik-server and pgadmin (batch 7), forgejo and nextcloud + cron
+  (batch 8).
 
 ## Exceptions: applied 2026-11-29
 
@@ -345,8 +394,7 @@ namespace, or metadata only; kube-state-metrics could drop `secrets` from
 ## Bigger, already planned elsewhere
 
 - **MS-08 Pod Security restricted:** 53 workloads, mostly runAsNonRoot,
-  seccomp and capabilities. The linuxserver.io images start as root and drop
-  to `PUID`, so they need a decision (switch image family, or keep them on
-  `baseline` with an exception).
+  seccomp and capabilities. The linuxserver.io images don't need a new image
+  family after all: they run non-root with the recipe under MS-13.
 - **MS-03 requests / MS-07 probes:** the sizing method and backfill order in
   manifest-standards.md.
