@@ -1,5 +1,7 @@
-# qbittorrent's gluetun sidecar: NET_ADMIN and /dev/net/tun for the VPN tunnel (MS-08).
-# Note: per-workload, so it also covers the qbittorrent container for these four rules.
+# qbittorrent's gluetun sidecar: NET_ADMIN and /dev/net/tun for the VPN tunnel,
+# and root to use them (MS-08). Note: per-workload, so it also covers the
+# qbittorrent container for these rules; that container itself runs non-root
+# with no capabilities.
 ---
 apiVersion: policies.kyverno.io/v1beta1
 kind: PolicyException
@@ -10,8 +12,11 @@ metadata:
     homelab/reason: >-
       The gluetun container builds the WireGuard tunnel and its kill-switch
       firewall, which needs the NET_ADMIN capability and the /dev/net/tun
-      device from a host path. Only the capability and host-path rules are
-      excepted; running as root is a separate fix.
+      device from a host path, and it must run as root to use them:
+      Kubernetes gives an added capability only to root (as uid 1000 with
+      NET_ADMIN added the process has none, tested 2026-12-13). The
+      qbittorrent container runs non-root with no capabilities. The
+      read-only-root rule is not excepted.
     homelab/expires: "2027-11-29"
     homelab/tracking: "policy-remediation.md: Exceptions"
 spec:
@@ -24,6 +29,8 @@ spec:
     - name: disallow-host-path
       kind: ValidatingPolicy
     - name: restrict-volume-types
+      kind: ValidatingPolicy
+    - name: require-run-as-nonroot
       kind: ValidatingPolicy
   matchConditions:
     - name: workloads

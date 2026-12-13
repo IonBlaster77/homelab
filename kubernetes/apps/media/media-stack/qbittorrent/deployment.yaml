@@ -33,6 +33,36 @@ spec:
       dnsConfig:
         nameservers:
           - 127.0.0.1
+      # No pod-level runAsUser: gluetun must stay root (see its securityContext).
+      # qbittorrent runs non-root with a read-only root (MS-08, MS-13), the
+      # linuxserver.io recipe from prowlarr (policy-remediation.md, MS-13), set
+      # per container below. 1032:100 (the media share's owner) already owns
+      # everything on the config volume, so no fsGroup.
+      initContainers:
+        # The image only enters its non-root mode when /run is owned by a
+        # non-root user, and an emptyDir is always created root-owned. This
+        # makes a 1032-owned directory that qbittorrent mounts as /run (subPath).
+        - name: make-run-dir
+          image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492@sha256:d8a89f6696f87d5c8490cdea6c18ce997841dd86444920c17989eb4faddd345a
+          command: ["/bin/mkdir", "-p", "/x/run"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1032
+            runAsGroup: 100
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: run
+              mountPath: /x
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 32Mi
       containers:
         - name: gluetun
           # Our patched copy of qmcgaw/gluetun:v3.41.3: OS packages (Copacetic) and
@@ -63,7 +93,12 @@ spec:
               while ip rule del table 51820 2>/dev/null; do :; done
               while ip -6 rule del table 51820 2>/dev/null; do :; done
               exec /gluetun-entrypoint
+          # Root, and a writable root filesystem, stay: the kill-switch firewall,
+          # the tun device and the routes need NET_ADMIN, and Kubernetes gives an
+          # added capability only to root (a non-root process has none left after
+          # exec; tested 2026-12-13). PolicyException gluetun-vpn records it.
           securityContext:
+            allowPrivilegeEscalation: false
             capabilities:
               add:
                 - NET_ADMIN
@@ -143,13 +178,18 @@ spec:
               cpu: 500m
         - name: qbittorrent
           image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492@sha256:d8a89f6696f87d5c8490cdea6c18ce997841dd86444920c17989eb4faddd345a
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1032
+            runAsGroup: 100
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
           ports:
             - containerPort: 8080
           env:
-            - name: PUID
-              value: "1032"
-            - name: PGID
-              value: "100"
             - name: TZ
               value: Australia/Adelaide
             - name: WEBUI_PORT
@@ -159,6 +199,12 @@ spec:
               mountPath: /config
             - name: media
               mountPath: /data
+            # s6-overlay's runtime state.
+            - name: run
+              mountPath: /run
+              subPath: run
+            - name: tmp
+              mountPath: /tmp
           livenessProbe:
             tcpSocket:
               port: 8080
@@ -189,3 +235,10 @@ spec:
           hostPath:
             path: /dev/net/tun
             type: CharDevice
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
