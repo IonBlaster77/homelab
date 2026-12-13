@@ -184,7 +184,10 @@ spec:
               mountPath: /etc/redis
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
+            # MS-13: read-only root. redis writes only to /data (AOF, RDB, the
+            # temp files of a full resync); Sentinel rewrites sentinel.conf in
+            # /etc/redis (emptyDir) and keeps nothing in its dir (/tmp).
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           resources:
@@ -216,7 +219,7 @@ spec:
               mountPath: /etc/redis
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           resources:
