@@ -75,6 +75,9 @@ spec:
               memory: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
+            # MS-13: a cache with no persistence (--save "", no AOF); the only
+            # writable path it could use is /data, an emptyDir.
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           volumeMounts:
