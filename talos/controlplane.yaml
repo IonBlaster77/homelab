@@ -53,7 +53,26 @@ machine:
             evictionMaxPodGracePeriod: 60
             evictionMinimumReclaim:
                 memory.available: 256Mi
-            imageMaximumGCAge: 720h
+            # Image cache cap (decided 2026-12-13): once the disk is over 50%
+            # used, the kubelet deletes unused images, least recently used
+            # first, down to 45%. Images share this disk with Longhorn's SSD
+            # pool, whose 25%-free floor (75% used) came long before the
+            # kubelet default of 85%, so old images (330 on talos3, 158G) sat
+            # there while Longhorn ran out of room. Harbor is on the LAN, so a
+            # re-pull is cheap. The threshold counts the whole disk: where
+            # Longhorn already fills ~45%, every unused image goes.
+            imageGCHighThresholdPercent: 50
+            imageGCLowThresholdPercent: 45
+            # Keep only images this node runs (decided 2026-12-13): an image
+            # no container here has used for 2 hours is deleted, whatever the
+            # disk usage (was 720h). Every registry is proxied by Harbor on
+            # the LAN with fallback to upstream, so a pull is quick. The 2h
+            # grace keeps hourly CronJob images and quick reschedules cached.
+            # Cost: images only in Harbor (registry.jupitertech.net/homelab/*,
+            # e.g. kea, home-assistant) can't start on a new node while Harbor
+            # is down. In-use images are never deleted, so a cold start still
+            # finds each pod's image on the node it last ran on.
+            imageMaximumGCAge: 2h
         # The `disableManifestsDirectory` field configures the kubelet to get static pod manifests from the /etc/kubernetes/manifests directory.
         disableManifestsDirectory: true
         # # The `ClusterDNS` field is an optional reference to an alternative kubelet clusterDNS ip list.
@@ -439,8 +458,8 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-12T14:09:26Z"
-    mac: ENC[AES256_GCM,data:KxRXVAH2qQuLeTOzBsWlGUZae8Y691N9Hvr598N+yj+vEfW68XTlcJ8nsnNy9yqEw1OuALX0p2UiPS9ZkPxx9G4iGhcO3Dipg4ejn0rZqZOxwm15ht3Djh2jg5axrE01J9uWtu/U0I1q6J87PQ6sC5Rlldng6ranD3XJjn1HA4c=,iv:1MGgSSbwbZqQfCeZUC1PfJZ4jEuh/Cmop0K/PCqmoA0=,tag:a0vdXjOok3sSQ9fwF1b4mQ==,type:str]
+    lastmodified: "2026-12-13T13:49:34Z"
+    mac: ENC[AES256_GCM,data:WrB+8Wipirp832XGPPEzauS5BcdZ1xjXU85auHOMOpJqiU5K1+d1VBAzfjaEi4jpf0Ip4SHNIYQxU+JKWfWNJfDAEc4A/4G9CXc7pVhxcnqOazAnIdZOaE48UdFj1wR69iCO0/EQ5YxNGsiHPPO0se/iW7kn45DFt2f9Xj1g9YY=,iv:VeajkgL4k6ypizawzhLlS9qaIuVhIKoewL5i6bmMO3s=,tag:agiTFFugXHSbicWzD40T6Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
 ---
@@ -462,7 +481,7 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-12T14:09:26Z"
-    mac: ENC[AES256_GCM,data:KxRXVAH2qQuLeTOzBsWlGUZae8Y691N9Hvr598N+yj+vEfW68XTlcJ8nsnNy9yqEw1OuALX0p2UiPS9ZkPxx9G4iGhcO3Dipg4ejn0rZqZOxwm15ht3Djh2jg5axrE01J9uWtu/U0I1q6J87PQ6sC5Rlldng6ranD3XJjn1HA4c=,iv:1MGgSSbwbZqQfCeZUC1PfJZ4jEuh/Cmop0K/PCqmoA0=,tag:a0vdXjOok3sSQ9fwF1b4mQ==,type:str]
+    lastmodified: "2026-12-13T13:49:34Z"
+    mac: ENC[AES256_GCM,data:WrB+8Wipirp832XGPPEzauS5BcdZ1xjXU85auHOMOpJqiU5K1+d1VBAzfjaEi4jpf0Ip4SHNIYQxU+JKWfWNJfDAEc4A/4G9CXc7pVhxcnqOazAnIdZOaE48UdFj1wR69iCO0/EQ5YxNGsiHPPO0se/iW7kn45DFt2f9Xj1g9YY=,iv:VeajkgL4k6ypizawzhLlS9qaIuVhIKoewL5i6bmMO3s=,tag:agiTFFugXHSbicWzD40T6Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
