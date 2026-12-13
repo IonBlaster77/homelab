@@ -22,7 +22,9 @@ of Postgres pods with volumes, failover, connection Services
 
 | File | What it is |
 |---|---|
-| `app.yaml` | Argo CD Application: the upstream chart plus this repo as `$values`. Server-Side Apply |
+| `app.yaml` | Argo CD Application: the upstream chart plus this folder (kustomization, and `$values`). Server-Side Apply |
+| `kustomization.yaml` | The manifests deployed alongside the chart |
+| `networkpolicy.yaml` | Default deny for `cnpg-system` (MS-10) plus API server, DNS, operator-to-plugin, operator to every instance manager (8000), webhook ingress from the API server, and metrics |
 | `values.yaml` | Tolerate the control-plane taint so the operator can run on any node |
 
 ## Gotchas
