@@ -214,7 +214,8 @@ Notes:
 
 ## Batch 8: exposure, pgadmin, LSIO non-root (2026-12-13)
 
-Starting point: Atlas 93.31%. Same method as batch 7: one PR at a time,
+Starting point: Atlas 93.31%; after the merges below, 93.66% (12:05Z, before Kyverno's
+hourly rescan). Same method as batch 7: one PR at a time,
 `kyverno apply` and a server dry run first, throwaway pods for anything
 that changes how an app starts.
 
@@ -226,6 +227,8 @@ that changes how an app starts.
 | cilium-secrets namespace (#935) | `secretsNamespaceLabels` in the Cilium values sets PSA `restricted`. The rendered chart differs by that one line, and only `Namespace/cilium-secrets` was synced (the app is manual sync); no Cilium pods restarted | 1 |
 | nextcloud (+ cron), forgejo (#936) | Own ServiceAccounts with no token (MS-14/MS-15). Neither app can reach the API today anyway: their default-deny policies only let the CNPG pods through (curl from the app pods times out, from the DB pod it connects). Kustomize patches put the fields on the pod specs, since neither chart sets them there | 6 |
 | prowlarr (#937) | Non-root (1000:1000) and read-only root: the linuxserver.io recipe below. Tested in a `restricted` namespace with SQLite, then with the exact manifest against a throwaway Postgres | 4 (workload clean) |
+| CoreDNS (#923) | `runAsNonRoot` (the image already runs as 65532) and memory request 70Mi → 96Mi by the sizing method (7-day p99 81Mi × 1.15). 70Mi had fired `CriticalPodOverMemoryRequest` after the control-plane reboots. Rolling restart, DNS answered throughout | 1 (workload clean) |
+| kea-dhcp4 (#924) | Liveness probe: the same TCP check on the control API as readiness, slower (20s period, 3 failures). Kea isn't the LAN's DHCP server yet (the router is), so the restart affected no clients | 1 |
 
 Found along the way:
 - **pgAdmin has no saved servers**, and Hubble shows no traffic from it in 7
