@@ -1,26 +1,25 @@
 #!/usr/bin/env bash
 #
-# Copy Harbor's OWN patched images from Harbor to GHCR, so Harbor can still
-# start when it can't pull from itself (docs/projects/image-patching.md,
-# "Rules"). Only those: every other patched app may depend on Harbor and
-# stays Harbor-only (keeps GHCR storage small; decided 2026-12-12).
+# Copy every patched image from Harbor to GHCR (same digest), so anything we
+# patch can still start when Harbor is down, Harbor itself included
+# (docs/projects/image-patching.md, "Rules"). Harbor-only images until
+# 2026-12-12, then Harbor's own (harbor-*); all of homelab/patched since
+# 2026-12-14 (user decision: disaster recovery for every patched image).
 #
-#   Harbor  registry.jupitertech.net/homelab/patched/harbor-<component>:<tag>
-#   GHCR    ghcr.io/ionblaster77/patched/harbor-<component>:<tag>  (same digest)
+#   Harbor  registry.jupitertech.net/homelab/patched/<name>:<tag>
+#   GHCR    ghcr.io/ionblaster77/patched/<name>:<tag>  (same digest)
 #
 # Naming rule: a patched Harbor component image is named "harbor-" plus the
 # upstream name without a duplicate prefix: goharbor/harbor-core ->
 # harbor-core, goharbor/nginx-photon -> harbor-nginx-photon,
-# goharbor/registry-photon -> harbor-registry-photon. Anything else that must
-# start without Harbor (e.g. patched Longhorn core images) needs its own
-# filter added below first.
+# goharbor/registry-photon -> harbor-registry-photon.
 #
 # Sets up, through the Harbor API (Harbor keeps all of it in its database):
 #   - registry endpoint "ghcr-push": type github-ghcr, credential from
 #     kubernetes/platform/system/harbor/secret-ghcr-push.sops.yaml
 #   - the existing proxy-cache endpoint "ghcr": logs in with the read-only
 #     token (secret-ghcr-pull.sops.yaml), so private images come through
-#   - replication policy "patched-to-ghcr": local homelab/patched/harbor-*
+#   - replication policy "patched-to-ghcr": local homelab/patched/**
 #     (images only) -> ghcr-push, namespace ionblaster77 replacing "homelab";
 #     on every push; never replicates deletions, never overwrites a tag.
 #
@@ -62,7 +61,7 @@ U=$(sec secret-ghcr-push.sops.yaml username) || exit 1
 T=$(sec secret-ghcr-push.sops.yaml password) || exit 1
 ep=$(jq -n --arg n "$EP" --arg u "$U" --arg t "$T" \
   '{name:$n,type:"github-ghcr",url:"https://ghcr.io",insecure:false,
-    description:"Push target for homelab/patched/harbor-* (scripts/ops/harbor-ghcr-replication.sh)",
+    description:"Push target for homelab/patched/** (scripts/ops/harbor-ghcr-replication.sh)",
     credential:{type:"basic",access_key:$u,access_secret:$t}}')
 unset T
 
@@ -104,9 +103,9 @@ fi
 enabled=false; [ "${ENABLE:-0}" = 1 ] || [ "${RUN:-0}" = 1 ] && enabled=true
 pol=$(jq -n --arg n "$POL" --arg ns "$NS" --argjson rid "$rid" --argjson en "$enabled" \
   '{name:$n,
-    description:"Copies Harbor'"'"'s own patched images (homelab/patched/harbor-*) to GHCR so Harbor can start without itself. scripts/ops/harbor-ghcr-replication.sh",
+    description:"Copies every patched image (homelab/patched/**) to GHCR so it can start while Harbor is down. scripts/ops/harbor-ghcr-replication.sh",
     dest_registry:{id:$rid}, dest_namespace:$ns, dest_namespace_replace_count:1,
-    filters:[{type:"name",value:"homelab/patched/harbor-*"},{type:"resource",value:"image"}],
+    filters:[{type:"name",value:"homelab/patched/**"},{type:"resource",value:"image"}],
     trigger:{type:"event_based"}, deletion:false, override:false,
     enabled:$en, speed:-1, copy_by_chunk:false}')
 if [ -z "$pid" ]; then
