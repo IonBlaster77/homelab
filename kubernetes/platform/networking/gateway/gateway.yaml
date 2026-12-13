@@ -26,7 +26,16 @@ metadata:
     homelab/exposure: "The Gateway itself: the single HTTP/HTTPS entry point for the LAN and tunnel"
     lbipam.cilium.io/ips: "10.77.20.60"
 spec:
-  gatewayClassName: cilium
+  # Our own class (gatewayclass.yaml): the same Cilium controller, plus the
+  # Service settings (no NodePorts, MS-24).
+  gatewayClassName: cilium-homelab
+  # Cilium copies only these annotations to the Gateway's Service, not the ones
+  # in metadata above (those stay for anyone reading the Gateway). The Service
+  # still had the IP annotation from an older Cilium that did copy them.
+  infrastructure:
+    annotations:
+      homelab/exposure: "The Gateway itself: the single HTTP/HTTPS entry point for the LAN and tunnel"
+      lbipam.cilium.io/ips: "10.77.20.60"
   listeners:
     - name: http
       port: 80
