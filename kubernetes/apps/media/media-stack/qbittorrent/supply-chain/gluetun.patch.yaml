@@ -50,7 +50,30 @@ results:
   before: {fixable: 56}
   after: {fixable: 5}
   remaining: "Alpine packages fixed after 2026-11-29 (OpenSSL, BusyBox): re-run patch-image"
-check: "VPN connects (public IP is the provider's); qBittorrent UI loads and torrents resume"
+check: "VPN connects (public IP is the provider's); qBittorrent UI loads and torrents resume; memory watched for 30+ minutes after rollout (incident below)"
+# What went wrong with the Go rebuild (#905), and what stays from it.
+incident:
+  date: "2026-12-12/13"
+  what: >-
+    Merged 17:37Z; the new pod's VPN was up by 17:39Z. Memory sat at ~60Mi for ~2 minutes after the VPN came up,
+    then jumped to 190-223Mi with nothing in the log (the OS-only image ran at
+    ~44Mi, peak 74Mi). About 7 minutes in it was OOMKilled at its 256Mi limit.
+    Every restart then failed on the first run's leftover WireGuard rule
+    ("adding IPv6 rule ... file exists"), so qBittorrent had no VPN for ~8.5
+    hours (over 100 restarts) until a new pod.
+  missed: "The post-rollout health check ran inside the first 2 minutes, before the jump."
+  fix: >-
+    #916 (02:22Z 12-13): before each start, flush eth0's IPv6 address and routes
+    (gluetun is then IPv4-only) and delete leftover table-51820 rules; memory
+    raised to 256Mi/1Gi and the Go profiler turned on for the investigation.
+  cause: >-
+    Unknown; the jump never came back. The failed run was the only one that
+    set up IPv6 (one IPv6 Mullvad server, then IPv4, keeping the IPv6 address,
+    route and firewall rules); forced VPN restarts over IPv4 stayed flat.
+    Other candidates: Go 1.26's defaults (Green Tea GC) or a bumped library
+    (x/net, klauspost/compress). Left as an unexplained bug that IPv4-only avoids.
+  soak: "02:22Z to 17:37Z 12-13: max 56Mi, then 27-42Mi; 0 OOMKills, 0 restarts, no 'file exists', one public IP per pod (one planned pod replacement, #948)"
+  after: "Profiler off; memory 64Mi request / 512Mi limit, so a repeat runs instead of crashlooping (2026-12-14)"
 files:
   packages: gluetun.packages.txt       # every OS package in the patched image
   changes: gluetun.changes.txt         # what the OS patch changed (- upstream, + ours)
