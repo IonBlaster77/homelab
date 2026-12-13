@@ -185,6 +185,31 @@ on the rendered pod and a server-side dry run.
 | App | What changed | Results |
 |---|---|---|
 | snapshot-controller | Non-root (65532), read-only root, drop ALL, no privilege escalation; image pinned by digest; `--http-endpoint=:8080` and liveness/readiness on `/healthz/leader-election` (fails only on a leader that stopped renewing). Renovate's `renovate: datasource` regex now captures an `@sha256:` digest after the version, so the bump replaces both | 6 (workload now clean) |
+| node-uncordon (#908) | Non-root (65532), read-only root (kubectl cache in `HOME=/tmp`, an emptyDir), drop ALL, no privilege escalation. MS-07 stays: the pause container has no port or shell to probe | 4 |
+| metrics-server, kyverno-cli (#910) | Digest pins in chart values (`tag: "vX@sha256:..."`); kyverno-cli joined the kyverno Renovate group. The CRD-migration hook only changes on a sync, so it needed a manual sync (see note below) | 2 |
+| vpa, descheduler (#911) | Default-deny CNP plus egress to kube-apiserver :6443, the only flow in 7 days of Hubble metrics. Tested: API 200, DNS and internet blocked | 2 |
+| searxng, searxng-mcp (#914) | Read-only root; searxng's SQLite caches go to a `/tmp` emptyDir | 2 (both clean) |
+| nextcloud-redis (#918) | Read-only root (cache only, `/data` emptyDir) | 1 (clean) |
+| streamystats, job-server (#919) | Read-only root; `/tmp` and `.next/cache` emptyDirs | 2 (both clean) |
+| langfuse web, worker (#921) | Read-only root via `langfuse.securityContext`; `/tmp` and `node_modules/.cache` (jiti) via `langfuse.extraVolumes` | 2 (both clean) |
+| infra-mcp (#920) | Read-only root; pip unpacks in a `/tmp` emptyDir, installs to `/home/app` (already one) | 1 (clean) |
+| playwright-mcp (#915) | Read-only root on server and install init container; `/tmp` emptyDir for npm, the browser download and Chromium's temporary profiles | 1 (clean) |
+| argo-workflows server, pgadmin4 (#912) | `server.livenessProbe.enabled`; pgadmin `serviceAccount.create` and `runAsNonRoot` (already uid 5050) | 3 |
+| redis (#917) | Read-only root for redis and Sentinel (were explicitly `false`; nothing needed it) | 1 (clean) |
+| authentik server, worker (#913) | Server on its own `authentik-server` ServiceAccount with no token (it never used the API); worker's existing `authentik` account and token mount named explicitly | 3 |
+
+Not low-hanging after all (checked 2026-12-13): **crawl4ai** writes its DB,
+cache, config and Playwright browsers under `/home/appuser` (1.4G in the
+image) and `/tmp`; **flaresolverr** writes under `/app` (a patched
+chromedriver, pycache, the Chromium profile). Both need per-path mounts.
+
+Notes:
+- **A Redis roll can leave langfuse-worker stuck** on its old Sentinel
+  clients; check its logs after any Redis restart (redis README).
+- **Hook-only chart changes don't sync** (kyverno's migration Job): a manual
+  sync started by patching the Application's `operation` must repeat the
+  app's `syncOptions` (ServerSideApply), or it client-side applies and the
+  big CRDs fail on annotation size.
 
 ## Needs a design decision or more work
 
