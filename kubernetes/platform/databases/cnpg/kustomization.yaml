@@ -1,0 +1,6 @@
+# Manifests for the cnpg Application alongside the chart (app.yaml's git
+# source): the namespace's network policies.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - networkpolicy.yaml

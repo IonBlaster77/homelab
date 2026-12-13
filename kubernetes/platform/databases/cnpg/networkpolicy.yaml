@@ -1,0 +1,106 @@
+# MS-10: default deny for the cnpg-system namespace, plus what the
+# CloudNativePG operator and the Barman Cloud plugin use. Built from Hubble
+# flow metrics since they started (2026-11-29..12-13). Kubelet probes come
+# from the host and Cilium always allows those.
+#
+# The operator's webhooks have failurePolicy Fail: if the API server can't
+# reach them, every create or update of a Cluster, Backup, ScheduledBackup
+# (and the other CNPG kinds) is rejected. After any change here, check with
+# `kubectl apply --dry-run=server` of a CNPG object (dry runs still call it).
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cnpg-system-default-deny
+  namespace: cnpg-system
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+# Both Deployments talk to the API server, and the operator calls the
+# plugin over gRPC (9090, mutual TLS) inside the namespace.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cnpg-system-allow-apiserver-dns-intra
+  namespace: cnpg-system
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - {}
+  egress:
+    - toEndpoints:
+        - {}
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+---
+# The operator drives every database through its instance manager (status,
+# backups, upgrades) on 8000, in whichever namespace the Cluster lives.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cnpg-operator-allow-instances
+  namespace: cnpg-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: cloudnative-pg
+  egress:
+    - toEndpoints:
+        - matchExpressions:
+            - key: io.kubernetes.pod.namespace
+              operator: Exists
+            - key: cnpg.io/cluster
+              operator: Exists
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+---
+# Admission calls from the API server (webhook-server, 9443). On a
+# control-plane node the caller is the host; from elsewhere it is the
+# kube-apiserver identity (remote-node as well). Prometheus scrapes the
+# operator's metrics (8080).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cnpg-operator-allow-ingress
+  namespace: cnpg-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: cloudnative-pg
+  ingress:
+    - fromEntities:
+        - kube-apiserver
+        - remote-node
+      toPorts:
+        - ports:
+            - port: webhook-server
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: metrics
+              protocol: TCP
