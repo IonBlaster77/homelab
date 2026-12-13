@@ -59,6 +59,8 @@ spec:
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            # MS-13: it writes nothing at runtime (checked 2026-12-13, 3 days up).
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
             seccompProfile:
