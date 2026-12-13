@@ -11,3 +11,4 @@ resources:
   - secret-arr-keys.sops.yaml
   - httproute.yaml
   - referencegrant.yaml
+  - networkpolicy.yaml
