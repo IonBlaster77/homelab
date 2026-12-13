@@ -1,0 +1,28 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable Photon OS packages updated by patch-photon (copa has no Photon
+# support). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md, "Photon OS images".
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/harbor-core, same digest),
+# so Harbor can start when it can't pull from itself.
+# Rollback: set the image in ../values.yaml back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage together with the chart
+# (group "harbor"); re-run patch-photon for the new tag and update `patched`
+# (and the .changes.txt) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/goharbor/harbor-core:v2.16.0
+# Pulled for patching through Harbor's Docker Hub proxy cache
+sourceProxy: registry.jupitertech.net/dockerhub
+source: registry.jupitertech.net/dockerhub/goharbor/harbor-core:v2.16.0@sha256:0cf4b2269955cb88b0617518573426383705cc9ed54af2801a0a26afc95a3a71
+patched: registry.jupitertech.net/homelab/patched/harbor-core:v2.16.0-patched.20261214@sha256:dfb1200ed0221d06cf378fc837f0666a01d67097fec49f174891a0e012068774
+patchedOn: "2026-12-14"
+patcher: "patch-photon: tdnf update of the packages with fixable OS findings (Trivy 0.77.0)"
+results:
+  # From patch-photon's verify step. No new findings introduced.
+  before: {fixable: 87, unfixed: 2, fixableAnySeverity: 119}
+  after: {fixable: 3, unfixed: 2, fixableAnySeverity: 20}
+  remaining: "Go libraries in Harbor's own binaries (left for upstream): github.com/klauspost/compress, golang.org/x/net, google.golang.org/grpc"
+check: "Harbor UI login and API (/api/v2.0/health all healthy); pulls through the proxy cache and pushes to homelab/ work"
+files:
+  changes: harbor-core.changes.txt   # what the patch changed (- upstream, + ours)

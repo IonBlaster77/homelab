@@ -1,0 +1,22 @@
+# What patch-photon changed in registry-photon:v2.16.0 (- upstream, + ours): rpm
+# packages as name epoch:version-release.arch. New layer: 169 files, 31M.
+# Files the new package versions no longer ship stay in the image (an added
+# layer can't delete them): usr/lib/libsqlite3.so.0.8.6.
+-curl (none):8.22.0-1.ph5.x86_64
+-curl-libs (none):8.22.0-1.ph5.x86_64
++curl (none):8.23.0-1.ph5.x86_64
++curl-libs (none):8.23.0-1.ph5.x86_64
+-glibc (none):2.43-7.ph5.x86_64
+-glibc-libs (none):2.43-7.ph5.x86_64
++glibc (none):2.43-8.ph5.x86_64
++glibc-libs (none):2.43-8.ph5.x86_64
+-krb5 (none):1.20.2-15.ph5.x86_64
++krb5 (none):1.20.2-17.ph5.x86_64
+-openssl (none):3.5.9-3.ph5.x86_64
+-openssl-libs (none):3.5.9-3.ph5.x86_64
++openssl (none):3.5.10-1.ph5.x86_64
++openssl-libs (none):3.5.10-1.ph5.x86_64
+-sqlite-libs (none):3.43.2-7.ph5.x86_64
++sqlite-libs (none):3.54.1-2.ph5.x86_64
+-zlib (none):1.3.2-1.ph5.x86_64
++zlib (none):1.3.2-2.ph5.x86_64
