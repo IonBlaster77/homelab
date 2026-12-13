@@ -50,5 +50,9 @@ Prometheus takes a few minutes to replay its WAL.
 - Run it now: `kubectl -n descheduler create job --from=cronjob/descheduler descheduler-manual-$(date +%s)`,
   then read the job's log. It names every eviction and the node usage it saw.
 - Pause it: set `suspend: true` in values.yaml.
+- Network policy (`networkpolicy.yaml`, MS-10): default deny, plus egress to
+  the API server on 6443, the only connection Hubble saw in 7 days. If a run
+  logs API timeouts, look for drops: `hubble observe -n descheduler
+  --verdict DROPPED`.
 - Upgrades: bump `version` in kustomization.yaml. Descheduler minors track
   Kubernetes minors (0.35.x for Kubernetes 1.35).

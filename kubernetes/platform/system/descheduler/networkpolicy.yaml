@@ -1,0 +1,34 @@
+# MS-10: default deny for the descheduler namespace, plus the one connection
+# the descheduler makes. Hubble flow metrics over 7 days (2026-12-06 to -13)
+# show only descheduler -> kube-apiserver :6443 (list pods and nodes, evict).
+# Its liveness probe comes from the node itself, which Cilium always allows
+# (allow-localhost). No DNS (it reaches the API by the in-cluster IP), and
+# nothing scrapes it. If a run fails, check Hubble for drops in descheduler.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: descheduler-default-deny
+  namespace: descheduler
+spec:
+  endpointSelector: {}
+  # A list with one EMPTY RULE (- {}) is the canonical deny-all; an empty
+  # list (ingress: []) is rejected and silently drops the whole policy.
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: descheduler-allow-egress-to-apiserver
+  namespace: descheduler
+spec:
+  endpointSelector: {}
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP

@@ -1,0 +1,36 @@
+# MS-10: default deny for the vpa namespace, plus the one connection the
+# recommender makes. Hubble flow metrics over 7 days (2026-12-06 to -13)
+# show exactly two things:
+#   - recommender -> kube-apiserver :6443 (pod metrics, VPA objects, status);
+#   - kubelet probes on :8942 from the node itself, which Cilium always
+#     allows (allow-localhost), so no ingress rule is needed.
+# No DNS (it reaches the API by the in-cluster IP), and nothing scrapes it.
+# If VPA recommendations stop updating, check Hubble for drops in vpa first.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vpa-default-deny
+  namespace: vpa
+spec:
+  endpointSelector: {}
+  # A list with one EMPTY RULE (- {}) is the canonical deny-all; an empty
+  # list (ingress: []) is rejected and silently drops the whole policy.
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vpa-allow-egress-to-apiserver
+  namespace: vpa
+spec:
+  endpointSelector: {}
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
