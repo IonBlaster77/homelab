@@ -83,8 +83,10 @@ core:
 jobservice:
   serviceAccountName: harbor-jobservice  # MS-15: own account (serviceaccounts.yaml)
   image:
-    repository: docker.io/goharbor/harbor-jobservice
-    tag: v2.16.0
+    # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-jobservice.patch.yaml.
+    # Rollback: docker.io/goharbor/harbor-jobservice with tag v2.16.0.
+    repository: ghcr.io/ionblaster77/patched/harbor-jobservice
+    tag: "v2.16.0-patched.20261214@sha256:ab0ecfd4b7ea4c2265be5ed5189df42058b5fdb670af25a929bcddd4e0f965fc"
   existingSecret: harbor-secrets
   existingSecretKey: JOBSERVICE_SECRET
   # ~35 MiB typical, 36 MiB peak
@@ -143,8 +145,10 @@ nginx:
 portal:
   serviceAccountName: harbor-portal  # MS-15: own account (serviceaccounts.yaml)
   image:
-    repository: docker.io/goharbor/harbor-portal
-    tag: v2.16.0
+    # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-portal.patch.yaml.
+    # Rollback: docker.io/goharbor/harbor-portal with tag v2.16.0.
+    repository: ghcr.io/ionblaster77/patched/harbor-portal
+    tag: "v2.16.0-patched.20261214@sha256:9783dbcc9edc71a837fec79bb5c7169ca60087df5f3c785db804e343881bd426"
   # ~5 MiB typical, 11 MiB peak
   resources:
     requests:
@@ -156,8 +160,10 @@ portal:
 exporter:
   serviceAccountName: harbor-exporter  # MS-15: own account (serviceaccounts.yaml)
   image:
-    repository: docker.io/goharbor/harbor-exporter
-    tag: v2.16.0
+    # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-exporter.patch.yaml.
+    # Rollback: docker.io/goharbor/harbor-exporter with tag v2.16.0.
+    repository: ghcr.io/ionblaster77/patched/harbor-exporter
+    tag: "v2.16.0-patched.20261214@sha256:86b3d2afeae7239c21ac9de9cd0b61daf866becfc82df2243a1ba6f89d7223dc"
   # ~23 MiB typical, 29 MiB peak
   resources:
     requests:
@@ -212,8 +218,10 @@ trivy:
   serviceAccountName: harbor-trivy  # MS-15: own account (serviceaccounts.yaml)
   enabled: true
   image:
-    repository: docker.io/goharbor/trivy-adapter-photon
-    tag: v2.16.0
+    # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-trivy-adapter-photon.patch.yaml.
+    # Rollback: docker.io/goharbor/trivy-adapter-photon with tag v2.16.0.
+    repository: ghcr.io/ionblaster77/patched/harbor-trivy-adapter-photon
+    tag: "v2.16.0-patched.20261214@sha256:9f0766f11bb4252096050aeff41b34f7cace06d1dc3376c6300a4c40d18fb861"
 
 metrics:
   enabled: true

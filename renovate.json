@@ -138,6 +138,11 @@
       "enabled": false
     },
     {
+      "description": "Harbor: the chart and the goharbor images it runs move together. Most components run patched copies (supply-chain/*.patch.yaml, upstreamImage lines), so a chart bump also needs patch-photon re-run for the new tag in the same PR.",
+      "matchPackageNames": ["harbor", "goharbor/**", "docker.io/goharbor/**"],
+      "groupName": "harbor"
+    },
+    {
       "description": "GHCR copies of our patched images (ghcr.io/ionblaster77/patched/*, copied there by Harbor; docs/projects/image-patching.md). Their tag follows upstreamImage in the app's supply-chain/*.patch.yaml, which Renovate does track; whoever re-patches updates the tag.",
       "matchPackageNames": ["ghcr.io/ionblaster77/patched/**"],
       "enabled": false
