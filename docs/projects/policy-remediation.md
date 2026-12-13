@@ -1,6 +1,6 @@
 # Policy remediation backlog (Kyverno MS-xx)
 
-**Status:** batches 1-5 and the exceptions done 2026-11-29, batch 6 2026-12-13 (below). Everything else is listed here
+**Status:** batches 1-5 and the exceptions done 2026-11-29, batches 6-7 2026-12-13 (below). Everything else is listed here
 with what it needs, so it can be picked up one item at a time. The rules are
 in [`manifest-standards.md`](manifest-standards.md) and
 [`kubernetes/platform/security/kyverno/README.md`](../../kubernetes/platform/security/kyverno/README.md).
@@ -108,7 +108,7 @@ no token.
 
 Left for MS-17 (~30): Longhorn 12, Harbor 7, Argo CD 7 (manual sync),
 Cilium/hubble (manual sync), Prometheus and Alertmanager (above),
-metrics-server, snapshot-controller, Matrix, Forgejo, and:
+metrics-server, Matrix, Forgejo, and (snapshot-controller done in batch 7):
 
 - **CNPG operator: needs a window.** Its image name is passed to every
   Postgres pod (`OPERATOR_IMAGE_NAME`, the bootstrap init container in all
@@ -174,6 +174,17 @@ Real fixes in the same push of work (separate PRs):
   pods using the same settings and read-only commands (a `select` on kea-db,
   a GET of the rewrite list): both ran. The hooks re-run on the next sync,
   which is the real test.
+
+## Batch 7: small real fixes (2026-12-13)
+
+Starting point: Atlas 91.70% (433 open, of which 63 are argo-builds Workflows
+that expire 24h after they finish). One app per PR, health-checked before the
+next. Each spec was checked first with `kyverno apply` of the live policies
+on the rendered pod and a server-side dry run.
+
+| App | What changed | Results |
+|---|---|---|
+| snapshot-controller | Non-root (65532), read-only root, drop ALL, no privilege escalation; image pinned by digest; `--http-endpoint=:8080` and liveness/readiness on `/healthz/leader-election` (fails only on a leader that stopped renewing). Renovate's `renovate: datasource` regex now captures an `@sha256:` digest after the version, so the bump replaces both | 6 (workload now clean) |
 
 ## Needs a design decision or more work
 

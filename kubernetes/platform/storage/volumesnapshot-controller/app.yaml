@@ -18,13 +18,18 @@ spec:
     # Upstream's manifests at the v8.7.0 tag still reference the v8.6.0
     # image (found 2026-11-08 via Trivy), so pin it to match the tag.
     # Bump this together with targetRevision (Renovate groups the two).
+    # MS-17: pinned by the multi-arch index digest too. Renovate's
+    # "renovate: datasource" regex captures the digest, so a version bump
+    # replaces both.
     kustomize:
       images:
         # renovate: datasource=docker depName=registry.k8s.io/sig-storage/snapshot-controller
-        - registry.k8s.io/sig-storage/snapshot-controller:v8.7.1
-      # Pod Security restricted (MS-08): declare the RuntimeDefault seccomp
-      # profile (every kubelet already defaults to it). Upstream sets no pod
-      # securityContext.
+        - registry.k8s.io/sig-storage/snapshot-controller:v8.7.1@sha256:d3c3893704c86f0fe428a6429c705b7103a653bea151db0fc5ab0fdb25bb2290
+      # Pod Security restricted (MS-08, PSS restricted): seccomp RuntimeDefault
+      # (every kubelet already defaults to it), and non-root. The image runs
+      # as root (User 0) but it is one static Go binary that only talks to
+      # the API and writes nothing to disk, so any uid works; 65532 is the
+      # distroless nonroot uid. Upstream sets no securityContext at all.
       patches:
         - target:
             kind: Deployment
@@ -33,8 +38,51 @@ spec:
             - op: add
               path: /spec/template/spec/securityContext
               value:
+                runAsNonRoot: true
+                runAsUser: 65532
+                runAsGroup: 65532
                 seccompProfile:
                   type: RuntimeDefault
+            # MS-13 and PSS restricted: read-only root, no capabilities, no
+            # privilege escalation.
+            - op: add
+              path: /spec/template/spec/containers/0/securityContext
+              value:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+            # MS-07: serve the diagnostics endpoint (metrics and the
+            # leader-election health check) and probe it.
+            # /healthz/leader-election fails only on the leader, when it has
+            # not renewed its lease in time; a standby replica always passes.
+            - op: add
+              path: /spec/template/spec/containers/0/args/-
+              value: --http-endpoint=:8080
+            - op: add
+              path: /spec/template/spec/containers/0/ports
+              value:
+                - name: http
+                  containerPort: 8080
+                  protocol: TCP
+            - op: add
+              path: /spec/template/spec/containers/0/livenessProbe
+              value:
+                httpGet:
+                  path: /healthz/leader-election
+                  port: http
+                initialDelaySeconds: 10
+                periodSeconds: 20
+                timeoutSeconds: 5
+                failureThreshold: 3
+            - op: add
+              path: /spec/template/spec/containers/0/readinessProbe
+              value:
+                httpGet:
+                  path: /healthz/leader-election
+                  port: http
+                periodSeconds: 10
+                timeoutSeconds: 5
             # MS-03: ~60 MiB peak (leader), ~1m CPU over 7 days (2026-11-29).
             - op: add
               path: /spec/template/spec/containers/0/resources
