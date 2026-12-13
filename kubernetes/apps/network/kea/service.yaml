@@ -8,6 +8,10 @@ metadata:
     lbipam.cilium.io/ips: "10.77.20.63"
 spec:
   type: LoadBalancer
+  # MS-24: Cilium serves the LB IP itself (kube-proxy replacement + BGP), so the
+  # per-node NodePorts are unused. Existing ones are removed by hand once
+  # (docs/projects/policy-remediation.md, MS-24).
+  allocateLoadBalancerNodePorts: false
   selector:
     app: kea-dhcp4
   ports:
