@@ -123,7 +123,10 @@ spec:
       priorityClassName: system-node-critical
       restartPolicy: Always
       schedulerName: default-scheduler
+      # The image already runs as 65532:65532 (distroless nonroot); this only
+      # makes the kubelet check it (require-run-as-nonroot).
       securityContext:
+        runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
       serviceAccountName: coredns
