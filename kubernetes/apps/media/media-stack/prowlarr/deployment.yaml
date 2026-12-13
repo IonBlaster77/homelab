@@ -20,9 +20,42 @@ spec:
     spec:
       serviceAccountName: prowlarr
       automountServiceAccountToken: false
+      # Non-root, read-only (MS-08, MS-13). linuxserver.io images support this:
+      # s6-overlay runs as the pod's user and skips its root-only steps (the
+      # PUID/PGID switch, chown). 1000:1000 already owns everything on the
+      # config volume, so fsGroup changes nothing there (OnRootMismatch skips
+      # the recursive walk). Tested 2026-12-13 in a restricted-PSA namespace.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # The image only enters its non-root mode when /run is owned by a
+        # non-root user, and an emptyDir is always created root-owned. This
+        # makes a 1000-owned directory that the main container mounts as /run
+        # (subPath). Without it s6 tries to switch to user `abc` and loops.
+        - name: make-run-dir
+          image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls172@sha256:425932f2e287921add8ce5378730de5120e4375f697006d948f1cd6abc209f67
+          command: ["/bin/mkdir", "-p", "/x/run"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: run
+              mountPath: /x
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 32Mi
       containers:
         - name: prowlarr
           # Upstream image again since 2026-12-10: 3.1.0.5799-ls172 has no fixable OS
@@ -31,10 +64,6 @@ spec:
           ports:
             - containerPort: 9696
           env:
-            - name: PUID
-              value: "1000"
-            - name: PGID
-              value: "1000"
             - name: TZ
               value: Australia/Adelaide
             # Database: Postgres 17 in the CNPG cluster prowlarr-db
@@ -66,9 +95,21 @@ spec:
               value: prowlarr-main
             - name: PROWLARR__POSTGRES__LOGDB
               value: prowlarr-log
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
           volumeMounts:
             - name: config
               mountPath: /config
+            # s6-overlay's runtime state (about 400K).
+            - name: run
+              mountPath: /run
+              subPath: run
+            - name: tmp
+              mountPath: /tmp
           livenessProbe:
             tcpSocket:
               port: 9696
@@ -92,3 +133,10 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: prowlarr-config
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
