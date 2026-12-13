@@ -1,0 +1,191 @@
+# MS-10: default deny for the kea namespace, plus what Kea and its database
+# use. Built from Hubble flow metrics since they started (2026-11-29..12-13)
+# and Kea's config. Kea is not the live DHCP server yet (the router still
+# is), so the DHCP rule below comes from the config, not from traffic.
+# This also closes the README's gotcha: the management API on :8000 has no
+# credentials, and only Homepage and the blackbox probe can now reach it.
+# Kubelet probes come from the host and Cilium always allows those.
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kea-default-deny
+  namespace: kea
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+# kea-dhcp4 and the schema init container to Postgres, the grants Job to
+# Postgres, and the two database instances to each other (replication 5432,
+# instance manager 8000).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kea-allow-intra-namespace
+  namespace: kea
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - {}
+  egress:
+    - toEndpoints:
+        - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kea-allow-dns
+  namespace: kea
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+---
+# DHCP, relayed by each VLAN's gateway on the router (the relay addresses in
+# configmap.yaml) to the LoadBalancer IP 10.77.20.63. The Service is
+# externalTrafficPolicy Cluster and Cilium load-balances in SNAT mode, so a
+# request that lands on another node arrives from that node's IP
+# (remote-node); one that lands on Kea's own node keeps the relay's address.
+# Replies are return traffic and need no rule.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kea-dhcp4-allow-dhcp-relay
+  namespace: kea
+spec:
+  endpointSelector:
+    matchLabels:
+      app: kea-dhcp4
+  ingress:
+    - fromCIDR:
+        - 10.77.10.1/32
+        - 10.77.20.1/32
+        - 10.77.30.1/32
+        - 10.77.110.1/32
+        - 10.77.120.1/32
+      toPorts:
+        - ports:
+            - port: "67"
+              protocol: UDP
+    - fromEntities:
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "67"
+              protocol: UDP
+---
+# The unauthenticated management API: Homepage's Kea widget and the blackbox
+# probe (monitoring/kea-blackbox-exporter.yaml) only.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kea-dhcp4-allow-api-ingress
+  namespace: kea
+spec:
+  endpointSelector:
+    matchLabels:
+      app: kea-dhcp4
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: homepage
+            app.kubernetes.io/name: homepage
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app: blackbox-exporter
+      toPorts:
+        - ports:
+            - port: api
+              protocol: TCP
+---
+# Database pods: the CloudNativePG operator manages them, they talk to the
+# Kubernetes API (instance manager), and the Barman Cloud sidecar ships WAL
+# and base backups to RustFS.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kea-db-allow-apiserver-and-operator
+  namespace: kea
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: kea-db
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: rustfs
+            app: rustfs
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: cnpg-system
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+            - port: "5432"
+              protocol: TCP
+    # `kubectl cnpg status` reads each instance's /pg/status (8000) through
+    # the kube-apiserver pod proxy.
+    - fromEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    # Prometheus scrapes the CNPG exporter (monitoring.yaml).
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP
+---
+# Read access to the lease tables: Grafana's Kea datasource (grafana_ro) and
+# pgAdmin (its own policy already allows Postgres egress to CNPG pods).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kea-db-allow-readers
+  namespace: kea
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: kea-db
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: grafana
+        - matchLabels:
+            io.kubernetes.pod.namespace: pgadmin
+            app.kubernetes.io/name: pgadmin4
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
