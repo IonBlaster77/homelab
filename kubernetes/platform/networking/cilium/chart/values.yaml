@@ -34,6 +34,12 @@ cilium:
     retryPeriod: 2s
   bgpControlPlane:
     enabled: true
+  # MS-11: Pod Security label on the chart's cilium-secrets namespace. It holds
+  # only the Secrets Cilium copies in for Gateway TLS, with no pods, so the
+  # strictest level fits (checked with a server dry run, 2026-12-13). This app
+  # syncs manually: sync just the Namespace resource for this change.
+  secretsNamespaceLabels:
+    pod-security.kubernetes.io/enforce: restricted
   gatewayAPI:
     enabled: true
   operator:
