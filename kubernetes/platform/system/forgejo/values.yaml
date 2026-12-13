@@ -86,6 +86,14 @@ persistence:
 test:
   enabled: false
 
+# MS-15: the chart's own ServiceAccount (`forgejo`) instead of `default`. No
+# RBAC and no token (MS-14): Forgejo never calls the Kubernetes API. The
+# chart sets automount only on the ServiceAccount, so kustomization.yaml
+# also sets it on the pod spec, where the policy looks.
+serviceAccount:
+  create: true
+  automountServiceAccountToken: false
+
 gitea:
   # Break-glass local admin (Authentik down). Username and password from the
   # SOPS secret. The chart's default password mode (keepUpdated) re-applies

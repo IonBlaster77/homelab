@@ -21,9 +21,33 @@ resources:
   - secret-nextcloud-db-backup.sops.yaml
   - objectstore-nextcloud-db.yaml
   - scheduledbackup-nextcloud-db.yaml
+  - serviceaccount-nextcloud.yaml
   - serviceaccount-nextcloud-redis.yaml
   - deployment-redis.yaml
   - service-redis.yaml
   - httproute.yaml
   - referencegrant.yaml
   - networkpolicy.yaml
+patches:
+  # MS-14/MS-15: run the app and its cron job on their own ServiceAccount with
+  # no API token (serviceaccount-nextcloud.yaml says why this isn't a value).
+  - target:
+      kind: Deployment
+      name: nextcloud
+    patch: |-
+      - op: add
+        path: /spec/template/spec/serviceAccountName
+        value: nextcloud
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: false
+  - target:
+      kind: CronJob
+      name: nextcloud-cron
+    patch: |-
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/serviceAccountName
+        value: nextcloud
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/automountServiceAccountToken
+        value: false

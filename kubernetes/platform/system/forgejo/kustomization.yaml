@@ -37,3 +37,11 @@ patches:
       - op: add
         path: /spec/allocateLoadBalancerNodePorts
         value: false
+  # MS-14: no API token on the pod (values.yaml, serviceAccount).
+  - target:
+      kind: Deployment
+      name: forgejo
+    patch: |-
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: false
