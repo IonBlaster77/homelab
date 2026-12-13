@@ -199,6 +199,23 @@ prometheus:
     sessionAffinity: ClientIP
   prometheusSpec:
     replicas: 2
+    # MS-07: the operator adds the config-reloader sidecar with no probes. It
+    # serves /healthz on reloader-web (8080; checked live: 200), and a
+    # container listed here with the same name is merged into the generated one.
+    containers:
+      - name: config-reloader
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: reloader-web
+          periodSeconds: 30
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: reloader-web
+          initialDelaySeconds: 15
+          periodSeconds: 30
+          failureThreshold: 4
     # Never two replicas on one node.
     podAntiAffinity: hard
     podAntiAffinityTopologyKey: kubernetes.io/hostname
@@ -388,6 +405,23 @@ alertmanager:
     minAvailable: 1
   alertmanagerSpec:
     replicas: 3
+    # MS-07: the operator adds the config-reloader sidecar with no probes. It
+    # serves /healthz on reloader-web (8080; checked live: 200), and a
+    # container listed here with the same name is merged into the generated one.
+    containers:
+      - name: config-reloader
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: reloader-web
+          periodSeconds: 30
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: reloader-web
+          initialDelaySeconds: 15
+          periodSeconds: 30
+          failureThreshold: 4
     podAntiAffinity: hard
     podAntiAffinityTopologyKey: kubernetes.io/hostname
     # The alert path to Matrix. ~42 MiB typical, 46 MiB peak; the operator
