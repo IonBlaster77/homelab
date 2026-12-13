@@ -124,6 +124,16 @@ password; only the network policy decides who can reach it.
   anything precious here.
 - **Replication is asynchronous**: a failover can lose the last second or so
   of writes.
+- **After a rolling restart, check langfuse-worker.** On 2026-12-13 (#909,
+  failover redis-1 -> redis-2) Harbor and langfuse-web reconnected within
+  seconds, but langfuse-worker's existing ioredis clients stayed stuck ("All
+  sentinels are unreachable", "Socket timeout", failing BullMQ jobs in 14
+  queues) while a fresh Sentinel connection from the same pod worked. A few
+  minutes after any Redis roll, run
+  `kubectl -n langfuse logs deploy/langfuse-worker --since=5m | grep -c -i -E "sentinel|socket timeout"`;
+  if it isn't 0, `kubectl -n langfuse rollout restart deploy/langfuse-worker`.
+- **Read-only root** (since 2026-12-13): redis writes only to `/data`, and
+  Sentinel only rewrites `sentinel.conf` in the `/etc/redis` emptyDir.
 - **Needs 3 schedulable nodes.** The anti-affinity is required, so with
   fewer than 3 nodes available one pod stays Pending (by design).
 - **Configs are generated at start**, by the `config` init container, into an
