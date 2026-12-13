@@ -197,6 +197,7 @@ on the rendered pod and a server-side dry run.
 | argo-workflows server, pgadmin4 (#912) | `server.livenessProbe.enabled`; pgadmin `serviceAccount.create` and `runAsNonRoot` (already uid 5050) | 3 |
 | redis (#917) | Read-only root for redis and Sentinel (were explicitly `false`; nothing needed it) | 1 (clean) |
 | authentik server, worker (#913) | Server on its own `authentik-server` ServiceAccount with no token (it never used the API); worker's existing `authentik` account and token mount named explicitly | 3 |
+| seerr, arr-dashboard, recyclarr (#922) | Read-only root; emptyDirs for `/tmp`, seerr's `~/.npm` and both Next.js `.next/cache` dirs. Tested first in throwaway pods (PVCs as emptyDirs, a throwaway Postgres, recyclarr `sync --preview`), which found seerr's image cache: Next.js creates `/app/.next/cache` on the first `/_next/image` request, and without the mount every optimized image logged a cache-write error. After merge the CronJob's manual sync reported `changes: none` | 4 (all clean) |
 
 Not low-hanging after all (checked 2026-12-13): **crawl4ai** writes its DB,
 cache, config and Playwright browsers under `/home/appuser` (1.4G in the
