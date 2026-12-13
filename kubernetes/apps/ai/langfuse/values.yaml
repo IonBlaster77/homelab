@@ -85,8 +85,25 @@ langfuse:
       type: RuntimeDefault
   securityContext:
     allowPrivilegeEscalation: false
+    # MS-13: read-only root for web and worker. The only runtime writes seen
+    # (web, 1.5 days up, migrations included) were jiti's transpile cache in
+    # node_modules/.cache; that and /tmp are emptyDirs (extraVolumes below).
+    readOnlyRootFilesystem: true
     capabilities:
       drop: [ALL]
+
+  extraVolumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 256Mi
+    - name: node-cache
+      emptyDir:
+        sizeLimit: 128Mi
+  extraVolumeMounts:
+    - name: tmp
+      mountPath: /tmp
+    - name: node-cache
+      mountPath: /app/node_modules/.cache
 
   serviceAccount:
     # Langfuse never talks to the Kubernetes API.
