@@ -102,6 +102,16 @@ spec:
               port: api
             initialDelaySeconds: 10
             periodSeconds: 5
+          # MS-07: restart the server if its control API stops answering. Same
+          # check as readiness, slower and with more slack so a busy moment
+          # doesn't restart DHCP.
+          livenessProbe:
+            tcpSocket:
+              port: api
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
       volumes:
         - name: kea-config
           configMap:
