@@ -19,6 +19,10 @@ env:
     # as it was in the image layer.
     - name: PGADMIN_CUSTOM_CONFIG_DISTRO_FILE
       value: /tmp/config_distro.py
+    # No update check against www.pgadmin.org: the namespace allows no internet
+    # egress (networkpolicy.yaml) and Renovate tracks new versions.
+    - name: PGADMIN_CONFIG_UPGRADE_CHECK_ENABLED
+      value: "False"
 
 # Pod Security restricted (MS-08): declare the RuntimeDefault seccomp profile
 # (every kubelet already defaults to it); merged into the chart's pod
