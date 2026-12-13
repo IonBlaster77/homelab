@@ -43,6 +43,9 @@ the node, and nothing uncordons it on the way back up, so pods would never be
 scheduled there again. Because node-uncordon is a DaemonSet, its pod restarts
 on every boot, and its init container uncordons that node as it starts.
 It tolerates every taint so it runs everywhere, at `system-node-critical`.
+It runs as uid 65532 with a read-only root and no capabilities; kubectl's
+discovery cache goes to `HOME=/tmp`, an emptyDir. The pause container has no
+port and no shell, so it can't have a probe (MS-07 stays failing on it).
 
 ## Gotchas
 
@@ -60,6 +63,9 @@ It tolerates every taint so it runs everywhere, at `system-node-critical`.
   0), so a node is never without a ready CoreDNS. Don't add a nodeSelector or
   narrow its tolerations: the `kube-dns` Service is `internalTrafficPolicy:
   Local`, so a node without a ready CoreDNS has no DNS at all.
+- **Any change to the node-uncordon DaemonSet uncordons every node.** The
+  rollout restarts each pod, and each init container runs again. Don't merge
+  one while a node is cordoned on purpose (maintenance, a drain in progress).
 - **Never change the `kube-dns` clusterIP.** Every pod resolves through
   10.96.0.10; the field is immutable and a new IP breaks DNS cluster-wide.
 - **`policy sequential` is essential.** Without it, CoreDNS load-balances

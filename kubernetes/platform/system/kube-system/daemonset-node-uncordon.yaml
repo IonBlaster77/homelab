@@ -13,7 +13,13 @@ spec:
         app: node-uncordon
     spec:
       automountServiceAccountToken: true
+      # Restricted Pod Security: kubectl and pause need no root, no
+      # capabilities and no writable root (kubectl's discovery cache goes to
+      # HOME=/tmp, an emptyDir). 65532 is the distroless nonroot uid.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
       serviceAccountName: node-uncordon
@@ -34,6 +40,16 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: spec.nodeName
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
       containers:
         - name: pause
           image: registry.k8s.io/pause:3.10@sha256:ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a
@@ -41,3 +57,12 @@ spec:
             requests:
               cpu: 1m
               memory: 1Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
