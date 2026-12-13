@@ -58,6 +58,11 @@ deschedulerPolicy:
                 # DNS and DHCP: Recreate Deployments, an eviction is an outage
                 - adguard
                 - kea
+                # Redis (Sentinel): after a Redis pod restarts, langfuse-worker's
+                # ioredis Sentinel client loops on socket timeouts until the
+                # worker is restarted by hand. Seen 2026-12-13 when a manual
+                # run evicted redis-2.
+                - redis
                 # Scan jobs: retried by the operator anyway, no churn wanted
                 - trivy-system
         - name: RemovePodsViolatingTopologySpreadConstraint
