@@ -10,6 +10,7 @@ resources:
   - workflowtemplate-build-image.yaml
   - workflowtemplate-patch-image.yaml
   - workflowtemplate-patch-go.yaml
+  - workflowtemplate-patch-photon.yaml
   - secret-registry-push.sops.yaml
   - workflowtemplate-harbor-preload.yaml
   - rbac-harbor-preload.yaml

@@ -72,7 +72,7 @@ and raises the PR) needs a GitHub credential for the workflow; not done yet.
 | Package type | In our images (2026-11-28) | Copa |
 |---|---|---|
 | OS packages: Debian, Ubuntu, Alpine, SUSE, Red Hat family | most fixable C/H | Yes, report-driven |
-| OS packages: Photon (Harbor) | ~460 | No: needs our own Containerfile with `tdnf update` |
+| OS packages: Photon (Harbor) | ~460 | No: our own `patch-photon` template ("Photon OS images") |
 | Python / Node libraries | ~220 | Experimental (`COPA_EXPERIMENTAL=1 --pkg-types library`); most likely to break the app |
 | Go binaries / Go stdlib | ~110 | Experimental rebuild only |
 | .NET (Sonarr, Radarr, Jellyfin's own code) | ~85 | No |
@@ -329,6 +329,43 @@ spec:
       - {name: sourceDateEpoch, value: "<unix time>"}
 EOF
 ```
+
+## Photon OS images (patch-photon)
+
+Copa has no Photon OS support, and Harbor's images are all Photon 5. The
+`patch-photon` WorkflowTemplate does the same job for them (from the
+2026-12-12 pilot):
+
+- **Which packages:** Trivy lists the packages with fixable OS findings, any
+  severity (what copa would patch elsewhere). Only those, plus whatever they
+  need, are updated.
+- **How:** a `photon:5.0` tooling stage copies the image's filesystem to
+  `/target` and runs `tdnf --installroot=/target update <packages>` from
+  Photon's own repositories, GPG-checked. Harbor ships the repositories
+  disabled, so they are enabled for this command only. Every file that is new
+  or changed afterwards (package files, the rpm database, files rewritten by
+  the packages' scripts) goes onto the unchanged upstream image as one extra
+  layer, so user, entrypoint, environment and Harbor's own files stay
+  upstream's.
+- **Files left behind:** a file the new package version no longer ships
+  can't be deleted by an added layer, so it stays (harmless: nothing points
+  at it, and the rpm database no longer lists it). The build log counts and
+  lists them; harbor-core's pilot had one, the old `libsqlite3.so.0.8.6`.
+- **Checked before pushing:** Trivy scans the upstream image and the built
+  image tarball. Any Critical/High finding in the result that upstream
+  doesn't have stops the run, and nothing is pushed. Then crane pushes it.
+- **Run it** (one Workflow per image; names per the Harbor README's naming
+  rule, so every push is copied to GHCR):
+
+  ```bash
+  argo submit -n argo-builds --from workflowtemplate/patch-photon \
+    -p source=registry.jupitertech.net/dockerhub/goharbor/harbor-core:v2.16.0@sha256:<digest> \
+    -p target=registry.jupitertech.net/homelab/patched/harbor-core:v2.16.0-patched.<YYYYMMDD> \
+    -p push=true
+  ```
+
+- **Leftovers are other package types.** On harbor-core, 87 fixable
+  Critical/High went to 3, all Go libraries in Harbor's own binaries.
 
 ## Round 2, 2026-11-29
 
