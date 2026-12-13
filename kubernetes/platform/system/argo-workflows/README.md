@@ -26,6 +26,8 @@ this runs jobs.
 | `workflowtemplate-patch-image.yaml` | Patches a third-party image's OS packages with Copacetic and pushes `homelab/patched/*`; also the ConfigMap with the Trivy output templates. docs/projects/image-patching.md |
 | `workflowtemplate-patch-go.yaml` | Rebuilds a Go program in a third-party image from its source with newer Go and fixed libraries (as-is rebuild must match upstream byte for byte first). docs/projects/image-patching.md, "Go programs" |
 | `workflowtemplate-patch-photon.yaml` | Patches the OS packages of a Photon OS image (Harbor's), which copa can't: `tdnf update` in a Photon tooling stage, changed files layered onto upstream, Trivy-verified before crane pushes `homelab/patched/*`. docs/projects/image-patching.md, "Photon OS images" |
+| `workflowtemplate-patch-python.yaml`, `patch-python/pyfix.py` | Upgrades (`name==version`) or removes (`-name`) PyPI packages in every folder an image keeps them, run by the image's own Python as one RUN layer; Trivy-verified before crane pushes. docs/projects/image-patching.md, "Python packages" |
+| `workflowtemplate-patch-dotnet.yaml`, `patch-dotnet/dnfix.py` | Replaces the bundled .NET runtime (`runtime=x.y.z`) and NuGet libraries of self-contained .NET apps from nuget.org packages, on a copy of the image; Trivy-verified before crane pushes. docs/projects/image-patching.md, ".NET apps" |
 | `secret-registry-push.sops.yaml` | Push credential: Harbor robot `robot$homelab+argo-builds` (push+pull on project `homelab` only). Created and rotated (`--rotate`) by `restructure-tools/harbor-build-robot.sh` |
 
 The chart makes the CRDs, controller, UI server and RBAC. The `argo-workflows`

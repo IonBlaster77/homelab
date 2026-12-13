@@ -11,6 +11,24 @@ resources:
   - workflowtemplate-patch-image.yaml
   - workflowtemplate-patch-go.yaml
   - workflowtemplate-patch-photon.yaml
+  - workflowtemplate-patch-python.yaml
+  - workflowtemplate-patch-dotnet.yaml
   - secret-registry-push.sops.yaml
   - workflowtemplate-harbor-preload.yaml
   - rbac-harbor-preload.yaml
+# Scripts the patch-python and patch-dotnet templates mount (kept as real files
+# so they can be linted and tested). No name hash: Argo's WorkflowTemplates
+# reference the ConfigMaps by name, which kustomize doesn't rewrite.
+configMapGenerator:
+  - name: patch-python-scripts
+    namespace: argo-builds
+    files:
+      - patch-python/pyfix.py
+    options:
+      disableNameSuffixHash: true
+  - name: patch-dotnet-scripts
+    namespace: argo-builds
+    files:
+      - patch-dotnet/dnfix.py
+    options:
+      disableNameSuffixHash: true

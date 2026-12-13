@@ -367,6 +367,79 @@ Copa has no Photon OS support, and Harbor's images are all Photon 5. The
 - **Leftovers are other package types.** On harbor-core, 87 fixable
   Critical/High went to 3, all Go libraries in Harbor's own binaries.
 
+## Python packages (patch-python)
+
+The `patch-python` WorkflowTemplate upgrades or removes PyPI packages inside a
+third-party image (built 2026-12-14).
+
+- **Most "Python" findings are pip's own copies.** pip bundles msgpack,
+  urllib3, certifi and setuptools' `pkg_resources` (`pip/_vendor`), and
+  scanners report them against the image with no file path. On 2026-12-14,
+  30 of the lab's 46 Python Critical/High were these, in the base image's
+  pip, which the app never runs: pgAdmin, k8s-sidecar, Synapse, Home
+  Assistant, Music Assistant, authentik, nzbget, Bazarr. Removing pip clears
+  them all. Upgrading pip (26.3.1) clears all but setuptools 70.3.0, which
+  pip still bundles.
+- **Entries** (`fixes`, space-separated):
+  - `name==version`: upgrade every copy of the package to that version (the
+    highest fixed version over its Critical/High findings);
+  - `-name`: remove every copy, console scripts included. Only for tools the
+    app never runs (check its entrypoint first; Home Assistant and Music
+    Assistant install packages at runtime, so keep their pip).
+- **How:** the patch is ONE RUN step on top of the upstream image, run by the
+  image's own Python (`patch-python/pyfix.py`). It finds each copy by its
+  `NAME-VER.dist-info` folder anywhere in the image (system site-packages,
+  virtualenvs, bundled library folders like Bazarr's `bin/libs`), deletes the
+  old version's files from its RECORD, and installs the new wheel into the
+  same folder with the old files' owner. Deleted files become whiteouts, so
+  the old version is really gone. The image's USER is set back afterwards.
+- **Rules:** prebuilt wheels from PyPI only (nothing is compiled); never
+  lowers a version; a major jump only for names in `allowMajor` (setuptools
+  70 -> 78, oauthlib 3 -> 4 and soupsieve 2 -> 4 need it and a functional
+  check).
+- **Checked:** every changed package must import from its folder, and `pip
+  check` must report nothing it didn't already report. Then Trivy compares
+  upstream and the result; any new Critical/High stops the push.
+- **Tools:** a static busybox (the image may have no shell) and pip's own
+  wheel (pinned by sha256), bind-mounted for the RUN step only.
+- **Pilots (2026-12-14, Trivy verify step):**
+  - pgAdmin 9.20, `-pip` (the system pip; the app runs from `/venv` and its
+    entrypoint never calls pip): 5 -> 0 Critical/High, 8 -> 0 at any
+    severity. Built and pushed (`homelab/patched/pgadmin4:9.20-patched.20261214`).
+  - Bazarr v1.6.2-ls376, certifi, dnspython, msgpack (musllinux cp312
+    wheel), semver and urllib3 upgraded in `/app/bazarr/bin/libs`, all
+    importing: 13 -> 6 (left: oauthlib and soupsieve major jumps, pip's
+    setuptools, one OS package for copa). Not pushed.
+
+## .NET apps (patch-dotnet)
+
+The `patch-dotnet` WorkflowTemplate updates the .NET runtime and NuGet
+libraries of self-contained .NET apps (built 2026-12-14): Radarr, Sonarr,
+Prowlarr, Jellyfin. These apps carry their own copy of the runtime next to
+their code, so a runtime CVE stays until upstream rebuilds.
+
+- **Entries** (`fixes`): `runtime=<x.y.z>` (the newest patch release of the
+  app's .NET, same major.minor) and/or `<NuGet id>==<version>`.
+- **How:** a Python tooling stage works on a copy of the image's filesystem
+  (`patch-dotnet/dnfix.py`); none of the app's code runs. In each app folder
+  (`<app>.runtimeconfig.json` listing `includedFrameworks`), every file the
+  runtime pack's `data/RuntimeList.xml` lists and the app already has is
+  replaced from Microsoft's `Microsoft.NETCore.App.Runtime.<rid>` and
+  `Microsoft.AspNetCore.App.Runtime.<rid>` packages on nuget.org. Every
+  `*.deps.json` naming the old version is rewritten (keys, file versions),
+  and so is `runtimeconfig.json`, so the host and scanners see the version
+  that is really there. Changed files go onto the upstream image as one
+  layer.
+- **Rules:** same major.minor for the runtime; a file whose AssemblyVersion
+  would change stops the build (a patch release never changes it); NuGet
+  libraries same major unless `allowMajor`.
+- **Pilot (2026-12-14):** Prowlarr 3.1.0.5799-ls172, `runtime=10.0.16`: 187
+  + 141 runtime files replaced, 9 deps.json files rewritten, no AssemblyVersion
+  change; 8 -> 0 Critical/High, 14 -> 0 at any severity. Not pushed yet.
+- **Not handled:** shared-runtime images (`/usr/share/dotnet`, e.g.
+  Recyclarr) and Sonarr's .NET 6 (out of support: 6.0.36 is the last
+  release).
+
 ## Round 2, 2026-11-29
 
 Patched and rolled out (fixable Critical/High, before -> after; nothing new

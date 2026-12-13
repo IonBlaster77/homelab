@@ -1,0 +1,226 @@
+# Upgrades PyPI packages inside a THIRD-PARTY image (patch-python) and pushes
+# the result to Harbor: registry.jupitertech.net/homelab/patched/<name>:<tag>.
+# docs/projects/image-patching.md, "Python packages".
+#
+# One pod per image:
+#   build:  one extra layer on the upstream image, made by ONE RUN step that
+#           runs patch-python/pyfix.py with the image's OWN Python: for each
+#           fix (name==version) it finds every copy of the package in the
+#           image (system site-packages, virtualenvs, bundled folders),
+#           removes the old version's files (its RECORD) and installs the new
+#           wheel into the same folder. Prebuilt wheels only, from PyPI; never
+#           lowers a version; a major jump only for names in allowMajor.
+#           Then every changed package must import, and `pip check` must
+#           report nothing new. Removed files become whiteouts in the layer,
+#           so the old version is really gone. The RUN runs as root and the
+#           image's USER is set back to upstream's afterwards.
+#           Python runs with -B (no bytecode files written into the layer).
+#           Tools come in through a bind mount and leave nothing behind: a
+#           static busybox (the image may have no shell) and pip's own wheel
+#           (pinned by sha256; run as `python pip.whl/pip`).
+#   verify: Trivy on the upstream image and the built tarball; any new
+#           Critical/High stops the run.
+#   push:   crane pushes the verified image (only with push=true).
+# Nothing here deploys: switching an app to the patched image is a git change.
+#
+# Unlike patch-image and patch-photon, the image's own Python runs in the
+# build (to install and to import the changed packages). Same sandbox:
+# rootless BuildKit, uid 1000, no access to the cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: patch-python
+  namespace: argo-builds
+spec:
+  serviceAccountName: argo-workflow
+  entrypoint: patch
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [talos4]
+  ttlStrategy:
+    secondsAfterCompletion: 86400
+  activeDeadlineSeconds: 3600
+  podMetadata:
+    labels:
+      homelab/job: patch-python
+  arguments:
+    parameters:
+      # Upstream image (or the output of an earlier patch step), pinned by digest.
+      - name: source
+        value: registry.jupitertech.net/dockerhub/dpage/pgadmin4:9.20@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      - name: target
+        value: registry.jupitertech.net/homelab/patched/pgadmin4:9.20-patched.19700101
+      # name==version, space-separated: per package, the highest fixed version
+      # over its Critical/High findings.
+      - name: fixes
+        value: ""
+      # Package names allowed to jump a major version (e.g. setuptools 70 -> 78).
+      - name: allowMajor
+        value: ""
+      # The image's Python. Empty: /usr/local/bin/python3, then /usr/bin/python3.
+      - name: python
+        value: ""
+      - name: push
+        value: "false"
+  volumes:
+    - name: work
+      emptyDir: {sizeLimit: 6Gi}
+    - name: buildkit-state
+      emptyDir: {}
+    - name: buildkit-tmp
+      emptyDir: {}
+    - name: registry-push
+      secret:
+        secretName: registry-push
+        items: [{key: .dockerconfigjson, path: config.json}]
+    - name: tpl
+      configMap: {name: patch-image-templates}
+    - name: scripts
+      configMap: {name: patch-python-scripts}
+  templates:
+    - name: patch
+      initContainers:
+        - name: config
+          image: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+          command: [/busybox/sh, -euc]
+          args:
+            - |
+              mkdir -p /work/ctx
+              # Upstream's USER, to set back after the RUN step ("" = root).
+              crane config "$SOURCE" | sed -n 's/.*"User":"\([^"]*\)".*/\1/p' | head -1 > /work/ctx/user.txt
+              echo "image user: '$(cat /work/ctx/user.txt)'"
+              echo "$FIXES" | tr ' ' '\n' | grep . > /work/ctx/fixes.txt || { echo "no fixes given"; exit 1; }
+              cp /scripts/pyfix.py /work/ctx/
+          env:
+            - {name: DOCKER_CONFIG, value: /docker}
+            - {name: SOURCE, value: "{{workflow.parameters.source}}"}
+            - {name: FIXES, value: "{{workflow.parameters.fixes}}"}
+          securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: registry-push, mountPath: /docker, readOnly: true}
+
+        - name: build
+          image: moby/buildkit:v0.35.2-rootless@sha256:0d706fe3ed5604c894881c3c2b15a15f786f90520c3e40d3954b93c03db52585
+          command: [sh, -euc]
+          args:
+            - |
+              c=/work/ctx
+              user=$(cat $c/user.txt)
+              {
+              cat <<'EOF'
+              ARG SOURCE
+              ARG BUSYBOX=registry.jupitertech.net/dockerhub/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478
+              FROM ${BUSYBOX} AS bb
+
+              FROM scratch AS tools
+              COPY --from=bb /bin/busybox /t/busybox
+              # pip 26.3.1 (Python >= 3.10), sha256 from PyPI.
+              ADD --checksum=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb \
+                https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl /t/pip.whl
+              COPY pyfix.py fixes.txt /t/
+
+              FROM ${SOURCE} AS final
+              ARG PYTHON
+              ARG ALLOW_MAJOR
+              USER 0
+              RUN --mount=type=bind,from=tools,source=/t,target=/.patch --mount=type=tmpfs,target=/tmp \
+                ["/.patch/busybox", "sh", "-euc", "B=/.patch/busybox; PY=${PYTHON:-}; if [ -z \"$PY\" ]; then for p in /usr/local/bin/python3 /usr/bin/python3; do if $B test -x $p; then PY=$p; break; fi; done; fi; $B test -n \"$PY\" || { echo 'no python3 found: set the python parameter'; exit 1; }; exec $PY -B /.patch/pyfix.py /.patch/pip.whl /.patch/fixes.txt \"${ALLOW_MAJOR:-}\""]
+              EOF
+              # Back to upstream's user (no USER line when upstream runs as root).
+              if [ -n "$user" ]; then printf 'USER %s\n' "$user"; fi
+              } > $c/Dockerfile
+              log=/work/build.log
+              set +e
+              buildctl-daemonless.sh build --progress=plain --frontend=dockerfile.v0 \
+                --local context=$c --local dockerfile=$c --opt platform=linux/amd64 \
+                --opt build-arg:SOURCE="$SOURCE" --opt build-arg:PYTHON="$PYTHON" --opt build-arg:ALLOW_MAJOR="$ALLOW_MAJOR" \
+                --opt target=final --output type=docker,name="$TARGET",dest=/work/out.tar > $log 2>&1
+              rc=$?
+              set -e
+              echo "--- pyfix report:"
+              grep -o 'PYFIX|.*' $log || true
+              if [ $rc -ne 0 ]; then echo "BUILD FAILED:"; grep -v -E 'sha256:|extracting|resolve ' $log | tail -40; exit 1; fi
+          env:
+            - {name: XDG_RUNTIME_DIR, value: /home/user/.local/tmp}
+            - {name: BUILDKITD_FLAGS, value: --oci-worker-no-process-sandbox}
+            - {name: SOURCE, value: "{{workflow.parameters.source}}"}
+            - {name: TARGET, value: "{{workflow.parameters.target}}"}
+            - {name: PYTHON, value: "{{workflow.parameters.python}}"}
+            - {name: ALLOW_MAJOR, value: "{{workflow.parameters.allowMajor}}"}
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile: {type: Unconfined}
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "2", memory: 3Gi}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: buildkit-state, mountPath: /home/user/.local/share/buildkit}
+            - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
+
+        - name: verify
+          image: docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          command: [sh, -euc]
+          args:
+            - |
+              for which in source target; do
+                if [ $which = source ]; then set -- "$SOURCE"; else set -- --input /work/out.tar; fi
+                trivy image -q --scanners vuln --severity CRITICAL,HIGH --platform linux/amd64 --timeout 20m \
+                  -f template --template @/tpl/findings.tpl "$@" | grep . | sort -u > /work/$which.txt || true
+                trivy image -q --scanners vuln --platform linux/amd64 --timeout 20m --ignore-unfixed \
+                  -f template --template @/tpl/findings.tpl "$@" | grep . | sort -u > /work/$which.any || true
+              done
+              for which in source target; do
+                echo "$which: fixable C/H $(grep -c '|fixable|' /work/$which.txt || true), unfixed C/H $(grep -c '|unfixed|' /work/$which.txt || true), fixable any severity $(grep -c . /work/$which.any || true)"
+              done
+              echo "--- C/H findings in target that are not in source (must be empty):"
+              comm -13 /work/source.txt /work/target.txt | tee /work/new.txt
+              echo "--- fixable C/H left in target:"
+              grep '|fixable|' /work/target.txt || echo "(none)"
+              if grep -q . /work/new.txt; then echo "NEW FINDINGS: not pushing"; exit 1; fi
+          env:
+            - {name: HOME, value: /work}
+            - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}
+            - {name: SOURCE, value: "{{workflow.parameters.source}}"}
+          securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 2Gi}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: tpl, mountPath: /tpl, readOnly: true}
+
+      container:
+        # Argo names this container "main" (kubectl logs -c main).
+        image: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+        command: [/busybox/sh, -euc]
+        args:
+          - |
+            if [ "$PUSH" != true ]; then echo "image NOT pushed (push=$PUSH): $TARGET"; exit 0; fi
+            ref=$(crane push /work/out.tar "$TARGET")
+            echo "image (pushed): $ref"
+        env:
+          - {name: DOCKER_CONFIG, value: /docker}
+          - {name: PUSH, value: "{{workflow.parameters.push}}"}
+          - {name: TARGET, value: "{{workflow.parameters.target}}"}
+        securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+        resources:
+          requests: {cpu: 50m, memory: 128Mi}
+          limits: {memory: 512Mi}
+        volumeMounts:
+          - {name: work, mountPath: /work}
+          - {name: registry-push, mountPath: /docker, readOnly: true}
