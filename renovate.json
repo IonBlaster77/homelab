@@ -120,6 +120,18 @@
       "matchStrings": ["\\n  registry: (?<registry>\\S+)\\n  repository: (?<repo>\\S+)\\n  tag: (?<currentValue>\\S+)\\n(?:  #[^\\n]*\\n)*  digest: \"(?<currentDigest>sha256:[0-9a-f]{64})\""],
       "depNameTemplate": "{{{registry}}}/{{{repo}}}",
       "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Matrix (ess-helm) images in matrix/values.yaml: tag and digest are separate fields for the same reason as Alloy (the chart puts the tag into a label). This reads registry, repository, tag and digest under each component's image: block and updates tag and digest together; helm-values is turned off for these (packageRules).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^kubernetes/apps/comms/matrix/values\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\n    registry: (?<registry>\\S+)\\n    repository: (?<repo>\\S+)\\n    tag: \"?(?<currentValue>[^\"\\s]+)\"?\\n(?:    #[^\\n]*\\n)*    digest: \"(?<currentDigest>sha256:[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "{{{registry}}}/{{{repo}}}",
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -303,6 +315,18 @@
         "argoproj/workflow-controller"
       ],
       "groupName": "argo-workflows"
+    },
+    {
+      "description": "Matrix's images are read by their own regex customManager (tag and digest together); keep helm-values from raising tag-only updates.",
+      "matchManagers": ["helm-values"],
+      "matchFileNames": ["kubernetes/apps/comms/matrix/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Matrix (ess-helm matrix-stack): the chart and the images pinned by digest in matrix/values.yaml (MS-17; Element's from ghcr.io, MS-16) must move together, since the values override the chart's defaults.",
+      "matchPackageNames": ["matrix-stack", "ghcr.io/element-hq/ess-helm/matrix-stack", "oci://ghcr.io/element-hq/ess-helm/matrix-stack", "ghcr.io/element-hq/ess-helm/matrix-tools", "ghcr.io/element-hq/synapse", "ghcr.io/element-hq/matrix-authentication-service", "ghcr.io/element-hq/element-web", "docker.io/library/haproxy", "haproxy"],
+      "matchFileNames": ["kubernetes/apps/comms/matrix/**"],
+      "groupName": "matrix-stack"
     },
     {
       "description": "authentik: the chart and the server image (pinned by digest in values.yaml, MS-17) share a version and must move together.",
