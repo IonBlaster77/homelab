@@ -51,10 +51,15 @@ from the hard-NFS hang (see the NAS runbook). Both settled 2026-10-24.
 
 Lifecycle rules are bucket state, not in git. Re-apply them after rebuilding a
 bucket (`PUT /<bucket>?lifecycle` with the root key and a `Content-MD5` header).
+One way, from a workstation: `kubectl -n rustfs port-forward` to the pod's 9000 (it
+connects inside the pod, so the default-deny policy doesn't apply), then
+`curl --aws-sigv4 "aws:amz:us-east-1:s3" --user "$AK:$SK"` with the keys from
+the `rustfs-root` Secret. Read a rule back with `GET /<bucket>?lifecycle`.
 
 | Bucket | Rule | Why |
 |---|---|---|
 | `langfuse` | `expire-raw-events`: `events/` after 7 days | Raw ingestion blobs; traces live in ClickHouse, pruned after 30 days by `langfuse/trace-retention` |
+| `cnpg` | Versioning **Enabled**; `expire-noncurrent`: noncurrent versions after **3 days**, plus expired delete markers | Barman deletes base backups and WAL past each ObjectStore's 14-day `retentionPolicy`; versioning keeps a deleted object as a noncurrent version for 3 more days (a short undo window). Was 30 days (set 2026-11-28), which kept every deleted backup ~44 days and refilled the volume to 81%; cut to 3 on 2026-12-13 (56G → 47G within minutes) |
 
 ## Adding a client
 

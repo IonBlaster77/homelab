@@ -69,3 +69,33 @@ spec:
     - default
   retain: 8
   concurrency: 2
+---
+# Weekly filesystem trim of every volume (added 2026-12-13). The volumes are
+# ext4 without the `discard` mount option, so blocks a filesystem frees stay
+# allocated in Longhorn until something trims them. Before this job nothing
+# did, and freed space only came back through manual trims.
+#
+# A trim reaches the live data (volume-head) and any removed snapshots next
+# to it, nothing older. Data deleted while a backup snapshot still holds it
+# (harbor-registry after its first GC: 95G per replica pinned by one weekly
+# snapshot) needs the snapshots removed and purged first:
+# scripts/ops/lh-reclaim.sh.
+#
+# Sunday 18:30 UTC: after the weekly backup (16:00) and clear of the hourly
+# runs at :00 (about 6 minutes each). A trim takes no backupstore lock.
+# Covers `default` and `no-backup` (CNPG volumes, prometheus-1); prometheus-0
+# and loki join through job-enable-recurring-jobs.yaml.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: weekly-trim
+  namespace: longhorn-system
+spec:
+  name: weekly-trim
+  cron: "30 18 * * 0"
+  task: filesystem-trim
+  groups:
+    - default
+    - no-backup
+  retain: 0
+  concurrency: 2
