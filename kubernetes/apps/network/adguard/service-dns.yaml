@@ -13,6 +13,10 @@ metadata:
 spec:
   type: LoadBalancer
   externalTrafficPolicy: Local
+  # MS-24: Cilium serves the LB IP itself (kube-proxy replacement + BGP), so the
+  # per-node NodePorts are unused. Existing ones are removed by hand once
+  # (docs/projects/policy-remediation.md, MS-24).
+  allocateLoadBalancerNodePorts: false
   selector:
     app.kubernetes.io/name: adguard
   ports:

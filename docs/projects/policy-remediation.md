@@ -271,12 +271,15 @@ without them.
     value). Nothing outside the cluster referenced their NodePorts. The
     LDAP and RADIUS Services still have no backends: their outposts don't
     exist yet (authentik README).
-  - Held until after the control-plane reboots: adguard-dns and kea-dhcp4,
-    one at a time, and the gateway. Cluster health's per-node checks use
-    the gateway's NodePort 31504 (`https://<node>:31504`); switch them to
-    10.77.20.60 first. The gateway's setting goes in a CiliumGatewayClassConfig
-    on the `cilium` GatewayClass, and the exposure note in the Gateway's
-    `spec.infrastructure.annotations`.
+  - adguard-dns and kea-dhcp4: flag set after the control-plane reboots.
+    The router's own DNS and every DHCP network point at the LB IP
+    10.77.20.53, not a node port (read-only RouterOS API), and Kea isn't
+    the LAN's DHCP server yet. The old NodePorts are removed by hand after
+    the sync, one Service at a time.
+  - The gateway: Cluster health's per-node checks use its NodePort 31504
+    (`https://<node>:31504`); switch them to 10.77.20.60 first. The gateway's
+    setting goes in a CiliumGatewayClassConfig on the `cilium` GatewayClass,
+    and the exposure note in the Gateway's `spec.infrastructure.annotations`.
   - Needs a decision: argocd-server and longhorn-frontend. Neither chart
     has the setting, and both also need a `homelab/exposure` note. The
     options are a separate LAN LoadBalancer Service on the same IP (with
