@@ -22,6 +22,7 @@ Gateway, so Authentik isn't involved.
 | `values.yaml` | External Postgres, secret wiring, 2 server replicas (spread across nodes), 1 worker, metrics |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `namespace.yaml` | The `authentik` namespace |
+| `serviceaccount-authentik-server.yaml` | The server pods' own ServiceAccount: no RBAC, no token (the server never calls the Kubernetes API; outpost management runs in the worker, on the chart's `authentik` account) |
 | `secret-authentik.sops.yaml` | `authentik-secret`: Authentik's secret key (SOPS/age encrypted) |
 | `cluster-authentik-db.yaml`, `podmonitor-authentik-db.yaml`, `secret-authentik-db.sops.yaml` | Its PostgreSQL (CNPG, 2 instances) and metrics |
 | `httproute.yaml`, `referencegrant.yaml` | `auth.jupitertech.net` via the Gateway, for LAN access (remote access arrives through cloudflared directly) |

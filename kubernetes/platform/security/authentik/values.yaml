@@ -34,6 +34,11 @@ global:
           key: password
 
 server:
+  # MS-15/MS-14: its own ServiceAccount (serviceaccount-authentik-server.yaml),
+  # no token. The server never calls the Kubernetes API; until 2026-12-13 it
+  # ran on `default`, which has no RBAC, so nothing it did could have used one.
+  serviceAccountName: authentik-server
+  automountServiceAccountToken: false
   metrics:
     enabled: true
     serviceMonitor:
@@ -60,6 +65,12 @@ server:
             topologyKey: kubernetes.io/hostname
 
 worker:
+  # MS-14: the worker manages outposts through the API (the chart's
+  # `authentik` ServiceAccount, Role and ClusterRole). It already ran on that
+  # account with the token mounted; naming it makes the chart write the pod's
+  # automountServiceAccountToken field.
+  serviceAccountName: authentik
+  automountServiceAccountToken: true
   metrics:
     enabled: true
     serviceMonitor:
