@@ -21,7 +21,7 @@ schedule, and serves the Kubernetes snapshot API.
 | `app.yaml` | Argo CD Application with two sources: the chart, and this folder. Not Server-Side Apply; has `ignoreDifferences` |
 | `values.yaml` | 3 replicas, control-plane tolerations, node-down pod deletion, disk pools from node labels, automatic engine upgrades, the NAS backup target (`defaultBackupStore`, no credentials for NFS), UI LoadBalancer IP, metrics |
 | `kustomization.yaml` | Lists this folder's own manifests |
-| `recurringjob.yaml` | one backup per hour: `hourly-backup` every hour except 16:00 UTC (kept 23), `daily-backup` at 16:00 (kept 30) |
+| `recurringjob.yaml` | one backup per hour: `hourly-backup` every hour except 16:00 UTC (kept 12), `daily-backup` at 16:00 Mon–Sat (kept 14), `weekly-backup` at 16:00 Sun (kept 8); `weekly-trim` (filesystem trim of every volume) Sun 18:30 UTC |
 | `storageclass-ssd.yaml` | `longhorn-ssd`, the **cluster default** class (SSD pool) |
 | `storageclass-nvme.yaml` | `longhorn-nvme`, opt-in fast class (NVMe pool) for databases |
 | `storageclass-nvme-single.yaml` | `longhorn-nvme-single`: NVMe pool, **one replica**, for big re-creatable data (Harbor's image store). No failover if its node is down |
