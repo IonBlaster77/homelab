@@ -34,7 +34,9 @@ spec:
           image: ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
           securityContext:
             # MS-13: read-only root. Runtime writes outside /app/config: npm's logs and
-            # update-notifier stamp in ~/.npm, Node's compile cache in /tmp (emptyDirs).
+            # update-notifier stamp in ~/.npm, Node's compile cache in /tmp, and
+            # Next.js's image cache in .next/cache (not in the image; created on the
+            # first /_next/image request). All emptyDirs.
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
@@ -85,6 +87,8 @@ spec:
               mountPath: /tmp
             - name: npm
               mountPath: /home/node/.npm
+            - name: next-cache
+              mountPath: /app/.next/cache
           livenessProbe:
             tcpSocket:
               port: 5055
@@ -111,6 +115,9 @@ spec:
         - name: npm
           emptyDir:
             sizeLimit: 64Mi
+        - name: next-cache
+          emptyDir:
+            sizeLimit: 256Mi
         - name: config
           persistentVolumeClaim:
             claimName: seerr-config
