@@ -1,0 +1,190 @@
+# Patches the .NET runtime and NuGet libraries of SELF-CONTAINED .NET apps in
+# a third-party image (patch-dotnet) and pushes the result to Harbor:
+# registry.jupitertech.net/homelab/patched/<name>:<tag>.
+# docs/projects/image-patching.md, ".NET apps".
+#
+# One pod per image:
+#   build:  a Python tooling stage copies the image's filesystem and runs
+#           patch-dotnet/dnfix.py on the copy: in each self-contained app
+#           folder (<app>.runtimeconfig.json with includedFrameworks) it
+#           replaces the runtime files with Microsoft's runtime packs of the
+#           requested patch release (same major.minor), and/or NuGet
+#           libraries with a newer package (same major unless allowMajor),
+#           and rewrites deps.json/runtimeconfig.json to the new versions.
+#           A file whose AssemblyVersion would change stops the build. The
+#           changed files go onto the unchanged upstream image as one layer.
+#           None of the app's own code runs.
+#   verify: Trivy on the upstream image and the built tarball; any new
+#           Critical/High stops the run.
+#   push:   crane pushes the verified image (only with push=true).
+# Shared-runtime images (/usr/share/dotnet, e.g. Recyclarr) aren't handled.
+# Nothing here deploys: switching an app to the patched image is a git change.
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: patch-dotnet
+  namespace: argo-builds
+spec:
+  serviceAccountName: argo-workflow
+  entrypoint: patch
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [talos4]
+  ttlStrategy:
+    secondsAfterCompletion: 86400
+  activeDeadlineSeconds: 3600
+  podMetadata:
+    labels:
+      homelab/job: patch-dotnet
+  arguments:
+    parameters:
+      # Upstream image (or the output of an earlier patch step), pinned by digest.
+      - name: source
+        value: registry.jupitertech.net/ghcr/linuxserver/prowlarr:3.1.0.5799-ls172@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      - name: target
+        value: registry.jupitertech.net/homelab/patched/prowlarr:3.1.0.5799-ls172-patched.19700101
+      # Space-separated: runtime=<x.y.z> (newest patch of the app's .NET) and/or
+      # <NuGet id>==<version> for libraries with Critical/High findings.
+      - name: fixes
+        value: ""
+      - name: allowMajor
+        value: ""
+      - name: push
+        value: "false"
+  volumes:
+    - name: work
+      emptyDir: {sizeLimit: 6Gi}
+    - name: buildkit-state
+      emptyDir: {}
+    - name: buildkit-tmp
+      emptyDir: {}
+    - name: registry-push
+      secret:
+        secretName: registry-push
+        items: [{key: .dockerconfigjson, path: config.json}]
+    - name: tpl
+      configMap: {name: patch-image-templates}
+    - name: scripts
+      configMap: {name: patch-dotnet-scripts}
+  templates:
+    - name: patch
+      initContainers:
+        - name: build
+          image: moby/buildkit:v0.35.2-rootless@sha256:0d706fe3ed5604c894881c3c2b15a15f786f90520c3e40d3954b93c03db52585
+          command: [sh, -euc]
+          args:
+            - |
+              c=/work/ctx
+              mkdir -p $c
+              cp /scripts/dnfix.py $c/
+              cat > $c/Dockerfile <<'EOF'
+              ARG SOURCE
+              ARG TOOL=registry.jupitertech.net/dockerhub/library/python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+              FROM ${SOURCE} AS target
+
+              FROM ${TOOL} AS tool
+              COPY --from=target / /target/
+              COPY dnfix.py /dnfix.py
+              ARG FIXES
+              ARG ALLOW_MAJOR
+              RUN python3 -I /dnfix.py /target /out /delta "$FIXES" "$ALLOW_MAJOR"
+
+              FROM scratch AS report
+              COPY --from=tool /out/ /
+
+              FROM target AS final
+              COPY --from=tool /delta/ /
+              EOF
+              b() {
+                log=/work/$1.log; shift
+                buildctl-daemonless.sh build --progress=plain --frontend=dockerfile.v0 \
+                  --local context=$c --local dockerfile=$c --opt platform=linux/amd64 \
+                  --opt build-arg:SOURCE="$SOURCE" --opt build-arg:FIXES="$FIXES" --opt build-arg:ALLOW_MAJOR="$ALLOW_MAJOR" \
+                  "$@" > $log 2>&1 || { echo "BUILD FAILED:"; grep -o 'DNFIX|.*' $log; grep -v -E 'sha256:|extracting|resolve ' $log | tail -30; exit 1; }
+              }
+              b report --opt target=report --output type=local,dest=/work/report
+              b final --opt target=final --output type=docker,name="$TARGET",dest=/work/out.tar
+              echo "--- dnfix report:"; cat /work/report/report.txt
+          env:
+            - {name: XDG_RUNTIME_DIR, value: /home/user/.local/tmp}
+            - {name: BUILDKITD_FLAGS, value: --oci-worker-no-process-sandbox}
+            - {name: SOURCE, value: "{{workflow.parameters.source}}"}
+            - {name: TARGET, value: "{{workflow.parameters.target}}"}
+            - {name: FIXES, value: "{{workflow.parameters.fixes}}"}
+            - {name: ALLOW_MAJOR, value: "{{workflow.parameters.allowMajor}}"}
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile: {type: Unconfined}
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "2", memory: 3Gi}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: buildkit-state, mountPath: /home/user/.local/share/buildkit}
+            - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+
+        - name: verify
+          image: docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          command: [sh, -euc]
+          args:
+            - |
+              for which in source target; do
+                if [ $which = source ]; then set -- "$SOURCE"; else set -- --input /work/out.tar; fi
+                trivy image -q --scanners vuln --severity CRITICAL,HIGH --platform linux/amd64 --timeout 20m \
+                  -f template --template @/tpl/findings.tpl "$@" | grep . | sort -u > /work/$which.txt || true
+                trivy image -q --scanners vuln --platform linux/amd64 --timeout 20m --ignore-unfixed \
+                  -f template --template @/tpl/findings.tpl "$@" | grep . | sort -u > /work/$which.any || true
+              done
+              for which in source target; do
+                echo "$which: fixable C/H $(grep -c '|fixable|' /work/$which.txt || true), unfixed C/H $(grep -c '|unfixed|' /work/$which.txt || true), fixable any severity $(grep -c . /work/$which.any || true)"
+              done
+              echo "--- C/H findings in target that are not in source (must be empty):"
+              comm -13 /work/source.txt /work/target.txt | tee /work/new.txt
+              echo "--- fixable C/H left in target:"
+              grep '|fixable|' /work/target.txt || echo "(none)"
+              if grep -q . /work/new.txt; then echo "NEW FINDINGS: not pushing"; exit 1; fi
+          env:
+            - {name: HOME, value: /work}
+            - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}
+            - {name: SOURCE, value: "{{workflow.parameters.source}}"}
+          securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 2Gi}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: tpl, mountPath: /tpl, readOnly: true}
+
+      container:
+        # Argo names this container "main" (kubectl logs -c main).
+        image: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+        command: [/busybox/sh, -euc]
+        args:
+          - |
+            if [ "$PUSH" != true ]; then echo "image NOT pushed (push=$PUSH): $TARGET"; exit 0; fi
+            ref=$(crane push /work/out.tar "$TARGET")
+            echo "image (pushed): $ref"
+        env:
+          - {name: DOCKER_CONFIG, value: /docker}
+          - {name: PUSH, value: "{{workflow.parameters.push}}"}
+          - {name: TARGET, value: "{{workflow.parameters.target}}"}
+        securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+        resources:
+          requests: {cpu: 50m, memory: 128Mi}
+          limits: {memory: 512Mi}
+        volumeMounts:
+          - {name: work, mountPath: /work}
+          - {name: registry-push, mountPath: /docker, readOnly: true}
