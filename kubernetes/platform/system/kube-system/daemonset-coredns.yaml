@@ -97,12 +97,17 @@ spec:
             periodSeconds: 10
             successThreshold: 1
             timeoutSeconds: 1
+          # Memory request by the sizing method (manifest-standards.md): 7-day
+          # p99 81Mi x 1.15, rounded up to 32Mi. 70Mi was below what most pods
+          # use once their cache fills (76-82Mi), which fired
+          # CriticalPodOverMemoryRequest after the 2026-12-13 reboots. The
+          # limit stays at upstream's 170Mi, about twice the 30-day max (82Mi).
           resources:
             limits:
               memory: 170Mi
             requests:
               cpu: 100m
-              memory: 70Mi
+              memory: 96Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -123,7 +128,10 @@ spec:
       priorityClassName: system-node-critical
       restartPolicy: Always
       schedulerName: default-scheduler
+      # The image already runs as 65532:65532 (distroless nonroot); this only
+      # makes the kubelet check it (require-run-as-nonroot).
       securityContext:
+        runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
       serviceAccountName: coredns
