@@ -1,0 +1,28 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable Photon OS packages updated by patch-photon (copa has no Photon
+# support). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md, "Photon OS images".
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/harbor-exporter, same digest),
+# so Harbor can start when it can't pull from itself.
+# Rollback: set the image in ../values.yaml back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage together with the chart
+# (group "harbor"); re-run patch-photon for the new tag and update `patched`
+# (and the .changes.txt) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/goharbor/harbor-exporter:v2.16.0
+# Pulled for patching through Harbor's Docker Hub proxy cache
+sourceProxy: registry.jupitertech.net/dockerhub
+source: registry.jupitertech.net/dockerhub/goharbor/harbor-exporter:v2.16.0@sha256:e3445a81c0a13a18f8b9a73ff11f0e83ab7e08474f7cac80b419abef4e782f4d
+patched: registry.jupitertech.net/homelab/patched/harbor-exporter:v2.16.0-patched.20261214@sha256:86b3d2afeae7239c21ac9de9cd0b61daf866becfc82df2243a1ba6f89d7223dc
+patchedOn: "2026-12-14"
+patcher: "patch-photon: tdnf update of the packages with fixable OS findings (Trivy 0.77.0)"
+results:
+  # From patch-photon's verify step. No new findings introduced.
+  before: {fixable: 86, unfixed: 2, fixableAnySeverity: 117}
+  after: {fixable: 2, unfixed: 2, fixableAnySeverity: 18}
+  remaining: "Go libraries in Harbor's own binaries (left for upstream): golang.org/x/net, google.golang.org/grpc"
+check: "Prometheus scrapes harbor-exporter (target up, harbor_* metrics present)"
+files:
+  changes: harbor-exporter.changes.txt   # what the patch changed (- upstream, + ours)
