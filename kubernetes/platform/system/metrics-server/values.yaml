@@ -1,9 +1,11 @@
 # Pinned ahead of the chart: 3.14.0 is the newest chart and still ships
-# v0.9.0. v0.9.1 is for Trivy findings (2026-11-08). Drop once a chart
-# ships >= v0.9.1.
+# v0.9.0. v0.9.1 is for Trivy findings (2026-11-08). Drop the tag override
+# once a chart ships >= v0.9.1, but keep a digest (MS-17).
+# MS-17: pinned by the multi-arch index digest; Renovate's helm-values
+# manager updates tag and digest together.
 image:
   repository: registry.k8s.io/metrics-server/metrics-server
-  tag: v0.9.1
+  tag: "v0.9.1@sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b"
 
 args:
   # Talos kubelets present self-signed serving certs — skip TLS verification.

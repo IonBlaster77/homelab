@@ -338,13 +338,14 @@
       "groupName": "plugin-barman-cloud"
     },
     {
-      "description": "Kyverno: the kyverno and kyverno-policies charts and the three images pinned by digest in values.yaml (MS-17) must move together, or a chart bump would keep running the old images.",
+      "description": "Kyverno: the kyverno and kyverno-policies charts and the four images pinned by digest in values.yaml (MS-17) must move together, or a chart bump would keep running the old images.",
       "matchPackageNames": [
         "kyverno",
         "kyverno-policies",
         "ghcr.io/kyverno/kyverno",
         "ghcr.io/kyverno/kyvernopre",
-        "ghcr.io/kyverno/reports-controller"
+        "ghcr.io/kyverno/reports-controller",
+        "ghcr.io/kyverno/kyverno-cli"
       ],
       "groupName": "kyverno"
     },

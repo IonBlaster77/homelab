@@ -22,6 +22,16 @@ global:
 upgrade:
   acknowledgeLegacyPoliciesNotEnforced: true
 
+# The CRD migration Job (a post-upgrade hook, so Argo CD runs it after each
+# chart sync). MS-17: pinned by digest like the other images; renovate.json
+# groups it with the chart.
+crds:
+  migration:
+    image:
+      registry: ghcr.io
+      repository: kyverno/kyverno-cli
+      tag: "v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4"
+
 config:
   webhooks:
     # The chart default excludes only kube-system. Also keep the webhook out of
