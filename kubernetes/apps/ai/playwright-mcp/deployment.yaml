@@ -64,6 +64,7 @@ spec:
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
             seccompProfile:
@@ -93,6 +94,8 @@ spec:
               mountPath: /opt/pw-output
             - name: pw-home
               mountPath: /home/pwuser
+            - name: tmp
+              mountPath: /tmp
 
       volumes:
         - name: pw-mcp-bin
@@ -105,6 +108,11 @@ spec:
           emptyDir: {}
         - name: pw-home
           emptyDir: {}
+        # MS-13: both containers run with a read-only root; npm, the browser
+        # download and Chromium's temporary profiles (--isolated) use /tmp.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
         # Chromium crashes tabs under load without real /dev/shm, same as
         # crawl4ai's dshm volume.
         - name: dshm
@@ -176,6 +184,7 @@ spec:
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
             seccompProfile:
@@ -190,6 +199,8 @@ spec:
               mountPath: /opt/pw-output
             - name: pw-home
               mountPath: /home/pwuser
+            - name: tmp
+              mountPath: /tmp
             - name: dshm
               mountPath: /dev/shm
           resources:
