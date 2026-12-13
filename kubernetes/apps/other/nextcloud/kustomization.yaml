@@ -29,6 +29,40 @@ resources:
   - referencegrant.yaml
   - networkpolicy.yaml
 patches:
+  # MS-07: the chart puts every probe on the nginx sidecar and none on the
+  # php-fpm container. TCP on php-fpm's port 9000 (`listen = 9000`). The
+  # entrypoint installs or upgrades Nextcloud *before* php-fpm listens, so a
+  # startup probe allows 30 minutes (3x the chart's nginx window) before
+  # liveness can restart it; a restart mid-upgrade would leave it in
+  # maintenance mode.
+  - target:
+      kind: Deployment
+      name: nextcloud
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: nextcloud
+      spec:
+        template:
+          spec:
+            containers:
+              - name: nextcloud
+                startupProbe:
+                  tcpSocket:
+                    port: 9000
+                  periodSeconds: 10
+                  failureThreshold: 180
+                readinessProbe:
+                  tcpSocket:
+                    port: 9000
+                  periodSeconds: 10
+                  failureThreshold: 3
+                livenessProbe:
+                  tcpSocket:
+                    port: 9000
+                  periodSeconds: 20
+                  failureThreshold: 6
   # MS-14/MS-15: run the app and its cron job on their own ServiceAccount with
   # no API token (serviceaccount-nextcloud.yaml says why this isn't a value).
   - target:
