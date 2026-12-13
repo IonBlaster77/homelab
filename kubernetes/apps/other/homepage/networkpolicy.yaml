@@ -88,6 +88,10 @@ spec:
 # Widget and site-monitor targets inside the cluster, by namespace and pod
 # port (policy sees the pod port, not the Service port). Each destination's
 # own policy still decides whether Homepage gets in.
+# Public names (*.jupitertech.net) resolve to the Gateway inside the cluster
+# too, and Cilium's Gateway proxy checks this policy against the route's
+# backend pod: a site monitor or widget on a public name needs its backend's
+# namespace and pod port here, or the proxy answers 403.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -244,6 +248,39 @@ spec:
       toPorts:
         - ports:
             - port: "3000"
+              protocol: TCP
+    # Through the Gateway only (site monitors on public names).
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: nextcloud
+      toPorts:
+        - ports:
+            - port: "8080"   # cloud.jupitertech.net (nginx)
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: matrix
+      toPorts:
+        - ports:
+            - port: "8008"   # matrix.jupitertech.net (haproxy -> synapse)
+              protocol: TCP
+            - port: "8010"   # .well-known (haproxy)
+              protocol: TCP
+            - port: "8080"   # matrix-authentication-service
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: langfuse
+      toPorts:
+        - ports:
+            - port: "3000"   # langfuse.jupitertech.net
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: paperclip
+      toPorts:
+        - ports:
+            - port: "3100"   # paperclip.jupitertech.net
               protocol: TCP
 ---
 # Music Assistant runs on the host network (talos4), so it is the host or a
