@@ -9,9 +9,18 @@ automountServiceAccountToken: true
 # MS-17: images pinned by digest (the chart default is the same tag without
 # one). Renovate updates tag and digest; renovate.json groups them with the
 # chart, so a chart bump and its images land in one PR.
+#
+# Controller, webhook and cainjector run our patched copies (Go rebuilt with
+# fixed libraries; supply-chain/cert-manager-*.patch.yaml), from GHCR so they
+# can start while Harbor is down (nodes pull through Harbor's ghcr proxy and
+# fall back to ghcr.io). Rollback, per component: repository
+# quay.io/jetstack/cert-manager-<component> and the upstream tag below.
+#   controller  v1.21.3@sha256:9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc
+#   webhook     v1.21.3@sha256:055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458
+#   cainjector  v1.21.3@sha256:083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f
 image:
-  repository: quay.io/jetstack/cert-manager-controller
-  tag: "v1.21.3@sha256:9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc"
+  repository: ghcr.io/ionblaster77/patched/cert-manager-controller
+  tag: "v1.21.3-patched.20261213@sha256:1bdcd32a30ccdef0c7eb9b3820dc1181aeb39079560b4947a0dc9a3b1e6a1a4d"
 startupapicheck:
   image:
     repository: quay.io/jetstack/cert-manager-startupapicheck
@@ -40,8 +49,8 @@ tolerations:
     effect: "NoSchedule"
 webhook:
   image:
-    repository: quay.io/jetstack/cert-manager-webhook
-    tag: "v1.21.3@sha256:055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458"
+    repository: ghcr.io/ionblaster77/patched/cert-manager-webhook
+    tag: "v1.21.3-patched.20261213@sha256:be0425917f36eef03aea61c89e7bc0fe7a42099c59888842fcb2ba775353df2c"
   # MS-14: the webhook reads its serving Secret through the API.
   automountServiceAccountToken: true
   # ~26 MiB typical, 62 MiB peak
@@ -57,8 +66,8 @@ webhook:
       effect: "NoSchedule"
 cainjector:
   image:
-    repository: quay.io/jetstack/cert-manager-cainjector
-    tag: "v1.21.3@sha256:083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f"
+    repository: ghcr.io/ionblaster77/patched/cert-manager-cainjector
+    tag: "v1.21.3-patched.20261213@sha256:b41dea7de561c797dc27e9c0f58d78398383d2d54c7eabe86024f6f91d4a7717"
   # MS-14: cainjector patches CA bundles through the API.
   automountServiceAccountToken: true
   # ~145 MiB typical, 167 MiB peak
