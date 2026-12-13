@@ -26,3 +26,14 @@ resources:
   - httproute.yaml
   - referencegrant.yaml
   - networkpolicy.yaml
+patches:
+  # MS-24: the chart has no allocateLoadBalancerNodePorts value. Cilium serves the
+  # LB IP itself (kube-proxy replacement + BGP), so the per-node NodePort is unused.
+  # Existing ones are removed by hand once (docs/projects/policy-remediation.md, MS-24).
+  - target:
+      kind: Service
+      name: forgejo-ssh
+    patch: |-
+      - op: add
+        path: /spec/allocateLoadBalancerNodePorts
+        value: false

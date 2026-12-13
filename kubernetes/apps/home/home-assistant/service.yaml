@@ -35,6 +35,10 @@ metadata:
 spec:
   type: LoadBalancer
   loadBalancerIP: 10.77.20.65
+  # MS-24: Cilium serves the LB IP itself (kube-proxy replacement + BGP), so the
+  # per-node NodePorts are unused. Existing ones are removed by hand once
+  # (docs/projects/policy-remediation.md, MS-24).
+  allocateLoadBalancerNodePorts: false
   # Preserve the real client IP for LAN callers. Without this, kube-proxy-style
   # SNAT would make every device look like it came from a node, which breaks
   # HA's trusted_proxies logic and its per-client login banning.
