@@ -7,6 +7,15 @@ loki:
     repository: grafana/loki
     # MS-17: pinned by digest; Renovate updates tag and digest together.
     tag: "3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e"
+  # MS-07: the chart sets readiness (/ready) but no liveness. TCP on the HTTP
+  # port, not /ready: /ready fails while Loki replays its WAL after a restart,
+  # and a liveness restart then would only start the replay over.
+  livenessProbe:
+    tcpSocket:
+      port: http-metrics
+    initialDelaySeconds: 30
+    periodSeconds: 20
+    failureThreshold: 6
   # Pod Security restricted (MS-08): add the RuntimeDefault seccomp profile
   # (every kubelet already defaults to it) to the chart defaults, which
   # Helm merges in: uid/gid 10001, runAsNonRoot, fsGroup.
@@ -105,6 +114,20 @@ sidecar:
   # kind today). Bound to the ConfigMaps-only ClusterRole below.
   rules:
     resource: configmap
+  # MS-07: k8s-sidecar serves /healthz on 8080 (checked: 200). Loki itself
+  # uses 3100, 9095 and 7946, so the port is free in this pod.
+  readinessProbe:
+    httpGet:
+      path: /healthz
+      port: 8080
+    periodSeconds: 30
+  livenessProbe:
+    httpGet:
+      path: /healthz
+      port: 8080
+    initialDelaySeconds: 15
+    periodSeconds: 30
+    failureThreshold: 4
   # loki-sc-rules (MS-03): ~78 MiB typical, 96 MiB 7-day peak, ~19m CPU p95.
   resources:
     requests:
