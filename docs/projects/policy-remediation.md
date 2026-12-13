@@ -224,9 +224,32 @@ without them.
   flag flips, and Argo CD doesn't own those fields, so it is a one-off
   `kubectl patch` per Service (remove `spec.ports[*].nodePort`) after the
   flag syncs.
-- **First:** check nothing uses a node IP + port. Hubble, over a week:
-  `hubble observe --to-port <nodePort> --since 168h` for each port in
-  `kubectl get svc -A -o wide | grep LoadBalancer`.
+- **First:** check nothing uses a node IP + port. Traffic data can't show it:
+  Cilium translates a NodePort request to the backend before Hubble or its
+  conntrack table records it (tested 2026-12-13: a request to
+  `talos1:31504` got an answer but left no trace under 31504). Check
+  configuration instead: the repo, ConfigMaps, blackbox Probes, Homepage,
+  the cloudflared config and the MikroTik NAT rules (read-only API).
+- **Removing the old ports**, after the flag has synced (repeat the `remove`
+  for each port index):
+  `kubectl -n <ns> patch svc <name> --type=json -p '[{"op":"remove","path":"/spec/ports/0/nodePort"}]'`.
+  The LB IP stays and keeps answering (tested on a throwaway Service). A
+  revert re-allocates *new* random ports, not the old numbers.
+- **Status 2026-12-13:**
+  - Flag set for authentik-ldap, authentik-radius, home-assistant-lan,
+    log-receiver and forgejo-ssh (a kustomize patch, since the chart has
+    no value). Nothing outside the cluster referenced their NodePorts.
+  - Held until after the control-plane reboots: adguard-dns and kea-dhcp4,
+    one at a time, and the gateway. Cluster health's per-node checks use
+    the gateway's NodePort 31504 (`https://<node>:31504`); switch them to
+    10.77.20.60 first. The gateway's setting goes in a CiliumGatewayClassConfig
+    on the `cilium` GatewayClass, and the exposure note in the Gateway's
+    `spec.infrastructure.annotations`.
+  - Needs a decision: argocd-server and longhorn-frontend. Neither chart
+    has the setting, and both also need a `homelab/exposure` note. The
+    options are a separate LAN LoadBalancer Service on the same IP (with
+    the chart Service as ClusterIP), or no LAN IP at all (both already
+    have HTTPRoutes).
 
 ### MS-24: argocd-server and longhorn-frontend on LAN IPs
 
