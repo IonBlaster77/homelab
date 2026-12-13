@@ -15,9 +15,39 @@ spec:
     spec:
       serviceAccountName: adguard-sync
       automountServiceAccountToken: false
+      # Non-root, read-only (MS-08, MS-13), the linuxserver.io recipe from
+      # prowlarr (docs/projects/policy-remediation.md, MS-13): s6-overlay runs as
+      # the pod's user and skips its root-only steps. No volume to own: the
+      # config is a read-only Secret file (mode 0644).
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # The image only enters its non-root mode when /run is owned by a
+        # non-root user, and an emptyDir is always created root-owned. This
+        # makes a 1000-owned directory that the main container mounts as /run
+        # (subPath).
+        - name: make-run-dir
+          image: ghcr.io/linuxserver/adguardhome-sync:v0.10.2-ls185@sha256:2df8a42f56f1b7ccb4193121e4cf28b974b8eafb5b338df26f5cfc4704928f4b
+          command: ["/bin/mkdir", "-p", "/x/run"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: run
+              mountPath: /x
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 32Mi
       containers:
         - name: sync
           # Pinned, and deliberately held one release back. Upstream v0.9.2
@@ -34,6 +64,31 @@ spec:
           image: ghcr.io/linuxserver/adguardhome-sync:v0.10.2-ls185@sha256:2df8a42f56f1b7ccb4193121e4cf28b974b8eafb5b338df26f5cfc4704928f4b
           # Sized 2026-11-07: ~36 MiB typical, 59 MiB 30-day peak. Not
           # critical (DNS keeps working without it), so default priority.
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: api
+              containerPort: 8080
+          # MS-07. Both only say the process and its API are up: /healthz stays
+          # 200 even while syncs fail (tested). Sync failures show in the log
+          # and on /api/v1/status.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: api
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: api
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            failureThreshold: 3
           resources:
             requests:
               cpu: 10m
@@ -45,6 +100,12 @@ spec:
               mountPath: /config/adguardhome-sync.yaml
               subPath: config.yaml
               readOnly: true
+            # s6-overlay's runtime state.
+            - name: run
+              mountPath: /run
+              subPath: run
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: config
           secret:
@@ -52,3 +113,10 @@ spec:
             items:
               - key: config.yaml
                 path: config.yaml
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
