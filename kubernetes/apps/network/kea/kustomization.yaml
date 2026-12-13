@@ -21,3 +21,4 @@ resources:
   - service.yaml
   - serviceaccount-kea-grafana-grants.yaml
   - job-grafana-grants.yaml
+  - networkpolicy.yaml

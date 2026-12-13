@@ -31,6 +31,7 @@ AdGuard (`10.77.20.53`) as their DNS server.
 | `deployment.yaml` | `kea-dhcp4`, with a `kea-admin` init container that creates or upgrades the schema |
 | `service.yaml` | Pinned LoadBalancer for DHCP and a ClusterIP (`kea-ctrl-agent`) for the management API |
 | `job-grafana-grants.yaml` | PostSync hook that grants `grafana_ro` read access to the lease tables |
+| `networkpolicy.yaml` | Default deny (MS-10) plus DHCP from the router's relays, the API for Homepage and the blackbox probe, and the database's operator, backup, metrics and reader traffic |
 
 ## Gotchas
 
@@ -43,10 +44,10 @@ AdGuard (`10.77.20.53`) as their DNS server.
   `["dhcp4"]`.
 - **The API has no credentials.** Kea 3.x requires an `authentication`
   block on an HTTP control socket; the empty `clients` list means none are
-  checked, as before the upgrade. Anything in the cluster that can reach
-  :8000 can run any command (including `config-set` and lease deletion).
-  Lock this down (a CiliumNetworkPolicy, or `clients` with a password file)
-  before Kea becomes the live DHCP server.
+  checked, as before the upgrade. Whatever can reach :8000 can run any
+  command (including `config-set` and lease deletion), so
+  `networkpolicy.yaml` admits only Homepage and the blackbox probe. Add
+  `clients` with a password file too before Kea becomes the live DHCP server.
 - **The schema is managed by `kea-admin`.** The `db-schema` init container
   runs `kea-admin db-init` on an empty database and `kea-admin db-upgrade`
   otherwise (a no-op when current). `kea-dhcp4` refuses to start against
@@ -67,3 +68,5 @@ AdGuard (`10.77.20.53`) as their DNS server.
 - **Not the active DHCP server yet.** The MikroTik router still answers DHCP
   on the LAN, and Kea has handed out no leases. See the network notes before
   switching relays over.
+  The DHCP rule in `networkpolicy.yaml` comes from the config, not traffic:
+  during the switch, watch `hubble observe -n kea --port 67 --verdict DROPPED`.
