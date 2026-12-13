@@ -63,7 +63,16 @@ machine:
             # Longhorn already fills ~45%, every unused image goes.
             imageGCHighThresholdPercent: 50
             imageGCLowThresholdPercent: 45
-            imageMaximumGCAge: 720h
+            # Keep only images this node runs (decided 2026-12-13): an image
+            # no container here has used for 2 hours is deleted, whatever the
+            # disk usage (was 720h). Every registry is proxied by Harbor on
+            # the LAN with fallback to upstream, so a pull is quick. The 2h
+            # grace keeps hourly CronJob images and quick reschedules cached.
+            # Cost: images only in Harbor (registry.jupitertech.net/homelab/*,
+            # e.g. kea, home-assistant) can't start on a new node while Harbor
+            # is down. In-use images are never deleted, so a cold start still
+            # finds each pod's image on the node it last ran on.
+            imageMaximumGCAge: 2h
         # The `disableManifestsDirectory` field configures the kubelet to get static pod manifests from the /etc/kubernetes/manifests directory.
         disableManifestsDirectory: true
         # # The `ClusterDNS` field is an optional reference to an alternative kubelet clusterDNS ip list.
@@ -447,8 +456,8 @@ sops:
             THhqZmpvN2czR3NNQXNscEFETG1uNWMKDAkR6J0Qwih9AiLTee1Clx/UIWxuwzpd
             N2m4LUkVU4+v3buDVbYB5mo5iRsrH5UOQyYNEtw5DqVYpBHlmKfF8g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-13T13:46:39Z"
-    mac: ENC[AES256_GCM,data:S9dA8BEkjDuFZIWJAIclSeDXIDhGP3CUO06R14p5BFUNjO3G64K8EZFpf3HoW+Ut2csZ9ZWHLVBCwwbP6gqFtKf3npWssTKMiM4gQat0511d4V9EifZKos8PpeWYozvIYS/o7YITL1PMZ7iHPXV4k1YSSsE2qUwI+ecKgU/TVos=,iv:fUh/vTzl+YMJkZ7GXXFnp4q6DcHSXO2UCDVq/YFxd0o=,tag:XzVclhDZhEUgO9LZKbyVRw==,type:str]
+    lastmodified: "2026-12-13T13:49:35Z"
+    mac: ENC[AES256_GCM,data:ks1NOuNrNXaA03APE2RkKpX3Yz/G1cOpv/MuGqsid+Zi+ca7JKVUfNDyfwRKX4jHWLwd+rahrAWIug/JIOBODaCMOJtNAGodr0WaMfcxigEAKxuC7fX9atnrIyVdPod5BEA93DetMfLhL47xwjngPmAagFXQY1ewDNAQGmuABCQ=,iv:OYQotpIBejJY3FbOtGK9jQnVMR+hxFmZr1sj46Evyeg=,tag:zrGVNTo+V4aCIeywLvwlGA==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
 ---
@@ -470,7 +479,7 @@ sops:
             THhqZmpvN2czR3NNQXNscEFETG1uNWMKDAkR6J0Qwih9AiLTee1Clx/UIWxuwzpd
             N2m4LUkVU4+v3buDVbYB5mo5iRsrH5UOQyYNEtw5DqVYpBHlmKfF8g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-13T13:46:39Z"
-    mac: ENC[AES256_GCM,data:S9dA8BEkjDuFZIWJAIclSeDXIDhGP3CUO06R14p5BFUNjO3G64K8EZFpf3HoW+Ut2csZ9ZWHLVBCwwbP6gqFtKf3npWssTKMiM4gQat0511d4V9EifZKos8PpeWYozvIYS/o7YITL1PMZ7iHPXV4k1YSSsE2qUwI+ecKgU/TVos=,iv:fUh/vTzl+YMJkZ7GXXFnp4q6DcHSXO2UCDVq/YFxd0o=,tag:XzVclhDZhEUgO9LZKbyVRw==,type:str]
+    lastmodified: "2026-12-13T13:49:35Z"
+    mac: ENC[AES256_GCM,data:ks1NOuNrNXaA03APE2RkKpX3Yz/G1cOpv/MuGqsid+Zi+ca7JKVUfNDyfwRKX4jHWLwd+rahrAWIug/JIOBODaCMOJtNAGodr0WaMfcxigEAKxuC7fX9atnrIyVdPod5BEA93DetMfLhL47xwjngPmAagFXQY1ewDNAQGmuABCQ=,iv:OYQotpIBejJY3FbOtGK9jQnVMR+hxFmZr1sj46Evyeg=,tag:zrGVNTo+V4aCIeywLvwlGA==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
