@@ -1,0 +1,122 @@
+# MS-10: default deny for the cert-manager namespace, plus what cert-manager
+# uses. Built from Hubble flow metrics since they started (2026-11-29..12-13)
+# and the controller's flags. Kubelet probes come from the host and Cilium
+# always allows those.
+#
+# The webhook's failurePolicy is Fail: if the API server can't reach it, every
+# create or update of a cert-manager resource is rejected. After any change
+# here, check with `kubectl apply --dry-run=server` of a Certificate (dry runs
+# still call the webhook).
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cert-manager-default-deny
+  namespace: cert-manager
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+# Every pod (controller, cainjector, webhook, and the chart's startupapicheck
+# hook Job) talks to the API server; DNS for the controller's lookups.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cert-manager-allow-apiserver-and-dns
+  namespace: cert-manager
+spec:
+  endpointSelector: {}
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+---
+# ACME DNS-01: Let's Encrypt and the Cloudflare API on 443, and the
+# propagation self-check against the recursive resolvers in values.yaml
+# (--dns01-recursive-nameservers=1.1.1.1:53,8.8.8.8:53). Hubble saw the 443
+# traffic; the resolver rule comes from the flags. The self-check only runs
+# while a challenge is pending, and the one reissue in the window (12-04)
+# shows no resolver traffic, likely because Let's Encrypt reused a recent
+# authorization.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cert-manager-controller-allow-acme
+  namespace: cert-manager
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: cert-manager
+      app.kubernetes.io/component: controller
+  egress:
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toCIDR:
+        - 1.1.1.1/32
+        - 8.8.8.8/32
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+---
+# Admission calls from the API server to the webhook (Service 443 -> pod
+# port `https`, 10250). On a control-plane node the caller is the host;
+# from elsewhere it is the kube-apiserver identity (remote-node as well).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cert-manager-webhook-allow-apiserver
+  namespace: cert-manager
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: webhook
+      app.kubernetes.io/component: webhook
+  ingress:
+    - fromEntities:
+        - kube-apiserver
+        - remote-node
+      toPorts:
+        - ports:
+            - port: https
+              protocol: TCP
+---
+# Prometheus scrapes all three components (http-metrics, 9402).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cert-manager-allow-metrics
+  namespace: cert-manager
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: http-metrics
+              protocol: TCP

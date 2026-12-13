@@ -8,3 +8,4 @@ resources:
   - secret-cloudflare.sops.yaml
   - clusterissuer-staging.yaml
   - clusterissuer-prod.yaml
+  - networkpolicy.yaml
