@@ -57,11 +57,11 @@ existingSecretSecretKey: harbor-secrets
 # v2.15.4 with ~160 fixable Criticals (curl/expat in Photon). Renovate's
 # helm-values manager tracks these repository/tag pairs. Keep all eight on the
 # same version: they are released and tested together.
-# v2.16.0 (2026-11-28) runs on chart 1.19.4: chart 1.20.0 (= 2.16.0, not yet
-# published) only changes the bundled Redis image to Valkey (we use external
-# Redis), HTTPRoute filters/timeouts and pre-upgrade Job resources. Bump the
-# chart when it ships. 2.16 migrates the registry DB on first start (one-way;
-# backup harbor-db-pre-2-16 taken first).
+# v2.16.0 (2026-11-28) first ran on chart 1.19.4; chart 1.20.0 (= 2.16.0)
+# replaced it on 2026-12-09 (kustomization.yaml). It only changed the bundled
+# Redis image to Valkey (we use external Redis), HTTPRoute filters/timeouts and
+# pre-upgrade Job resources. 2.16 migrates the registry DB on first start
+# (one-way; backup harbor-db-pre-2-16 taken first).
 core:
   serviceAccountName: harbor-core  # MS-15: own account (serviceaccounts.yaml)
   image:
