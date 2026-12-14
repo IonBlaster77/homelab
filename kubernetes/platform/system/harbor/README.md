@@ -128,9 +128,10 @@ port 8001.
     (filter `homelab/patched/**`). The policy copies images only, on
     every push, and never deletes or overwrites anything on GHCR. `STATUS=1`
     shows the last runs.
-  - **Using a copy:** a component that must start without Harbor (Harbor
-    itself, Longhorn core, cert-manager) references
-    `ghcr.io/ionblaster77/patched/<name>:<tag>@sha256:...`. Check the copy
+  - **Using a copy:** every patched workload references
+    `ghcr.io/ionblaster77/patched/<name>:<tag>@sha256:...` (at first only
+    the ones that must start without Harbor; all of them since 2026-12-15,
+    so any patched app can start on any node while Harbor is down). Check the copy
     exists on GHCR before merging (`crane digest` through Harbor's `ghcr`
     proxy, below): the copy runs right after the push, but a manifest that
     points at a missing copy can't pull.

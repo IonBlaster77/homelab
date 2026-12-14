@@ -136,8 +136,9 @@ Copa upstream treats these as report/database mismatches (issue #559,
   `harbor-*` images since 2026-12-12, naming rule in the Harbor README; all of
   them since 2026-12-14). A component that must start without Harbor
   references the `ghcr.io/...` name, pinned by digest: nodes pull it through
-  Harbor's ghcr proxy and fall back to ghcr.io when Harbor is down. Other
-  apps may do the same; new rollouts use the `ghcr.io/...` name. The packages are private: Harbor's
+  Harbor's ghcr proxy and fall back to ghcr.io when Harbor is down. Since
+  2026-12-15 every patched workload does this (Longhorn UI moves at its next
+  re-patch), and new rollouts use the `ghcr.io/...` name. The packages are private: Harbor's
   ghcr proxy and every Talos node log in with a read-only token (Harbor
   README, "Copy of patched images on GHCR").
 - OS packages only by default. Library patching and Go rebuilds (patch-go) are

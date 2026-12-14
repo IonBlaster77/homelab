@@ -21,7 +21,7 @@ nginx:
   image:
     # Our Copacetic-patched copy of nginxinc/nginx-unprivileged:1.31.7-alpine (OS
     # packages; fixable Critical/High 20 -> 0): supply-chain/nginx-unprivileged.patch.yaml.
-    repository: registry.jupitertech.net/homelab/patched/nginx-unprivileged
+    repository: ghcr.io/ionblaster77/patched/nginx-unprivileged
     tag: "1.31.7-alpine-patched.20261129@sha256:62117f37c5c5365c21af2d2c8b915312ef17e06c34d75bfc54a36a4a36017188"
   containerPort: 8080
   securityContext:
