@@ -14,6 +14,20 @@ alloy:
           fieldPath: spec.nodeName
   mounts:
     varlog: true
+  # MS-07. The chart already sets readiness (/-/ready). Liveness uses the
+  # same endpoint, not /-/healthy: /-/healthy fails whenever any component is
+  # unhealthy (e.g. loki.write while Loki is down), and a restart can't fix
+  # that. Lenient: restarts only after ~3 min of no answer. The
+  # config-reloader sidecar has no probe setting in the chart; it's covered
+  # by the alloy-config-reloader Kyverno exception.
+  livenessProbe:
+    httpGet:
+      path: /-/ready
+      port: 12345
+    initialDelaySeconds: 30
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 6
   resources:
     requests:
       cpu: 50m
