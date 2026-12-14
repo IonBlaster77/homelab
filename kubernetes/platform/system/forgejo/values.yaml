@@ -12,7 +12,7 @@ image:
   # Our Copacetic-patched copy of code.forgejo.org/forgejo/forgejo:17.0.3-rootless
   # (OS packages; fixable Critical/High 7 -> 0): supply-chain/forgejo.patch.yaml.
   # fullOverride wins over registry/repository/tag; keep tag in step with it.
-  fullOverride: registry.jupitertech.net/homelab/patched/forgejo:17.0.3-rootless-patched.20261212@sha256:50059a6a6a081a0dce9b63424d8cbd7093c95c632e899db101681ea79047e315
+  fullOverride: ghcr.io/ionblaster77/patched/forgejo:17.0.3-rootless-patched.20261212@sha256:50059a6a6a081a0dce9b63424d8cbd7093c95c632e899db101681ea79047e315
 
 # One replica on an RWO volume. The chart's default is Recreate, which is
 # fine for a Deployment created with it (see feedback on RWO strategies).
