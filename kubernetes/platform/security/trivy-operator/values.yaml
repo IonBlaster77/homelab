@@ -12,14 +12,19 @@ operator:
   # every scan (downloaded once, refreshed by the server). Scan jobs run in
   # ClientServer mode against it. Completely separate from Harbor's own Trivy.
   builtInTrivyServer: true
-  # ONE scan job at a time. A job is one pod with a Trivy container per image
-  # in the workload, all running in parallel (cilium: 7, hermes: 10), each
-  # pulling and unpacking its image. Two such jobs at once on talos1 set off
-  # Talos' OOM controller twice on 2026-11-07 (memory-pressure trigger, not
-  # free RAM: >9 GiB stayed available). It kills only pods WITHOUT a memory
-  # limit, so the scans survived and kube-apiserver, the Longhorn
-  # instance-manager, Grafana and the Argo controller were killed instead.
-  scanJobsConcurrentLimit: 1
+  # Up to TWO scan jobs at once, never two on the same node (the pod
+  # anti-affinity in trivyOperator.scanJobAffinity below). A job is one pod
+  # with a Trivy container per image in the workload, all running in parallel
+  # (cilium: 7, hermes: 10), each pulling and unpacking its image. Two such
+  # jobs at once on ONE node (talos1) set off Talos' OOM controller twice on
+  # 2026-11-07 (memory-pressure trigger, not free RAM: >9 GiB stayed
+  # available). It kills only pods WITHOUT a memory limit, so the scans
+  # survived and kube-apiserver, the Longhorn instance-manager, Grafana and
+  # the Argo controller were killed instead. One job per node keeps every
+  # node at the old one-job load. Keep this equal to the number of nodes the
+  # scan affinity allows: 2 (talos5, talos6) now, 3 once talos4 is back.
+  # Was 1 until 2026-12-14.
+  scanJobsConcurrentLimit: 2
   # Big images (the Hermes agent is ~2 GB) take longer than the 5m default,
   # and scans run CPU-throttled (500m limit). Must be >= trivy.timeout below,
   # or the job is killed before Trivy gives up.
@@ -82,7 +87,7 @@ trivyOperator:
   # Skip Longhorn's recurring-job CronJobs (and the Jobs/Pods they spawn).
   # longhorn-manager rewrites these CronJobs constantly (generation ~128k by
   # 2026-11-08), and every rewrite made Trivy rescan the same image: ~44 scan
-  # jobs an hour, starving the one-at-a-time scan queue. No coverage is lost:
+  # jobs an hour, starving the scan queue. No coverage is lost:
   # they run longhorn-manager, which the longhorn-manager DaemonSet still gets
   # scanned for. Keyed on recurring-job.longhorn.io, NOT longhorn.io/managed-by
   # (that one is also on the instance-manager pods).
@@ -91,18 +96,38 @@ trivyOperator:
   # (scan bursts set off the 2026-11-07 OOM storms). They are retried by the
   # operator. See docs/projects/oom-protection.md.
   scanJobPodPriorityClassName: homelab-batch
-  # Scan jobs stay off talos4 (its BX500 is both the ephemeral disk and a
-  # Longhorn disk: heavy scratch writes push other volumes read-only) and off
-  # talos2 (16 GiB, kernel memory leak). Image layers are unpacked into the
-  # scan pod's /tmp, so this is where the disk I/O lands.
+  # Scan jobs run on workers only, one per node, and not on talos4 yet
+  # (2026-12-14). Image layers are unpacked into the scan pod's /tmp, on the
+  # node's system disk: a few MiB to ~300 MiB of bursty writes a job.
+  # - Control planes (talos1-3): their SATA system disk is also etcd's disk.
+  #   Scans landing there pushed etcd commits past 250 ms (talos3,
+  #   2026-12-13), and other heavy pods on that disk have stalled etcd for
+  #   seconds and made controllers lose their leases. talos2 also has only
+  #   16 GiB and a kernel memory leak (why it was excluded before).
+  # - talos4: its BX500 system disk is also a Longhorn disk (15 replicas) and
+  #   stalls under bursts (up to 471 ms write latency): heavy scratch writes
+  #   push other volumes read-only. Drop the NotIn term (and raise
+  #   scanJobsConcurrentLimit to 3) once that disk is replaced.
+  # - The pod anti-affinity keeps two scan jobs off one node. The label is set
+  #   by the operator on every scan pod (vulnerabilityReport.scanner=Trivy).
+  # The biggest jobs (~9 images x 512 MiB requested) may fit only on talos5;
+  # they wait for it, which is harmless for a daily rescan.
   scanJobAffinity:
     nodeAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
           - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
               - key: kubernetes.io/hostname
                 operator: NotIn
-                values: [talos2, talos4]
+                values: [talos4]
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              vulnerabilityReport.scanner: Trivy
+          topologyKey: kubernetes.io/hostname
 
 trivy:
   # Scanner image, pinned ahead of chart 0.38.1 (newest, ships 0.76.1).
