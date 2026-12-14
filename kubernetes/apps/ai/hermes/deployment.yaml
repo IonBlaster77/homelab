@@ -23,7 +23,7 @@ spec:
         hermes/config-fragment-rev: "2026-11-21-gpt6-models"
         # Bump when a configmap-skill-*.yaml changes: skills are subPath
         # mounts, which never update in a running pod.
-        hermes/skills-rev: "2026-11-21-alert-triage-1.4.0"
+        hermes/skills-rev: "2026-12-14-alert-triage-1.5.0"
     spec:
       automountServiceAccountToken: false
       securityContext:

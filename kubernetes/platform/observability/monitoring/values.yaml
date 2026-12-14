@@ -264,6 +264,10 @@ prometheus:
               storage: 50Gi
 
 grafana:
+  # Show times in Adelaide time. The chart stamps this into every bundled
+  # dashboard (its default, "utc", pins them all to UTC whatever the user's
+  # preference); grafana.ini date_formats below covers the other dashboards.
+  defaultDashboardsTimezone: Australia/Adelaide
   # MS-22: bind to the ConfigMaps-only role instead of the chart's
   # ConfigMaps+Secrets one (clusterrole-grafana-sidecar.yaml).
   rbac:
@@ -344,6 +348,10 @@ grafana:
     # Keep the versions bundled in the (pinned) image instead.
     plugins:
       preinstall_disabled: true
+    # Default timezone for every user and for dashboards that don't pin
+    # their own (Grafana stores times in UTC and converts for display).
+    date_formats:
+      default_timezone: Australia/Adelaide
   service:
     type: ClusterIP
   # Community dashboards, auto-downloaded from grafana.com at pod start
