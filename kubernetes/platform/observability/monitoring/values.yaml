@@ -303,10 +303,42 @@ grafana:
       tag: "2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"
     # MS-22: ConfigMaps only (nothing comes from a Secret); see
     # clusterrole-grafana-sidecar.yaml.
+    # MS-07. Both sidecars serve /healthz on $HEALTH_PORT, which defaults to
+    # 8080 in each, so only the first to start could bind it (the other's
+    # health server failed). Give each its own port, then probe whichever
+    # port the container was given: the chart has one probe setting shared
+    # by every sidecar, so an exec probe reads $HEALTH_PORT (the image has
+    # python3, no curl). /healthz is 200 once the sidecar's watch is up.
     dashboards:
       resource: configmap
+      env:
+        HEALTH_PORT: "8084"
     datasources:
       resource: configmap
+      env:
+        HEALTH_PORT: "8082"
+    readinessProbe:
+      exec:
+        command:
+          - python3
+          - -c
+          - >-
+            import os, urllib.request;
+            urllib.request.urlopen('http://127.0.0.1:%s/healthz' % os.environ['HEALTH_PORT'], timeout=5)
+      periodSeconds: 30
+      timeoutSeconds: 10
+    livenessProbe:
+      exec:
+        command:
+          - python3
+          - -c
+          - >-
+            import os, urllib.request;
+            urllib.request.urlopen('http://127.0.0.1:%s/healthz' % os.environ['HEALTH_PORT'], timeout=5)
+      initialDelaySeconds: 30
+      periodSeconds: 60
+      timeoutSeconds: 10
+      failureThreshold: 5
     resources:
       requests:
         cpu: 10m
