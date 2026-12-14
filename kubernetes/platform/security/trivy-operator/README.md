@@ -120,3 +120,19 @@ kubectl delete vulnerabilityreport -n <ns> <name>
   Re-add talos4 (and raise the limit to 3) once that disk is replaced.
 - **Invisible to the scanner:** packages installed when a container starts
   (e.g. research-worker's `apk add`). Bake them into an image to get them scanned.
+- **A report over 1.5 MiB is never saved.** etcd refuses it ("etcdserver:
+  request is too large"; the API server stops at 3 MiB, "Request entity too
+  large"), so the image shows no findings at all. The only sign is
+  `Reconciler error` lines in the operator log. `trivy.ignorePolicy*` in
+  `values.yaml` keeps them small:
+  - **Everywhere:** `linux-libc-dev` is dropped. It is kernel headers, and
+    containers run on the Talos host kernel.
+  - **crawl4ai and flaresolverr only:** unfixed Medium/Low/Unknown are dropped
+    too, plus Chromium's duplicate packages. Atlas therefore has fewer
+    findings for those two than for other images.
+
+  A new image with this problem gets its own key (the most specific key
+  replaces the global policy, so copy the global rule into it). Check a big
+  image locally first, with the same Trivy version: `trivy image --scanners
+  vuln --format json --ignore-policy policy.rego <image>`. At about 510 bytes
+  per finding, stay under ~3,000 findings.

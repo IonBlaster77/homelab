@@ -94,7 +94,13 @@ Metrics: `atlas_findings_open_priority{priority,severity,exposure,kev}`,
 Homepage counts Prometheus series (unique image + CVE + package +
 severity + fixed version), and unfixed Medium/Low/Unknown are dropped at
 scrape time. Atlas counts one finding per image + CVE + package and keeps
-every severity, including the ~10,000 `UNKNOWN` ones.
+every severity, including the ~10,000 `UNKNOWN` ones. Exceptions, filtered
+before the report is written (trivy-operator `values.yaml`,
+`trivy.ignorePolicy*`):
+
+- `linux-libc-dev` (kernel headers) is never reported.
+- crawl4ai and flaresolverr also lose unfixed Medium/Low/Unknown, and
+  Chromium's duplicate packages. Their full reports were too big to save.
 
 ## Gotchas
 
