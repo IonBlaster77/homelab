@@ -103,5 +103,5 @@ deschedulerPolicy:
 # Rollback: registry.k8s.io/descheduler/descheduler with tag
 # "v0.37.0@sha256:88deef34ff5c85cb69676d7073dd641bd5c35b156bc1ef4a35ca8fbf9644da98".
 image:
-  repository: registry.jupitertech.net/homelab/patched/descheduler
+  repository: ghcr.io/ionblaster77/patched/descheduler
   tag: "v0.37.0-patched.20261213@sha256:b0001a1b77fd0a49ed7ccfd0ffef66434ea33ff9a3863dc91cfc6e6863e2e2ba"
