@@ -10,7 +10,7 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/fredrikburmester/streamystats-nextjs:v2.22.3
+upstreamImage: ghcr.io/fredrikburmester/streamystats-nextjs:v2.23.0
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.22.3-patched.20261129@sha256:2f49afe11aa0a4228181759f2e37721d330d7da0b6fee26a59e35bd775d7438f
