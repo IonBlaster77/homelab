@@ -30,8 +30,8 @@ argo-cd:
       tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
     # Chart 10's default, set explicitly. Ingress-only NetworkPolicies per
     # component: repo-server (8081) only from server/controller/notifications/
-    # applicationset, redis only from server/repo-server/controller, dex only from
-    # server, metrics from any namespace; argocd-server allows all (Gateway, LB,
+    # applicationset, redis only from server/repo-server/controller (Dex is
+    # off), metrics from any namespace; argocd-server allows all (Gateway, LB,
     # CLI). Before chart 10 any pod could reach repo-server (CVE-2026-62185).
     # Metrics rules use the port NAME: if Prometheus loses the controller
     # target, check Hubble drops before anything else. Rollback: false.
@@ -381,23 +381,13 @@ argo-cd:
         memory: 192Mi
 
   dex:
-    # Same as chart 10.17.2's default (v2.46.1); pinned since the 2026-11-08 Trivy findings.
-    # repository = the chart's default, spelled out so Renovate tracks it.
-    image:
-      repository: ghcr.io/dexidp/dex
-      tag: v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
-    # MS-07: Dex's own /healthz/live and /healthz/ready on the metrics port.
-    livenessProbe:
-      enabled: true
-    readinessProbe:
-      enabled: true
-    # ~41 MiB typical, 112 MiB peak
-    resources:
-      requests:
-        cpu: 10m
-        memory: 64Mi
-      limits:
-        memory: 256Mi
+    # Off (2026-12-15): no SSO is configured (no dex.config or oidc.config in
+    # argocd-cm; logins are the local admin and claude-code accounts), so Dex
+    # only logged "dex is not configured" and never opened a port. That made
+    # its chart probes fail (crash loop when #991 enabled them). To add SSO
+    # later: enable this again with the image pin below and the probes.
+    #   image: ghcr.io/dexidp/dex:v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
+    enabled: false
 
   notifications:
     # MS-07: the chart's probes (metrics port), off by default.

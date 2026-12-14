@@ -348,22 +348,8 @@ redis:
       memory: 128Mi
 
 dex:
-  # Chart 9.5.2 ships v2.45.1; v2.46.1 for Trivy findings, 2026-11-08.
-  image:
-    repository: ghcr.io/dexidp/dex
-    tag: v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
-  # MS-07: Dex's /healthz/live and /healthz/ready.
-  livenessProbe:
-    enabled: true
-  readinessProbe:
-    enabled: true
-  # ~41 MiB typical, 112 MiB peak
-  resources:
-    requests:
-      cpu: 10m
-      memory: 64Mi
-    limits:
-      memory: 256Mi
+  # Off: no SSO is configured, so Dex never starts (see chart/values.yaml).
+  enabled: false
 
 notifications:
   # MS-07: the chart's probes, off by default.
