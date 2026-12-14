@@ -57,11 +57,11 @@ existingSecretSecretKey: harbor-secrets
 # v2.15.4 with ~160 fixable Criticals (curl/expat in Photon). Renovate's
 # helm-values manager tracks these repository/tag pairs. Keep all eight on the
 # same version: they are released and tested together.
-# v2.16.0 (2026-11-28) runs on chart 1.19.4: chart 1.20.0 (= 2.16.0, not yet
-# published) only changes the bundled Redis image to Valkey (we use external
-# Redis), HTTPRoute filters/timeouts and pre-upgrade Job resources. Bump the
-# chart when it ships. 2.16 migrates the registry DB on first start (one-way;
-# backup harbor-db-pre-2-16 taken first).
+# v2.16.0 (2026-11-28) first ran on chart 1.19.4; chart 1.20.0 (= 2.16.0)
+# replaced it on 2026-12-09 (kustomization.yaml). It only changed the bundled
+# Redis image to Valkey (we use external Redis), HTTPRoute filters/timeouts and
+# pre-upgrade Job resources. 2.16 migrates the registry DB on first start
+# (one-way; backup harbor-db-pre-2-16 taken first).
 core:
   serviceAccountName: harbor-core  # MS-15: own account (serviceaccounts.yaml)
   image:
@@ -113,11 +113,13 @@ registry:
       # Rollback: docker.io/goharbor/registry-photon with tag v2.16.0.
       repository: ghcr.io/ionblaster77/patched/harbor-registry-photon
       tag: "v2.16.0-patched.20261214@sha256:45e5959571ba09b1c2e6f6c5be9ffed76456df8f28e93f27d689fa4f2d705807"
-    # ~116 MiB typical, 282 MiB peak (blob uploads)
+    # ~240 MiB average working set, 516 MiB peak (14 days to 2026-12-15).
+    # Most of it is page cache from serving blobs (the process itself is
+    # ~20 MiB), so the request covers the average, not the peak.
     resources:
       requests:
         cpu: 10m
-        memory: 192Mi
+        memory: 320Mi
       limits:
         memory: 768Mi
   controller:
