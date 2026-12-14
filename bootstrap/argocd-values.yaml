@@ -8,9 +8,10 @@ global:
   domain: "argocd.jupitertech.net"  # sets configs.cm.url; empty renders a hostless https://
   # Argo CD 3.6.2 (= chart 10.18.2 appVersion), 2026-11-20. The two CMP sidecars
   # under repoServer.extraContainers pin the same image: keep all three in step.
+  # MS-17: tag@digest, same as the live values (chart/values.yaml).
   image:
     repository: quay.io/argoproj/argocd
-    tag: v3.6.6
+    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
   # Chart 10's default, set explicitly: ingress-only NetworkPolicies per
   # component. See kubernetes/platform/system/argocd/chart/values.yaml.
   networkPolicy:
@@ -44,6 +45,13 @@ server:
         release: monitoring
 
 controller:
+  # MS-07: liveness only for a real hang (~5 min); see chart/values.yaml.
+  livenessProbe:
+    enabled: true
+    initialDelaySeconds: 60
+    periodSeconds: 30
+    timeoutSeconds: 10
+    failureThreshold: 10
   # ~1.25 GiB typical, 1.9 GiB 30-day peak (grows with apps)
   resources:
     requests:
@@ -152,6 +160,11 @@ repoServer:
     - name: argocd-cmp-sops-kustomize
       configMap:
         name: argocd-cmp-sops-kustomize
+    # MS-13: writable /tmp for each read-only CMP sidecar.
+    - name: cmp-sops-tmp
+      emptyDir: {}
+    - name: cmp-sops-kustomize-tmp
+      emptyDir: {}
 
   # Copies the sops binary from the official image into the shared custom-tools
   # volume. Using a versioned image avoids a wget-at-runtime network call —
@@ -159,9 +172,10 @@ repoServer:
   # is temporarily unreachable.
   initContainers:
     - name: install-sops
-      image: ghcr.io/getsops/sops:v3.13.3-alpine
+      image: ghcr.io/getsops/sops:v3.13.3-alpine@sha256:ae501277bf742f1662e0f881f43dd8fd6798b489a8058e921dbf6cda597140ea
       command: [cp, /usr/local/bin/sops, /custom-tools/sops]
       securityContext:
+        readOnlyRootFilesystem: true
         allowPrivilegeEscalation: false
         runAsNonRoot: true
         runAsUser: 999
@@ -186,9 +200,10 @@ repoServer:
           memory: 96Mi
         limits:
           memory: 512Mi
-      image: quay.io/argoproj/argocd:v3.6.6
+      image: quay.io/argoproj/argocd:v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
       command: [/var/run/argocd/argocd-cmp-server]
       securityContext:
+        readOnlyRootFilesystem: true
         runAsNonRoot: true
         runAsUser: 999
         allowPrivilegeEscalation: false
@@ -217,6 +232,23 @@ repoServer:
         - name: custom-tools
           mountPath: /usr/local/bin/sops
           subPath: sops
+        - name: cmp-sops-tmp
+          mountPath: /tmp
+      # MS-07: the plugin server listens only on this unix socket.
+      startupProbe:
+        exec:
+          command: [test, -S, /home/argocd/cmp-server/plugins/sops-v1.0.sock]
+        periodSeconds: 2
+        failureThreshold: 30
+      readinessProbe:
+        exec:
+          command: [test, -S, /home/argocd/cmp-server/plugins/sops-v1.0.sock]
+        periodSeconds: 10
+      livenessProbe:
+        exec:
+          command: [test, -S, /home/argocd/cmp-server/plugins/sops-v1.0.sock]
+        periodSeconds: 30
+        failureThreshold: 4
 
     # Second plugin for the restructured kubernetes/** layout: decrypts
     # *.sops.yaml then runs kustomize build. Plugin config from
@@ -230,9 +262,10 @@ repoServer:
           memory: 128Mi
         limits:
           memory: 512Mi
-      image: quay.io/argoproj/argocd:v3.6.6
+      image: quay.io/argoproj/argocd:v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
       command: [/var/run/argocd/argocd-cmp-server]
       securityContext:
+        readOnlyRootFilesystem: true
         runAsNonRoot: true
         runAsUser: 999
         allowPrivilegeEscalation: false
@@ -257,8 +290,32 @@ repoServer:
         - name: custom-tools
           mountPath: /usr/local/bin/sops
           subPath: sops
+        - name: cmp-sops-kustomize-tmp
+          mountPath: /tmp
+      # MS-07: the plugin server listens only on this unix socket.
+      startupProbe:
+        exec:
+          command: [test, -S, /home/argocd/cmp-server/plugins/sops-kustomize-v1.0.sock]
+        periodSeconds: 2
+        failureThreshold: 30
+      readinessProbe:
+        exec:
+          command: [test, -S, /home/argocd/cmp-server/plugins/sops-kustomize-v1.0.sock]
+        periodSeconds: 10
+      livenessProbe:
+        exec:
+          command: [test, -S, /home/argocd/cmp-server/plugins/sops-kustomize-v1.0.sock]
+        periodSeconds: 30
+        failureThreshold: 4
 
 applicationSet:
+  # MS-07: the chart's probes, off by default.
+  readinessProbe:
+    enabled: true
+  livenessProbe:
+    enabled: true
+    periodSeconds: 30
+    failureThreshold: 5
   # ~108 MiB typical, 127 MiB peak
   resources:
     requests:
@@ -274,7 +331,14 @@ redis:
   # it updates this file in the same PR as the live argocd values.
   image:
     repository: ecr-public.aws.com/docker/library/redis
-    tag: 8.12.2-alpine
+    tag: 8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+  # MS-07 probes (redis-cli ping) and MS-15 own ServiceAccount.
+  readinessProbe:
+    enabled: true
+  livenessProbe:
+    enabled: true
+  serviceAccount:
+    create: true
   # ~16 MiB typical, 52 MiB peak
   resources:
     requests:
@@ -287,7 +351,12 @@ dex:
   # Chart 9.5.2 ships v2.45.1; v2.46.1 for Trivy findings, 2026-11-08.
   image:
     repository: ghcr.io/dexidp/dex
-    tag: v2.46.1
+    tag: v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
+  # MS-07: Dex's /healthz/live and /healthz/ready.
+  livenessProbe:
+    enabled: true
+  readinessProbe:
+    enabled: true
   # ~41 MiB typical, 112 MiB peak
   resources:
     requests:
@@ -297,6 +366,13 @@ dex:
       memory: 256Mi
 
 notifications:
+  # MS-07: the chart's probes, off by default.
+  readinessProbe:
+    enabled: true
+  livenessProbe:
+    enabled: true
+    periodSeconds: 30
+    failureThreshold: 5
   # ~57 MiB typical, 113 MiB peak
   resources:
     requests:
