@@ -15,7 +15,7 @@ The homelab's container registry. Two jobs:
 | **URL** | https://registry.jupitertech.net (web UI + registry API). **LAN-only**: AdGuard rewrite, no Cloudflare record |
 | **Chart** | [`harbor`](https://github.com/goharbor/harbor-helm) from `helm.goharbor.io`, version pinned in `kustomization.yaml` (`helmCharts`) |
 | **Namespace** | `harbor` (PSA `restricted`) |
-| **Storage** | Image store 150Gi `longhorn-nvme-single` PVC, but **2 replicas** set on the Longhorn volume (NVMe, talos3 + talos4; see Gotchas); Trivy cache 5Gi and job logs 1Gi on `longhorn-ssd` |
+| **Storage** | Image store 150Gi `longhorn-nvme-single` PVC, but **2 replicas** set on the Longhorn volume (NVMe, talos3 + talos4; see Gotchas); job logs 1Gi on `longhorn-ssd` |
 | **Database** | CloudNativePG `harbor-db` (2 × 5Gi NVMe), database `registry` |
 | **Redis** | The HA Redis via Sentinel (`kubernetes/platform/databases/redis`, master `mymaster`, DB indexes 0, 1, 2, 5) |
 | **Depends on** | CloudNativePG, Redis, Longhorn, Gateway, the sops-kustomize plugin with `--enable-helm`, AdGuard (DNS) |
@@ -26,7 +26,7 @@ The homelab's container registry. Two jobs:
 |---|---|
 | `app.yaml` | Argo CD Application: this folder through the sops-kustomize plugin. Server-Side Apply |
 | `kustomization.yaml` | Renders the Harbor chart (`helmCharts`, values `values.yaml` + `values-secret.sops.yaml`) plus the manifests below |
-| `values.yaml` | Chart values: exposure, secrets wiring, storage, external DB and Redis, scanning, metrics |
+| `values.yaml` | Chart values: exposure, secrets wiring, storage, external DB and Redis, metrics. Harbor's built-in Trivy is off (see Gotchas) |
 | `values-secret.sops.yaml` | Secret chart values (the Redis password), every value encrypted |
 | `secret-harbor.sops.yaml` | `harbor-secrets`: fixed internal secrets, registry credentials, initial admin password |
 | `secret-harbor-signing.sops.yaml` | `harbor-token`: core's token-signing certificate and key |
@@ -41,9 +41,9 @@ The homelab's container registry. Two jobs:
 ## Network policy
 
 Default-deny. Harbor's components and its database talk freely inside the
-namespace; the Gateway reaches only Harbor's nginx; core, jobservice,
-registry and Trivy may reach **public** addresses on 443/80 (the upstream
-registries and the Trivy vulnerability database); Harbor reaches Redis on
+namespace; the Gateway reaches only Harbor's nginx; core, jobservice
+and registry may reach **public** addresses on 443/80 (the upstream
+registries); Harbor reaches Redis on
 6379/26379; CloudNativePG gets operator and API access; Prometheus scrapes
 port 8001.
 
@@ -104,6 +104,14 @@ port 8001.
     would break a pinned pull until it's fetched again.
   - **If the schedule is ever missing** (for example after a Harbor
     database restore), set it again.
+- **Harbor's built-in Trivy is off** (2026-12-15). Vulnerability scanning
+  is the Trivy Operator's job (`kubernetes/platform/security/trivy-operator`),
+  and the patch workflows run their own Trivy. Harbor's scanner ran no
+  scheduled or automatic scans. It rewrote its vulnerability database
+  (~0.6 GB/day) on a `longhorn-ssd` volume with a replica on talos1's etcd
+  disk, and stalled etcd when it restarted (14 Dec 2026, 2:07am Adelaide).
+  The UI's Scan buttons have no scanner now. To turn it back on, see the
+  comment above `trivy:` in `values.yaml`.
 - **Copy of patched images on GHCR.** If Harbor runs patched images of
   itself, it can't pull them from itself when its pods restart, and no
   patched app can start on a new node while Harbor is down. So Harbor copies
