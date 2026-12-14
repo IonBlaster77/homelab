@@ -120,6 +120,14 @@ kubectl delete vulnerabilityreport -n <ns> <name>
   Re-add talos4 (and raise the limit to 3) once that disk is replaced.
 - **Invisible to the scanner:** packages installed when a container starts
   (e.g. research-worker's `apk add`). Bake them into an image to get them scanned.
+- **The operator wrote UNKNOWN for findings Trivy had rated** (upstream
+  #3022/#3147, still in 0.37.0). It reads
+  `VendorSeverity[SeveritySource]`, and Trivy's default `auto` leaves the
+  source empty when only another vendor (in practice Red Hat) rated the
+  CVE. `trivy.configFile` in `values.yaml` gives Trivy an explicit
+  `severity-source` order, so a source is always named. What's still
+  UNKNOWN is unrated everywhere. When the operator is fixed upstream,
+  remove the config file and compare a rescan.
 - **A report over 1.5 MiB is never saved.** etcd refuses it ("etcdserver:
   request is too large"; the API server stops at 3 MiB, "Request entity too
   large"), so the image shows no findings at all. The only sign is
