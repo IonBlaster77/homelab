@@ -238,6 +238,56 @@ trivy:
         paths:
           - "/root/.npm/**"
           - "root/.npm/**"
+  # Rego filters (Trivy's --ignore-policy). A report is one object, and the
+  # API server refuses anything over 3 MiB (etcd over 1.5 MiB), so a huge
+  # report is never saved and the image shows no findings at all. On
+  # 2026-12-15 that hit crawl4ai (~3.6 MiB), flaresolverr (~3.3 MiB) and the
+  # hermes agent (~1.7 MiB). The most specific key wins and replaces the
+  # global one, so the per-workload policy repeats the global rule. Key
+  # format: ignorePolicy.<namespace>.<workload>, where each "." after
+  # ignorePolicy is a wildcard, and the workload of a Deployment is its
+  # ReplicaSet. Rego v1 syntax, tested with Trivy 0.77.0.
+  #
+  # Everywhere: linux-libc-dev only ships kernel headers for compiling.
+  # Containers run on the Talos host kernel, so the kernel CVEs Debian
+  # attaches to it (2,455 in crawl4ai, 1,636 in hermes) never apply.
+  ignorePolicy: |
+    package trivy
+
+    import rego.v1
+
+    default ignore := false
+
+    ignore if input.PkgName == "linux-libc-dev"
+  # crawl4ai and flaresolverr are still too big after that. On these two only,
+  # also drop what the alerts and the ServiceMonitor relabel already drop
+  # (unfixed Medium/Low/Unknown), and Chromium's duplicates: Debian lists each
+  # Chromium CVE under chromium, chromium-common and chromium-driver (one
+  # source package), so it stays listed once, under chromium. Every Critical
+  # and High, and everything with a fix, is kept. Estimated after: crawl4ai
+  # ~0.7 MiB, flaresolverr ~1.1 MiB (still 1,838 fixable Chromium CVEs: its
+  # Chromium needs updating, and this filter doesn't hide that).
+  ignorePolicy.crawl4ai.crawl4ai-.: &bigImagePolicy |
+    package trivy
+
+    import rego.v1
+
+    default ignore := false
+
+    ignore if input.PkgName == "linux-libc-dev"
+
+    ignore if input.PkgName in {"chromium-common", "chromium-driver"}
+
+    ignore if {
+      input.Severity in {"MEDIUM", "LOW", "UNKNOWN"}
+      unfixed
+    }
+
+    # FixedVersion is left out of the input when there is no fix.
+    unfixed if not input.FixedVersion
+
+    unfixed if input.FixedVersion == ""
+  ignorePolicy.media.flaresolverr-.: *bigImagePolicy
   server:
     # Pod Security restricted (MS-08): what the server already runs as
     # (uid 65534, no capabilities, the runtime default seccomp filter),
