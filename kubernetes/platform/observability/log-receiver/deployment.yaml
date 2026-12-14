@@ -81,7 +81,8 @@ spec:
           resources:
             requests:
               cpu: 20m
-              memory: 64Mi
+              # ~80 MiB average, 135 MiB peak per pod (14 days to 2026-12-15).
+              memory: 128Mi
             limits:
               # Headroom for the in-memory buffers while Loki is down.
               memory: 512Mi

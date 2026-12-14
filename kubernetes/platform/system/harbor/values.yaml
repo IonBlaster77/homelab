@@ -113,11 +113,13 @@ registry:
       # Rollback: docker.io/goharbor/registry-photon with tag v2.16.0.
       repository: ghcr.io/ionblaster77/patched/harbor-registry-photon
       tag: "v2.16.0-patched.20261214@sha256:45e5959571ba09b1c2e6f6c5be9ffed76456df8f28e93f27d689fa4f2d705807"
-    # ~116 MiB typical, 282 MiB peak (blob uploads)
+    # ~240 MiB average working set, 516 MiB peak (14 days to 2026-12-15).
+    # Most of it is page cache from serving blobs (the process itself is
+    # ~20 MiB), so the request covers the average, not the peak.
     resources:
       requests:
         cpu: 10m
-        memory: 192Mi
+        memory: 320Mi
       limits:
         memory: 768Mi
   controller:
