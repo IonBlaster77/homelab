@@ -14,7 +14,7 @@ spec:
   egress:
     - {}
 ---
-# Harbor's components (nginx, core, portal, jobservice, registry, trivy,
+# Harbor's components (nginx, core, portal, jobservice, registry,
 # exporter) and its database talk to each other freely.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -117,8 +117,7 @@ spec:
               protocol: TCP
 ---
 # Fetching from the public registries Harbor proxies (Docker Hub, ghcr,
-# quay, registry.k8s.io, ...) and the Trivy vulnerability database. Public
-# addresses only, HTTPS/HTTP.
+# quay, registry.k8s.io, ...). Public addresses only, HTTPS/HTTP.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -129,7 +128,7 @@ spec:
     matchExpressions:
       - key: component
         operator: In
-        values: [core, jobservice, registry, trivy]
+        values: [core, jobservice, registry]
   egress:
     - toCIDRSet:
         - cidr: 0.0.0.0/0

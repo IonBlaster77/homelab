@@ -195,9 +195,6 @@ persistence:
       jobLog:
         storageClass: longhorn-ssd
         size: 1Gi
-    trivy:
-      storageClass: longhorn-ssd
-      size: 5Gi
   imageChartStorage:
     type: filesystem
 
@@ -222,14 +219,17 @@ redis:
     # password: set in values-secret.sops.yaml
 
 # --- Scanning and metrics ----------------------------------------------------
+# Harbor's built-in Trivy is off (2026-12-15, roadmap step 5 in
+# docs/projects/vulnerability-scanning.md). The Trivy Operator
+# (kubernetes/platform/security/trivy-operator) scans every running image, and
+# the patch workflows run their own Trivy. Harbor's scanner had no scan-all
+# schedule and no project used auto-scan or prevent_vul. It cost ~0.6 GB/day of
+# vulnerability-database writes on a longhorn-ssd volume with a replica on a
+# control plane's etcd disk. Turning it back on: enabled: true plus a
+# persistence.persistentVolumeClaim.trivy entry, the harbor-trivy
+# ServiceAccount, and `trivy` in harbor-allow-internet (git history).
 trivy:
-  serviceAccountName: harbor-trivy  # MS-15: own account (serviceaccounts.yaml)
-  enabled: true
-  image:
-    # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-trivy-adapter-photon.patch.yaml.
-    # Rollback: docker.io/goharbor/trivy-adapter-photon with tag v2.16.0.
-    repository: ghcr.io/ionblaster77/patched/harbor-trivy-adapter-photon
-    tag: "v2.16.0-patched.20261214@sha256:9f0766f11bb4252096050aeff41b34f7cace06d1dc3376c6300a4c40d18fb861"
+  enabled: false
 
 metrics:
   enabled: true

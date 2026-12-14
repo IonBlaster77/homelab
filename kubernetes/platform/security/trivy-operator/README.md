@@ -12,9 +12,9 @@ Results are Kubernetes objects (`VulnerabilityReport`, `ConfigAuditReport`,
 `ClusterComplianceReport`) plus Prometheus metrics, which feed the Matrix
 alerts, the weekly digest and the Patch Ops cards on Homepage.
 
-Separate from Harbor's own Trivy: this has its own Trivy server and database.
-The only link is that scan jobs pull images through Harbor's pull-through
-cache.
+This is the cluster's only vulnerability scanner (Harbor's built-in Trivy is
+off since 2026-12-15). It has its own Trivy server and database. The only link
+to Harbor is that scan jobs pull images through Harbor's pull-through cache.
 
 | | |
 |---|---|
