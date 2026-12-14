@@ -71,9 +71,12 @@ in `secret.sops.yaml`, synced into `.env` by `sync-env-secrets`).
   ignored. `MATRIX_APPROVAL_REQUIRE_SENDER=false` lets the owner answer
   approval prompts raised during alert-triggered turns.
 - **Daily health review:** one cron job, `daily-health-review`
-  (→ #log-digest), 22:00 UTC (08:30 Adelaide in summer, 07:30 in winter):
-  warnings, restarts and error logs in one report. It lives in Hermes' own
-  state (`~/.hermes/cron`, on the PVC), not in git; `hermes cron list` shows
+  (→ #log-digest), 08:30 Adelaide time all year (job timezone
+  `Australia/Adelaide`, set 2026-12-14; it was 22:00 UTC before):
+  warnings, restarts and error logs in one report, with every time in
+  Adelaide time (a hard rule in the alert-triage skill since 1.5.0). It
+  lives in Hermes' own state (`~/.hermes/cron`, on the PVC), not in git;
+  `hermes cron list` shows
   it. Settings that matter: continuity on (sees its previous report),
   `enabled_toolsets` `[infra-mcp, skills, file, todo]` (cron always blocks
   terminal/code execution, so don't offer them), report must end with
@@ -82,8 +85,10 @@ in `secret.sops.yaml`, synced into `.env` by `sync-env-secrets`).
   `daily-work-learning-content-check-in` was paused the same day. The old `daily-warning-review` job is
   paused, not deleted.
 - **Hardware deals:** three cron jobs (→ #hermes), one per category, daily:
-  `hardware-deals-gpus` 21:00, `hardware-deals-ram` 21:20 and
-  `hardware-deals-storage` 21:40 UTC (07:30–08:10 Adelaide in summer),
+  `hardware-deals-gpus` 19:30, `hardware-deals-ram` 20:15 and
+  `hardware-deals-storage` 21:00 UTC (06:00, 06:45 and 07:30 Adelaide in
+  summer, an hour earlier in winter; live values from `hermes cron list`
+  on 2026-12-14),
   continuity on, model gpt-6-luna at reasoning medium since 2026-11-21
   (was gpt-5.6-terra; Luna is the small model, ~20x cheaper, on trial: if
   reports misread prices or stop early, move them to gpt-6.1-terra). Each searches Australian prices for its part of the watchlist in
@@ -95,7 +100,7 @@ in `secret.sops.yaml`, synced into `.env` by `sync-env-secrets`).
   price log per category in `/opt/data/hardware-deals/price-log-*.csv` (the file tools run on research-worker over SSH and only write under /opt/data; that path is its workspace PVC subdirectory hardware-deals). Look only: never
   buys, signs in or contacts sellers. Created by
   `restructure-tools/hermes-deals-cron-setup.sh`.
-- **Fallback:** if that report hasn't arrived by 23:00 UTC, the
+- **Fallback:** if that report hasn't arrived by 09:30 Adelaide time, the
   `log-digest` CronJob (monitoring namespace) posts plain error counts to
   #log-digest instead.
 - Rooms are unencrypted (`MATRIX_E2EE_MODE=off`). Element X makes **direct

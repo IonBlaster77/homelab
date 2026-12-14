@@ -9,7 +9,10 @@ metadata:
   name: recyclarr
   namespace: media
 spec:
+  # 03:00 Adelaide time. Without timeZone, Kubernetes reads the schedule as
+  # UTC (13:30 in Adelaide); the pod's TZ env doesn't change that.
   schedule: "0 3 * * *"
+  timeZone: "Australia/Adelaide"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3

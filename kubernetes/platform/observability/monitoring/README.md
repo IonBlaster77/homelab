@@ -42,8 +42,8 @@ kube-prometheus-stack:
 ## Gotchas
 
 - **The log digest is only a fallback.** Hermes' `daily-health-review`
-  (22:00 UTC, see `apps/ai/hermes/README.md`) is the real daily report. At
-  23:00 UTC the CronJob checks #log-digest for Hermes' report (its closing
+  (08:30 Adelaide time, see `apps/ai/hermes/README.md`) is the real daily
+  report. At 09:30 Adelaide time the CronJob checks #log-digest for Hermes' report (its closing
   line "End of daily health review.") and posts its own counts only if that
   is missing. Its noise filter must match `ERROR_FILTER` in
   `apps/ai/infra-mcp/configmap.yaml`.

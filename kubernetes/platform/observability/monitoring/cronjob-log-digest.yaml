@@ -4,14 +4,15 @@ metadata:
   name: log-digest
   namespace: monitoring
 spec:
-  # FALLBACK for Hermes' daily-health-review (Hermes cron, 22:00 UTC, posts to
-  # #log-digest). At 23:00 UTC this checks whether that report arrived; only if
-  # not does it post a per-namespace error-count summary from Loki, as
+  # FALLBACK for Hermes' daily-health-review (Hermes cron, 08:30 Adelaide time,
+  # posts to #log-digest). At 09:30 Adelaide time this checks whether that
+  # report arrived; only if not does it post a per-namespace error-count summary from Loki, as
   # @alertbot over the in-cluster network (Synapse's HAProxy in the matrix
   # namespace; a matrix CiliumNetworkPolicy allows exactly this pod label).
   # Was the primary 07:00 digest until 2026-10-19.
-  schedule: "0 23 * * *"
-  timeZone: "Etc/UTC"
+  # Adelaide wall clock, so it stays at 09:30 local through daylight saving.
+  schedule: "30 9 * * *"
+  timeZone: "Australia/Adelaide"
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:
@@ -91,7 +92,7 @@ spec:
                     | sed -E 's/"namespace":"([^"]*)"\},"value":\[[0-9.]*,"([0-9]*)"\]/\1: \2/' \
                     | sort -t: -k2 -rn)
 
-                  HEADER="⚠️ Hermes' daily health review didn't arrive by 23:00 UTC, so here is the fallback digest."
+                  HEADER="⚠️ Hermes' daily health review didn't arrive by 9:30am, so here is the fallback digest."
                   if [ -z "$PAIRS" ]; then
                     DIGEST="$HEADER
                   ✅ No error lines logged in the last 24h across any namespace."
