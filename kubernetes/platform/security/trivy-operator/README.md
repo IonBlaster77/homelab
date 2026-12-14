@@ -30,7 +30,7 @@ cache.
 | File | What it is |
 |---|---|
 | `app.yaml` | Argo CD Application with two sources: the chart, and this folder. Server-Side Apply |
-| `values.yaml` | Built-in Trivy server, 2 scans at a time, scan jobs off talos2/talos4, Harbor mirrors, per-CVE metrics, accepted-risk list |
+| `values.yaml` | Built-in Trivy server, 2 scans at a time (one per node), scan jobs on workers only and not talos4, Harbor mirrors, per-CVE metrics, accepted-risk list |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `networkpolicy.yaml` | Default deny, plus DNS, API server, Harbor VIP, HTTPS out, intra-namespace, and Prometheus scrapes |
 
@@ -104,11 +104,19 @@ kubectl delete vulnerabilityreport -n <ns> <name>
   Keep both lists in step when Harbor gains a proxy project.
 - **Node (infra) checks and CIS compliance are off.** They read kubelet/etcd
   files from the host, which don't exist on Talos.
-- **Keep `scanJobsConcurrentLimit` at 1.** Each scan job runs a Trivy container
-  per image in the workload, all at once. With 2 jobs, talos1 hit Talos' OOM
-  controller twice on 2026-11-07: it killed kube-apiserver, the Longhorn
+- **Never two scan jobs on one node.** Each scan job runs a Trivy container
+  per image in the workload, all at once. With 2 jobs on talos1, it hit Talos'
+  OOM controller twice on 2026-11-07: it killed kube-apiserver, the Longhorn
   instance-manager (every volume on the node detached), Grafana and the Argo
   controller, because it only picks pods without a memory limit. The scans
-  themselves have limits and were never touched.
+  themselves have limits and were never touched. Since 2026-12-14 a required
+  pod anti-affinity enforces one job per node, and `scanJobsConcurrentLimit`
+  equals the number of nodes scans may use (2 now). If you remove the
+  anti-affinity, set the limit back to 1.
+- **Scans stay off the control planes and talos4.** Their scratch writes land
+  on the node's system disk. On talos1-3 that is etcd's disk (scans there
+  pushed etcd commits past 250 ms); talos4's BX500 (a budget drive without
+  its own DRAM cache) also carries Longhorn replicas and stalls under bursts.
+  Re-add talos4 (and raise the limit to 3) once that disk is replaced.
 - **Invisible to the scanner:** packages installed when a container starts
   (e.g. research-worker's `apk add`). Bake them into an image to get them scanned.

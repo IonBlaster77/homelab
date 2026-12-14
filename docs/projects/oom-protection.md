@@ -9,7 +9,8 @@ The victims were:
   restarted; 24 volumes rebuilt)
 - longhorn-manager, Grafana, argocd-application-controller and trivy-operator
 
-Trivy is now limited to one scan job at a time (#379). This project is about
+Trivy was then limited to one scan job at a time (#379); since 2026-12-14 it
+runs up to two, never two on the same node. This project is about
 protecting the cluster from the next spike, whatever causes it.
 
 ## How it happened
