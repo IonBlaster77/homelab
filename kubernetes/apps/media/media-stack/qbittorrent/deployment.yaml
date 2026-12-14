@@ -69,7 +69,7 @@ spec:
           # gluetun itself rebuilt from source with Go 1.26.12 and fixed Go
           # libraries (patch-go). Fixable Critical/High 56 -> 5 (2026-12-13).
           # Upstream, results, rollback: supply-chain/gluetun.patch.yaml.
-          image: registry.jupitertech.net/homelab/patched/gluetun:v3.41.3-patched.20261213@sha256:52c8702da8f4e23e7a3843dc8a738925f1b25e18f7a4333a7b4cb3bd066e53a5
+          image: ghcr.io/ionblaster77/patched/gluetun:v3.41.3-patched.20261213@sha256:52c8702da8f4e23e7a3843dc8a738925f1b25e18f7a4333a7b4cb3bd066e53a5
           # Clean the pod's network namespace before every gluetun start; it
           # outlives container restarts.
           # 1. IPv6 off: gluetun has no IPv6 setting. It counts IPv6 as working

@@ -5,6 +5,9 @@
 # ("Go programs" for the rebuild).
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 #
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/gluetun, same digest):
+# nodes pull it through Harbor's ghcr proxy, or straight from ghcr.io while
+# Harbor is down (since 2026-12-15).
 # Rollback: set the image back to upstreamImage and sync (or to the previous
 # `patched` from git history: the OS-only patch).
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
