@@ -1,0 +1,64 @@
+# MS-07 (readiness + liveness on every container): workloads whose missing
+# probe can't be set from their chart or has nothing to probe. Two exceptions
+# so the reasons stay separate. MS-07 only evaluates Deployments,
+# StatefulSets and DaemonSets, so exact names are enough here.
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: probes-no-chart-setting
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      The upstream chart renders no probe (or only one of the two) for these
+      containers and has no value to add one, and each app is a Helm-repo
+      source with no kustomize patch step: cert-manager controller
+      (liveness only) and cainjector (none), kyverno-reports-controller
+      (none), argo-workflows-workflow-controller (liveness only), Cilium's
+      hubble-ui backend (the frontend has both), and Alloy's config-reloader
+      sidecar (the alloy container itself has both). Each container still
+      exposes health or metrics endpoints that Prometheus watches. Re-check
+      the charts before expiry; moving an app to a kustomize helmCharts
+      source would let us patch probes in instead.
+    homelab/expires: "2027-06-15"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-06-15T00:00:00Z"
+  policyRefs:
+    - name: ms-07-probes
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        (object.metadata.namespace == 'cert-manager' && object.metadata.name in ['cert-manager', 'cert-manager-cainjector']) ||
+        (object.metadata.namespace == 'kyverno' && object.metadata.name == 'kyverno-reports-controller') ||
+        (object.metadata.namespace == 'argo-workflows' && object.metadata.name == 'argo-workflows-workflow-controller') ||
+        (object.metadata.namespace == 'kube-system' && object.metadata.name == 'hubble-ui') ||
+        (object.metadata.namespace == 'logging' && object.metadata.name == 'alloy')
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: probes-nothing-to-probe
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Nothing a probe could check. node-uncordon's only long-running
+      container is the pause image (its work is done by the init container at
+      boot; pause has no shell, port or health endpoint). Unpackerr's web
+      server is switched off on purpose (UN_WEBSERVER_LISTEN_ADDR="", it
+      would expose an admin UI with nowhere to keep its settings), so it has
+      no port to probe, and its image has no shell. In both, the process
+      exiting already restarts the container.
+    homelab/expires: "2027-12-15"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-12-15T00:00:00Z"
+  policyRefs:
+    - name: ms-07-probes
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        (object.metadata.namespace == 'kube-system' && object.metadata.name == 'node-uncordon') ||
+        (object.metadata.namespace == 'media' && object.metadata.name == 'unpackerr')

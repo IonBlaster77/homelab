@@ -32,7 +32,7 @@ stop honouring it on that date).
   recorded as resolved with resolution **`fixed`**, so it shows up in the
   Homepage "fixed this week" count.
 
-## What's covered (215 workload results: 133 at the 2026-11-29 review, +82 on 2026-12-13)
+## What's covered (223 workload results: 133 at the 2026-11-29 review, +82 on 2026-12-13, +8 on 2026-12-15)
 
 | File | Exception | Workloads | Policies | Results | Expires |
 |---|---|---|---|---|---|
@@ -44,6 +44,8 @@ stop honouring it on that date).
 | `exception-talos-control-plane.yaml` | talos-control-plane | kube-apiserver, kube-controller-manager, kube-scheduler mirror pods on talos1-3 | host namespaces, host path, host probes, volume types | 33 | 2027-12-13 |
 | `exception-music-assistant.yaml` | music-assistant-hostnetwork | music-assistant | host namespaces only | 1 | 2027-11-29 |
 | `exception-gluetun.yaml` | gluetun-vpn | qbittorrent (gluetun) | capabilities, host path, volume types | 4 | 2027-11-29 |
+| `exception-probes.yaml` | probes-no-chart-setting | cert-manager controller + cainjector, kyverno-reports-controller, argo-workflows-workflow-controller, hubble-ui (backend), alloy (config-reloader) | MS-07 | 6 | **2027-06-15** |
+| | probes-nothing-to-probe | node-uncordon (pause), unpackerr (web server off) | MS-07 | 2 | 2027-12-15 |
 | `exception-rbac.yaml` | longhorn-support-bundle-admin | ClusterRoleBinding longhorn-support-bundle | MS-19 | 1 | 2027-11-29 |
 | | rbac-wildcards-by-design | argocd-application-controller, argocd-server, longhorn-role, Role longhorn | MS-20 | 4 | 2027-11-29 |
 | | operators-read-secrets | cert-manager ×6, CNPG, Barman Cloud, cilium-operator, trivy-operator, Prometheus operator, longhorn-role, longhorn-csi-secret-role | MS-22 | 13 | 2027-11-29 |
@@ -56,15 +58,24 @@ stop honouring it on that date).
    Helm source (no kustomize patch step). Excepted with a 6-month expiry.
    The alternative is moving Longhorn to a kustomize `helmCharts` source so
    those pods can be patched.
-2. **gluetun** is excepted per workload, so the qbittorrent container is
+2. **MS-07 probes (2026-12-15).** Exceptions only where the chart has no
+   probe value (6-month expiry, re-check on chart upgrades) or nothing can be
+   probed. Everything with a usable endpoint got a real probe instead:
+   Argo CD, Grafana's sidecars, Hermes' agent and Alloy's own container.
+   Alloy is excepted per workload for its config-reloader, so a future
+   regression on the alloy container itself wouldn't show. Tested with
+   `kyverno apply --cluster -n <ns> -e exception-probes.yaml`: exactly the
+   8 intended results moved Fail -> Skip; monitoring, argocd and hermes were
+   unchanged.
+3. **gluetun** is excepted per workload, so the qbittorrent container is
    also covered for the same four rules (it doesn't need them today).
-3. **music-assistant and gluetun** are excepted only for what their design
+4. **music-assistant and gluetun** are excepted only for what their design
    needs. Their run-as-root results stay open as fixes.
-4. **Longhorn instance managers** are excepted for the 8 Pod Security rules
+5. **Longhorn instance managers** are excepted for the 8 Pod Security rules
    only. Their MS-03 (requests), MS-13 (read-only root), MS-14 (token mount)
    and MS-17 (digest) results stay open: longhorn-manager builds these pods
    itself, so those need a Longhorn setting or a separate decision.
-5. **Talos control plane** matches mirror pods only (the
+6. **Talos control plane** matches mirror pods only (the
    `kubernetes.io/config.mirror` annotation), so an ordinary pod named like
    one is still checked.
 
