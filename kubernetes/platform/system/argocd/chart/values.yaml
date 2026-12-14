@@ -371,10 +371,12 @@ argo-cd:
       create: true
     # Resized 2026-12-04 (CriticalPodOverMemoryRequest): 7-day p95 89 MiB,
     # max 112 MiB (88% of the old 128Mi limit), VPA target 61 MiB.
+    # Request 64Mi -> 128Mi 2026-12-15 (CriticalPodOverMemoryRequest again):
+    # 1-day average working set 76 MiB, p99 91 MiB, VPA target ~121 MiB.
     resources:
       requests:
         cpu: 10m
-        memory: 64Mi
+        memory: 128Mi
       limits:
         memory: 192Mi
 
