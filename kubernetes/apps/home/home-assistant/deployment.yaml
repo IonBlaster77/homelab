@@ -21,6 +21,20 @@ spec:
     spec:
       serviceAccountName: home-assistant
       automountServiceAccountToken: false
+      # Prefer a worker (talos4-6) over the control planes (2026-12-15).
+      # talos1-3 keep etcd on SATA SSDs, and large image pulls or busy volumes
+      # there have stalled etcd (e.g. harbor-trivy, 14 Dec 2026; see
+      # kubernetes/platform/system/harbor/README.md). HA's image is 685MB and
+      # it ran on talos1. Soft, so a control plane is still a fallback when
+      # the workers are full or down.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       securityContext:
         seccompProfile:
           type: RuntimeDefault
