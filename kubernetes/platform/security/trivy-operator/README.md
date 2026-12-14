@@ -115,8 +115,8 @@ kubectl delete vulnerabilityreport -n <ns> <name>
   anti-affinity, set the limit back to 1.
 - **Scans stay off the control planes and talos4.** Their scratch writes land
   on the node's system disk. On talos1-3 that is etcd's disk (scans there
-  pushed etcd commits past 250 ms); talos4's worn BX500 also carries Longhorn
-  replicas and stalls under bursts. Re-add talos4 (and raise the limit to 3)
-  once its disk is replaced.
+  pushed etcd commits past 250 ms); talos4's BX500 (a budget drive without
+  its own DRAM cache) also carries Longhorn replicas and stalls under bursts.
+  Re-add talos4 (and raise the limit to 3) once that disk is replaced.
 - **Invisible to the scanner:** packages installed when a container starts
   (e.g. research-worker's `apk add`). Bake them into an image to get them scanned.
