@@ -60,14 +60,31 @@ spec:
           annotations:
             summary: "Longhorn disk {{ $labels.disk }} on {{ $labels.node }} is {{ $value | humanize }}% full"
             description: "Replicas on this disk will start failing writes when it fills (volume degrades onto its other copies). If it is a node's ssd/EPHEMERAL disk, containerd and the kubelet are also at risk. Act now."
+        # ONE alert for every failed backup, listing the volumes, instead of one
+        # alert per failed Backup object. The per-backup version fired 541
+        # alerts on 2026-12-18 (NAS share quota full: 35 volumes x each hourly
+        # run). The warning route groups by severity and the Matrix bridge
+        # posts one message per alert, so every 15 min ~550 messages went out,
+        # Synapse rate-limited @alertbot and ~3,700 sends were dropped; that
+        # limit is shared with #alerts-critical, so critical alerts could be
+        # lost too. Kept on purpose: it still fires until the failed Backup
+        # objects are deleted, so it keeps reminding until someone looks.
+        # count by (backup) first, in case two managers briefly export the
+        # same backup during an ownership change.
         - alert: LonghornBackupFailed
-          expr: longhorn_backup_state == 4
+          expr: count(count by (backup) (longhorn_backup_state == 4)) > 0
           for: 5m
           labels:
             severity: warning
+            namespace: longhorn-system
           annotations:
-            summary: "Longhorn backup for volume {{ $labels.volume }} is in Error state"
-            description: "The hourly backup job ran but this backup failed — check `kubectl get backups -n longhorn-system` for details."
+            summary: "{{ $value }} Longhorn backups are in Error state"
+            description: >-
+              {{ $value }} failed backups. By volume (failed count):
+              {{ range query "sort_desc(count by (volume) (count by (backup, volume) (longhorn_backup_state == 4)))" }}{{ $vol := .Labels.volume }}{{ $n := .Value }}{{ with printf "max by (pvc_namespace, pvc) (longhorn_volume_robustness{volume=%q})" $vol | query }}{{ with first . }}{{ .Labels.pvc_namespace }}/{{ .Labels.pvc }}{{ end }}{{ else }}{{ $vol }}{{ end }} ({{ $n }}); {{ end }}
+              Look at the errors with `kubectl -n longhorn-system get backups.longhorn.io`
+              (a full NAS share or a changed NFS rule fails them all at once).
+              Failed Backup objects keep this firing until they are deleted.
         # Longhorn 1.13 exports robustness as one 0/1 series per state label
         # (unknown/healthy/degraded/faulted), not as a 0-3 enum, so the old
         # `longhorn_volume_robustness == 3` could never match. Verified live
