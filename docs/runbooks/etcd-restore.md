@@ -5,7 +5,7 @@ gone for good (dead disks, wiped nodes). It is **not** for "the nodes were
 powered off": etcd keeps its data on disk and recovers on its own once two of
 talos1-3 are back up (2026-12-08 outage).
 
-Snapshots: `10.77.20.20:/volume1/longhorn-backups/etcd-snapshots/`, hourly
+Snapshots: `10.77.20.20:/volume1/etcd-backups/` (DSM shared folder `etcd-backups`), hourly
 (kubernetes/platform/system/etcd-backup), plus manual ones in
 `~/homelab/backups/etcd/` on the admin machine.
 
@@ -28,7 +28,7 @@ over an hourly one: it is newer.
 
 ```bash
 # From any machine that can mount or copy from the NAS:
-cd <etcd-snapshots folder>
+cd <etcd-backups folder>
 ls -1 etcd-*.db.zst | tail
 sha256sum -c etcd-YYYYMMDDTHHMMZ.db.zst.sha256
 zstd -d etcd-YYYYMMDDTHHMMZ.db.zst -o db.snapshot

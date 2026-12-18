@@ -37,20 +37,28 @@ spec:
           automountServiceAccountToken: false
           priorityClassName: homelab-critical
           restartPolicy: OnFailure
+          # uid 1033 is the NAS's DSM user svc-etcd-backup (gid 100 = users), the
+          # only account with Read/Write on the etcd-backups share. The NAS
+          # refuses uids that aren't DSM users, so this must match it.
           securityContext:
             runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
+            runAsUser: 1033
+            runAsGroup: 100
             seccompProfile:
               type: RuntimeDefault
           initContainers:
             - name: snapshot
               image: ghcr.io/siderolabs/talosctl:v1.14.8@sha256:b57594815969e7dcd4e3bf59b4da39a23902217fdcc6f0cc1924dac17482883f
-              # No -n: the snapshot comes from whichever endpoint answers, so one
-              # control plane being down doesn't fail the job.
+              # `etcd snapshot` needs an explicit target node, and the injected
+              # talosconfig sets none, so without -n every run failed ("nodes are
+              # not set for the command", 2026-12-09 to 12-19). The image has no
+              # shell to loop over nodes, so a talos1 outage fails that hour's
+              # run; EtcdBackupStale (3h) covers a longer one. Endpoints list all
+              # three so the API connection itself survives any one being down.
               args:
                 - --talosconfig=/var/run/secrets/talos.dev/config
                 - --endpoints=10.77.20.11,10.77.20.12,10.77.20.13
+                - --nodes=10.77.20.11
                 - etcd
                 - snapshot
                 - /work/etcd.db
@@ -115,4 +123,4 @@ spec:
                 sizeLimit: 3Gi
             - name: nas
               persistentVolumeClaim:
-                claimName: etcd-snapshots
+                claimName: etcd-backups

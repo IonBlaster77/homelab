@@ -9,7 +9,7 @@ off at once): until then the only snapshots were manual ones on a laptop.
 | **URL** | None |
 | **Images** | `ghcr.io/siderolabs/talosctl` (init), `python:3.15-slim` |
 | **Namespace** | `etcd-backup` (Pod Security `restricted`) |
-| **Storage** | NFS `10.77.20.20:/volume1/longhorn-backups/etcd-snapshots` (static PV) |
+| **Storage** | NFS v3 `10.77.20.20:/volume1/etcd-backups` (own shared folder, 10 GB quota; static PV) |
 | **Depends on** | `machine.features.kubernetesTalosAPIAccess` on talos1-3 (see below), the NAS |
 
 ## How it works
@@ -29,9 +29,28 @@ month for **12 months** (about 90 files, ~8 GB at ~89 MB each). Only files
 named `etcd-YYYYMMDDTHHMMZ.db.zst` are pruned; manual snapshots with any other
 name (e.g. `etcd-20261208T1334Z-talos2.db.zst`) are kept forever.
 
-The share has Synology's recycle bin on, so pruned files collect in
-`#recycle` until DSM empties it: set the recycle bin to auto-empty for the
-`longhorn-backups` share.
+## NAS side
+
+The `etcd-backups` shared folder is its own share, so a full Longhorn
+backupstore can't stop etcd snapshots (the 500 GB `longhorn-backups` quota
+filled on 2026-12-18; until 2026-12-19 snapshots were meant to go to
+`longhorn-backups/etcd-snapshots/`, but no hourly run ever succeeded).
+
+| Setting | Value | Why |
+|---|---|---|
+| Quota | 10 GB | ~90 files at retention; snapshots shrank after the 2026-12-12 defrag |
+| Recycle bin | **Off** | Pruned files would otherwise pile up in `#recycle` against the quota |
+| Permissions | Read/Write for DSM user `svc-etcd-backup` only | |
+| NFS rule | `10.77.20.0/24`, Read/Write, squash **No mapping**, `sys` | The kubelet mounts it, so the NAS sees node IPs |
+
+`svc-etcd-backup` is uid **1033**, gid 100 (`users`); every application
+(DSM, SMB, SFTP, ...) is denied, so it can't log in anywhere. The job runs as
+that uid because the NAS refuses uids that aren't DSM users. If the user is
+ever recreated its uid changes: check with `ssh admin@10.77.20.20 id
+svc-etcd-backup` and update `cronjob.yaml`.
+
+It mounts with **NFS v3**: an NFSv4 mount of the new share failed with "No
+such file or directory" on 2026-12-19 while v3 worked (see `storage.yaml`).
 
 Alerts (`prometheusrule.yaml`, warning): `EtcdBackupStale` (no success in
 3h) and `EtcdBackupNeverSucceeded`. A failing run also raises the stock
