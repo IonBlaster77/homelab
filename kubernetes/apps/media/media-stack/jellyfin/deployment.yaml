@@ -20,7 +20,17 @@ spec:
     spec:
       serviceAccountName: jellyfin
       automountServiceAccountToken: false
+      # Non-root as uid 1034 = the NAS's DSM user svc-jellyfin (gid 100 =
+      # users), with Read only on the Media share. The NAS refuses uids that
+      # aren't DSM users, so this must match it (`ssh admin@10.77.20.20 id
+      # svc-jellyfin`). /config was chowned to 1034:100 once (55,903 files,
+      # 2026-12-19, by a temporary root pod), so no fsGroup: see the MS-13
+      # recipe in docs/projects/policy-remediation.md. The official image
+      # supports an arbitrary uid; /cache in the image is 777.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 1034
+        runAsGroup: 100
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -29,6 +39,13 @@ spec:
           # fixable Critical/High 165 -> 23). Upstream, results, rollback:
           # supply-chain/jellyfin.patch.yaml.
           image: ghcr.io/ionblaster77/patched/jellyfin:10.11.11-patched.20261129@sha256:a28016614663e11c70c64f2483eab413957f1b010bfa90bbff0a66e1bca144f6
+          # Root filesystem stays writable for now (MS-13): Jellyfin writes
+          # its image/OMDb cache under /cache and .NET uses /tmp; making it
+          # read-only needs emptyDirs for both, a separate change.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 8096
           env:

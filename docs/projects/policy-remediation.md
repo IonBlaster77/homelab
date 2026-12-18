@@ -335,6 +335,12 @@ Found along the way:
   succeeds), cert-manager and argo-workflows controller readiness, and
   Kyverno's reports-controller.
 
+## Jellyfin non-root (2026-12-19)
+
+| App | What changed | Results |
+|---|---|---|
+| jellyfin | Ran as root (uid 0). Now 1034:100 = NAS DSM user `svc-jellyfin` (Read only on Media; all DSM apps denied), `runAsNonRoot`, no privilege escalation, drop ALL. `/config` (55,903 files, root-owned) chowned once to 1034:100 by a temporary root pod, so no `fsGroup` (MS-13 recipe). Longhorn backup `pre-jellyfin-nonroot-1797602706` taken first. Tested with a throwaway config as 1034: `/health` Healthy, `/data` readable, ffmpeg runs, no permission errors. Root filesystem still writable (MS-13 needs emptyDirs for `/cache` and `/tmp`) | `require-run-as-nonroot`, `disallow-privilege-escalation` |
+
 ## Needs a design decision or more work
 
 ### MS-24: LoadBalancer NodePorts (all 10 LAN Services; 8 done)
