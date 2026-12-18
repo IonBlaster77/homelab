@@ -48,7 +48,7 @@ spec:
             requests:
               cpu: 25m
               memory: 64Mi
-          image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           command: ["sh", "-c", "chown -R 1000:1000 /home/hermes/.hermes"]
           volumeMounts:
             - name: hermes-data
@@ -67,7 +67,7 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           command:
             - sh
             - -c
@@ -143,7 +143,7 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000
