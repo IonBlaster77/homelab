@@ -109,7 +109,7 @@ gateway:
 sidecar:
   image:
     repository: kiwigrid/k8s-sidecar
-    tag: "2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"  # MS-17
+    tag: "2.18.0@sha256:50fd64ea92f7b1091c221f5185db7566ef27e39e63277ff14cec5c1bed3b41c9"  # MS-17
   # MS-22: watch ConfigMaps only (no loki_rule Secret exists; none of either
   # kind today). Bound to the ConfigMaps-only ClusterRole below.
   rules:
