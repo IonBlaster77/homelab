@@ -16,7 +16,7 @@
 # -X strings, Go version in the new binary, fixes still needed), or go back to
 # upstream if it already has them, in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: quay.io/jetstack/cert-manager-cainjector:v1.21.3
+upstreamImage: quay.io/jetstack/cert-manager-cainjector:v1.22.0
 # Pulled for patching through Harbor's quay.io proxy cache
 sourceProxy: registry.jupitertech.net/quay
 patched: registry.jupitertech.net/homelab/patched/cert-manager-cainjector:v1.21.3-patched.20261213@sha256:b41dea7de561c797dc27e9c0f58d78398383d2d54c7eabe86024f6f91d4a7717
