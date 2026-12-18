@@ -70,9 +70,17 @@ k8sServicePort: 7445
 # transition, then remove L2 — NO cluster wipe required.
 l2announcements:
   enabled: true
+  # leaseDuration is how long a dead node's LAN IPs (DNS, DHCP, gateway...)
+  # stay unannounced before another node takes them: keep it short.
   leaseDuration: 15s
-  renewDeadline: 5s
-  retryPeriod: 2s
+  # How long the holder keeps retrying a renewal before it drops the lease.
+  # At 5s (the default), the agent's own API rate limit (10 req/s) queued
+  # renewals past the deadline during heavy rollouts on 2026-12-19, and nodes
+  # dropped and re-took their own leases. 10s rides that out and still fits
+  # inside leaseDuration. Key names are the chart's (lease*); the old
+  # renewDeadline/retryPeriod keys were ignored.
+  leaseRenewDeadline: 10s
+  leaseRetryPeriod: 2s
 
 # =============================================================================
 # BGP CONTROL PLANE  (future-proofing — does nothing until you add a BGPPolicy)
