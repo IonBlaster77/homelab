@@ -1,6 +1,16 @@
-# The etcd-snapshots folder on the NAS, beside Longhorn's backupstore/ in the
-# same export (Longhorn only touches backupstore/). A PV/PVC rather than an
-# inline nfs volume, because Pod Security "restricted" forbids inline NFS.
+# The NAS's own etcd-backups shared folder (10 GB quota, recycle bin off),
+# separate from longhorn-backups so a full Longhorn backupstore can't stop etcd
+# snapshots (2026-12-18 the 500 GB longhorn-backups quota filled). Only DSM user
+# svc-etcd-backup (uid 1033) has Read/Write; its NFS rule allows 10.77.20.0/24,
+# squash "No mapping". The kubelet mounts this on the node, so the NAS sees node
+# IPs. A PV/PVC rather than an inline nfs volume, because Pod Security
+# "restricted" forbids inline NFS.
+#
+# nfsvers=3, unlike the other NAS mounts: on 2026-12-19 an NFSv4 mount of this
+# new share failed with "No such file or directory" (v4.0 and v4.1) while v3
+# worked, so Synology's NFSv4 export apparently hadn't picked up the new share.
+# Try v4 again after the NAS's NFS service next restarts. Talos runs
+# ext-rpcbind and ext-rpc-statd, which v3 needs.
 #
 # soft, not hard like media-nfs: if the NAS is away mid-write the job should
 # fail (backup.py reads every file back before keeping it) rather than hang
@@ -8,36 +18,36 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: etcd-snapshots-nas
+  name: etcd-backups-nas
 spec:
   capacity:
-    storage: 50Gi
+    storage: 10Gi
   accessModes:
     - ReadWriteOnce
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   mountOptions:
-    - nfsvers=4
+    - nfsvers=3
     - soft
     - timeo=150
     - retrans=3
   nfs:
     server: 10.77.20.20
-    path: /volume1/longhorn-backups/etcd-snapshots
+    path: /volume1/etcd-backups
   claimRef:
     namespace: etcd-backup
-    name: etcd-snapshots
+    name: etcd-backups
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: etcd-snapshots
+  name: etcd-backups
   namespace: etcd-backup
 spec:
   accessModes:
     - ReadWriteOnce
   storageClassName: ""
-  volumeName: etcd-snapshots-nas
+  volumeName: etcd-backups-nas
   resources:
     requests:
-      storage: 50Gi
+      storage: 10Gi
