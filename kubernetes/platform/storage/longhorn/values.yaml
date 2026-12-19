@@ -116,15 +116,17 @@ longhornUI:
 # gate that longhorn-manager 1.13.0 still passes, so it crash-loops (tried
 # 2026-11-28). It stays on the chart default v2.2.1 until 1.13.1.
 image:
-  # Longhorn UI: our Copacetic-patched copy (OS packages), pilot 2026-11-29.
-  # Upstream, results and rollback: supply-chain/longhorn-ui.patch.yaml.
-  # The chart builds <registry>/<repository>:<tag> (no digest). Re-patch or
-  # drop this when the chart moves past 1.13.0.
+  # Longhorn UI: our Copacetic-patched copy (OS packages), pilot 2026-11-29,
+  # run from its GHCR copy so it starts while Harbor is down. Upstream,
+  # results and rollback: supply-chain/longhorn-ui.patch.yaml.
+  # The chart builds <registry>/<repository>:<tag> (no digest). Re-patch
+  # with each upstream UI release; the UI runs ahead of the chart (v1.13.1
+  # UI on the 1.13.0 chart only adds build-dependency fixes).
   longhorn:
     ui:
-      registry: registry.jupitertech.net
-      repository: homelab/patched/longhorn-ui
-      tag: v1.13.0-patched.20261210
+      registry: ghcr.io
+      repository: ionblaster77/patched/longhorn-ui
+      tag: v1.13.1-patched.20261219
   csi:
     attacher:
       tag: v4.13.1-20261126
