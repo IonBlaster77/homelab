@@ -5,8 +5,8 @@ Claude Code (Stop hook), Codex and Pi. Plan and decisions:
 [`docs/projects/agent-observability.md`](../../../../docs/projects/agent-observability.md)
 (task #50, phase 2).
 
-**Status: running, LAN-only** at https://langfuse.jupitertech.net (chart
-2.1.6 / Langfuse 4.63.0). Sign-in is the seeded admin (email and password in
+**Status: running, LAN-only** at https://langfuse.jupitertech.net (chart and
+Langfuse versions: `kustomization.yaml`). Sign-in is the seeded admin (email and password in
 `langfuse-secrets`, keys `init-user-email` / `init-user-password`); sign-up is
 disabled. Authentik sign-in and Cloudflare Access come next.
 
@@ -17,7 +17,7 @@ with.
 | | |
 |---|---|
 | **Namespace** | `langfuse` (PSA `restricted`, default-deny) |
-| **ClickHouse** | `clickhouse` StatefulSet, 26.8 LTS (26.8.34.13) by digest; Renovate offers LTS releases only, single node, 20Gi `longhorn-ssd`. User `langfuse` (password in `clickhouse-users`); the built-in `default` user only from localhost |
+| **ClickHouse** | `clickhouse` StatefulSet, 26.8 LTS by digest. We stay on LTS lines (.3/.8): Renovate sends patches as normal PRs and a new release line as a draft; plan those in [`docs/runbooks/clickhouse-upgrade.md`](../../../../docs/runbooks/clickhouse-upgrade.md). Single node, 20Gi `longhorn-ssd`. User `langfuse` (password in `clickhouse-users`); the built-in `default` user only from localhost |
 | **Postgres** | `langfuse-db` (CNPG, 2 × 5Gi `longhorn-nvme`), point-in-time recovery to `s3://cnpg/langfuse-db/`, daily base backup 15:50 UTC |
 | **Object storage** | RustFS bucket `langfuse`, key `app-langfuse` (`langfuse-s3`), full access to that bucket only |
 | **Redis** | The shared Sentinel HA Redis, as ACL user `langfuse` (keys `langfuse:*` only; `REDIS_KEY_PREFIX` covers the cache and the BullMQ queues) |
