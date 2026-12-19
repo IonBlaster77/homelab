@@ -20,7 +20,10 @@ spec:
   # Pinned here so Renovate tracks it (same group as the other clusters).
   # `standard` like streamystats-db; `system` (the older clusters) is
   # deprecated upstream.
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
+  # Digest-pinned (2026-12-19): CNPG rebuilds its tags, so a tag alone let
+  # instances on different nodes run different builds. Renovate updates
+  # tag and digest together (cnpg postgresql group).
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:1abcfd1cac6d53cda5185706819aab36d66a4ed88e99fc2ae44ab0826aa99f00
   # OOM protection (docs/projects/oom-protection.md): new, so sized like the
   # other small clusters. Memory request = limit, CPU request, no CPU limit.
   # Revisit from Prometheus once HA has real devices.
