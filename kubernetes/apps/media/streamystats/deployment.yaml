@@ -30,10 +30,10 @@ spec:
           type: RuntimeDefault
       containers:
         - name: streamystats
-          # Our Copacetic-patched copy of ghcr.io/fredrikburmester/streamystats-nextjs:v2.22.3 (OS packages; fixable
-          # Critical/High 19 -> 12). Upstream, results, rollback:
+          # Our Copacetic-patched copy of ghcr.io/fredrikburmester/streamystats-nextjs:v2.23.0 (OS packages; fixable
+          # Critical/High 25 -> 22). Upstream, results, rollback:
           # supply-chain/streamystats-nextjs.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/streamystats-nextjs:v2.22.3-patched.20261129@sha256:2f49afe11aa0a4228181759f2e37721d330d7da0b6fee26a59e35bd775d7438f
+          image: ghcr.io/ionblaster77/patched/streamystats-nextjs:v2.23.0-patched.20261219@sha256:7b160bf04ea14a46798e2f450cfd7db54fd64cbc471aa7dd5819927bd385504c
           volumeMounts:
             - name: tmp
               mountPath: /tmp

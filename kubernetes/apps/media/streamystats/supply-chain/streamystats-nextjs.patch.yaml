@@ -13,14 +13,14 @@
 upstreamImage: ghcr.io/fredrikburmester/streamystats-nextjs:v2.23.0
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.22.3-patched.20261129@sha256:2f49afe11aa0a4228181759f2e37721d330d7da0b6fee26a59e35bd775d7438f
-patchedOn: "2026-11-29"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.23.0-patched.20261219@sha256:7b160bf04ea14a46798e2f450cfd7db54fd64cbc471aa7dd5819927bd385504c
+patchedOn: "2026-12-19"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 19}
-  after: {fixable: 12}
-  remaining: "Node libraries in the app: upstream"
+  before: {fixable: 25}
+  after: {fixable: 22}
+  remaining: "npm's own bundled tar 7.5.22 (/usr/local/lib/node_modules/npm), not used by the app: upstream, or prune npm later"
 check: "Web UI loads and shows Jellyfin statistics"
 files:
   packages: streamystats-nextjs.packages.txt   # every OS package in the patched image
