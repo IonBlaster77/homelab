@@ -32,10 +32,10 @@
       "datasourceTemplate": "docker"
     },
     {
-      "description": "CloudNativePG Cluster images live in spec.imageName, which the kubernetes manager doesn't read (it only matches image:).",
+      "description": "CloudNativePG Cluster images live in spec.imageName, which the kubernetes manager doesn't read (it only matches image:). Pinned by digest since 2026-12-19 (CNPG rebuilds its tags, and instances drifted between builds), so the digest is captured too: a rebuild of the same tag comes as a digest update.",
       "customType": "regex",
       "managerFilePatterns": ["/^kubernetes/.+\\.ya?ml$/"],
-      "matchStrings": ["imageName:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)"],
+      "matchStrings": ["imageName:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"],
       "datasourceTemplate": "docker"
     },
     {
@@ -160,7 +160,7 @@
       "enabled": false
     },
     {
-      "description": "All CNPG Postgres clusters run the same image, so they update together in one PR. Each cluster restarts its replica, then switches over (a few seconds' blip). Postgres majors (18 -> 19) need a dump/import or pg_upgrade: they arrive as draft needs-planning PRs (rule above).",
+      "description": "All CNPG Postgres clusters run the same image, so they update together in one PR (minor updates and digest-only rebuilds alike). Each cluster restarts its replica, then switches over (a few seconds' blip). Postgres majors (18 -> 19) need a dump/import or pg_upgrade: they arrive as draft needs-planning PRs (rule above).",
       "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
       "groupName": "cnpg postgresql"
     },

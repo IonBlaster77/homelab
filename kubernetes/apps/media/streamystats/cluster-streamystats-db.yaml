@@ -26,7 +26,10 @@ spec:
   # docs/runbooks/cnpg-major-upgrade.md). A new major in imageName makes CNPG
   # stop the cluster, run pg_upgrade in a Job and recreate the replica.
   # pgvector comes with the image (0.8.7 on both 18.7 and 19.0).
-  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie
+  # Digest-pinned (2026-12-19): CNPG rebuilds its tags, so a tag alone let
+  # instances on different nodes run different builds. Renovate updates
+  # tag and digest together (cnpg postgresql group).
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:1bc76135bc5d85412cac6b921aa18999a65fc95ffb5e7232b4c60046c94f52ff
   # OOM protection (docs/projects/oom-protection.md): the old server's 30-day
   # peak was 182 MiB. Memory request = limit (~2.5x peak), a CPU request but
   # no CPU limit, as for the other clusters.
