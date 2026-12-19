@@ -46,7 +46,7 @@ when they're no longer wanted.
   Extensions must exist for the new major in the image (VectorChord, for
   example, ships per-major images). Kea only uses `plpgsql`.
 - **Prefer x.1 or later** for databases that matter. The pilot used 19.0
-  because Kea isn't in use yet.
+  because Kea isn't in use yet. 19.1 is due 2027-02-11.
 - **CNPG image exists:** `ghcr.io/cloudnative-pg/postgresql:<N>.<m>-system-trixie`.
 - Cluster healthy, archiving working:
 
@@ -127,7 +127,9 @@ in Git and sync. CNPG deletes the failed Job and starts the old major again.
 1. **Base backup on the new major**, at once (same YAML as step 2, named
    `<cluster>-post-pg<N>`). Then check the new store has a recovery window:
    `kubectl -n <ns> get objectstores.barmancloud.cnpg.io <cluster>-backup-pg<N> -o jsonpath='{.status.serverRecoveryWindow}'`.
-2. **Statistics:** `pg_upgrade` doesn't carry planner statistics over.
+2. **Statistics:** before 18, `pg_upgrade` didn't carry planner statistics
+   over; from 18 it keeps them (not extended statistics). Run an analyze
+   either way, it's cheap:
    `kubectl -n <ns> exec <primary> -c postgres -- vacuumdb -U postgres --all --analyze-only`
 3. **Checks:** `select version()`; conditions all True (`ContinuousArchiving`
    especially); `pg_stat_replication` shows the replica streaming; managed
@@ -135,6 +137,143 @@ in Git and sync. CNPG deletes the failed Job and starts the old major again.
 4. Scale the app back up if you stopped it.
 5. The daily `ScheduledBackup` needs no change: it follows the cluster's
    plugin configuration.
+
+## Plan: 18 → 19 for the remaining clusters (Renovate #590)
+
+**Planned 2026-12-19, nothing run yet.** #590 changes only `imageName` in 17
+cluster files. Merged as it is, it would stop WAL archiving on every cluster
+(new system identifier, same archive path, see above). So it is done
+cluster by cluster with the commit from step 4, in waves, and #590 is closed
+when the last wave lands.
+
+### Facts (2026-12-19)
+
+- **Operator** 1.30.2 and Barman Cloud plugin v0.16.0 already ran kea-db's
+  upgrade to 19. The CNPG chart bump (#856) is independent: don't do it on
+  the same day.
+- **Images:** only `19.0-standard-trixie` exists (220 MB). PostgreSQL 19.0
+  came out 2026-11-19. **19.1 is due 2027-02-11** (the next regular minor
+  release), with the CNPG image a few days later.
+- **The databases are small:** 10 MB to 274 MB each, so `pg_upgrade` takes
+  seconds and the downtime is mostly CNPG stopping and starting instances.
+- **Nothing in 19's incompatibility list hits these clusters.** Checked on
+  every primary:
+  - no custom `postgresql.parameters`, so nothing for `io_workers` (removed
+    in 19) or `max_locks_per_transaction` (now counted differently);
+  - every database uses libc with C collation, so the pg_trgm,
+    fuzzystrmatch and full-text locale-provider change doesn't apply;
+  - no MD5 passwords (19 warns on every MD5 login);
+  - no btree_gist (`pg_upgrade` refuses its inet/cidr indexes);
+  - the only role setting is authentik's `jit=off`, which is now the
+    default anyway.
+- **Extensions:** `pg_trgm` (matrix's `mas`, paperclip, streamystats),
+  `fuzzystrmatch` (paperclip), `uuid-ossp` and **pgvector 0.8.7**
+  (streamystats). The 19.0 image has all of them, pgvector at the same
+  0.8.7.
+- **What the apps document:**
+  - Nextcloud lists 19 as supported, in the manual for its next major
+    version.
+  - Langfuse (≥15), Forgejo (≥14), Home Assistant (≥12) and Grafana (≥12)
+    state a minimum only. Synapse follows upstream's support lifecycle.
+  - Harbor and authentik don't say.
+  - **The Servarr wiki says "PostgreSQL 14 through 18"**, the only explicit
+    ceiling.
+  - None documents a startup version check. arr-dashboard has one (below),
+    so the waves start with apps where a failure costs little.
+- **Not in this plan:**
+  - **`arr-dashboard-db`** (18.7) has had no connections since 2026-11-28:
+    it was the rollback for the move to `arr-dashboard-pg17`. Retire it
+    instead of upgrading it: delete the cluster, its ObjectStore and its
+    files, then its archive path once the app has been fine on 17 for a
+    while.
+  - **`arr-dashboard-pg17`** stays on 17 until arr-dashboard's startup
+    schema check handles the NOT NULL constraints that 18 and later record
+    (see its cluster file).
+
+### RustFS space: the constraint that sets the pace
+
+After an upgrade the old path stops being pruned (nothing archives to it),
+while the new path fills back to its steady size over 14 days. What each old
+path held on 2026-12-19, current objects only:
+
+| Cluster | Old path | | Cluster | Old path |
+|---|---|---|---|---|
+| atlas-db | **10.6 GiB** | | nextcloud-db | 360 MiB |
+| streamystats-db | **5.9 GiB** | | harbor-db | 326 MiB |
+| authentik-db | 2.7 GiB | | bazarr-db | 303 MiB |
+| matrix-db | 1.8 GiB | | home-assistant-db | 265 MiB |
+| sonarr-db (`pg18/`) | 795 MiB | | grafana-db | 176 MiB |
+| radarr-db (`pg18/`) | 365 MiB | | langfuse-db | 98 MiB |
+| prowlarr-db (`pg18/`) | 285 MiB | | paperclip-db, forgejo-db, seerr-db | 71–85 MiB each |
+
+That's about 23 GiB in total. Upgrading everything at once would push the
+RustFS volume (70Gi, 51% used) past 80%: the 2026-12-09 WAL outage was
+RustFS filling up. So:
+
+- **Before each wave:** the RustFS volume is below 60%.
+- **7 days after a cluster's upgrade** (3 days for atlas-db and
+  streamystats-db), delete its old-major path. By then the new path has
+  base backups, and nobody will restore to before the upgrade. The bucket
+  is versioned, so the space comes back 3 days after the delete
+  (noncurrent expiry).
+- Leftovers to delete now, from earlier upgrades:
+  - the pre-pg18 paths of prowlarr-db, radarr-db and sonarr-db
+    (20–45 MiB each);
+  - kea-db's pre-pg19 path (71 MiB);
+  - arr-dashboard-db's with its retirement.
+
+### No rehearsal
+
+Decided 2026-12-19. Unlike RustFS or Longhorn, each cluster serves one app,
+and the databases are small. A rehearsal on a restored copy would only prove
+that `pg_upgrade` works, and a failed `pg_upgrade` already rolls back
+cleanly: revert the commit, and CNPG deletes the failed Job and starts the
+old major again (step 4). What can actually break is the app on 19, and
+only the real app shows that. The order of the waves handles it: cheap apps
+first.
+
+What replaces the rehearsal:
+
+- the pre-upgrade backup (step 2), every time;
+- checking the app straight after the upgrade, not the next day;
+- **fail forward by default:** fix the app or its settings on 19;
+- **roll back** (below) only if the app can't be fixed the same evening.
+
+### Waves
+
+| Wave | When | Clusters, in order | Why here |
+|---|---|---|---|
+| 0 | done 2026-11-21 | kea-db | Pilot (Kea not in use yet) |
+| 1 | early January, on 19.0 | langfuse-db, streamystats-db | Losing a day of either is cheap. streamystats exercises pgvector and the second-largest archive. Langfuse is a Prisma app like arr-dashboard |
+| 2 | after 19.1 (mid-February 2027) | seerr-db, bazarr-db, paperclip-db, then prowlarr-db, radarr-db, sonarr-db | The media apps, then the Servarr trio, one at a time with the app stopped as on 2026-11-28. Check the Servarr wiki again first: if it still says "through 18", go ahead anyway (17 → 18 had the same gap) and watch each app's log |
+| 3 | after wave 2 has run a week | home-assistant-db, grafana-db, forgejo-db, nextcloud-db, harbor-db | Infrastructure apps, one per evening. Nextcloud: maintenance mode on first. Harbor: pulls through the Harbor mirror may fail for ~2 minutes, so pick a time with no rollouts |
+| 4 | after wave 3 | matrix-db, atlas-db, authentik-db | The biggest and the most connected. authentik last: nothing can sign in through SSO for ~2 minutes, so first list the apps that sign in only through authentik and check their local admin logins. atlas-db's old path (10.6 GiB) is deleted after 3 days |
+
+Each cluster follows steps 1–5 above:
+1. Pre-upgrade backup.
+2. Stop the app through Git where it helps.
+3. Pre-pull the 19.x image on the primary's node and the replica's node.
+   Six instances run on talos1, a control plane, so pull there alone and
+   watch etcd.
+4. One commit per cluster (image, plugin parameters, new ObjectStore).
+5. Post-upgrade backup, `vacuumdb --analyze-only`, and the app checks.
+   (Since 18, `pg_upgrade` keeps the planner statistics; the analyze is a
+   cheap safety net.)
+
+Not 1:30–4:30am: the scheduled base backups run 1:30–4:15am, one cluster
+every 10 minutes. Evenings, with someone around. Not the same day as the
+Longhorn or CNPG chart upgrades.
+
+### Rollback
+
+- **`pg_upgrade` fails:** the new major never started, so revert the commit.
+- **The app breaks on 19 and can't be fixed the same evening:** restore the
+  pre-upgrade backup into a new cluster on 18 and point the app at it.
+  Anything written since the upgrade is lost, so decide the same evening.
+  Afterwards it's a fail-forward problem: the data has moved on, and
+  restoring it again costs more than fixing the app.
+- Record what broke and the fix in the wave's notes, so the next clusters
+  get it up front.
 
 ## Pilot: kea-db, 18.7 → 19.0 (2026-11-21)
 
