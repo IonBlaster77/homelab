@@ -10,17 +10,17 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/fredrikburmester/streamystats-job-server:v2.22.3
+upstreamImage: ghcr.io/fredrikburmester/streamystats-job-server:v2.23.0
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.22.3-patched.20261129@sha256:f599c26895f897e645cba58c1426e861a70a5bb85973cb3c61a432bd11ba2b79
-patchedOn: "2026-11-29"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+patched: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.23.0-patched.20261219@sha256:4816a86a16d2058979685d334195c7c231cb36a3a24c9079e2c378fdca87e814
+patchedOn: "2026-12-19"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
   before: {fixable: 18}
   after: {fixable: 0}
-  remaining: "none fixable (116 unfixed Debian 12 findings remain)"
+  remaining: "none fixable (97 unfixed Debian 12 C/H findings remain)"
 check: "Job server Running; sync jobs run without errors"
 files:
   packages: streamystats-job-server.packages.txt   # every OS package in the patched image
