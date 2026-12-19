@@ -140,7 +140,7 @@ in Git and sync. CNPG deletes the failed Job and starts the old major again.
 
 ## Plan: 18 → 19 for the remaining clusters (Renovate #590)
 
-**Planned 2026-12-19, nothing run yet.** #590 changes only `imageName` in 17
+**Planned 2026-12-19. Wave 1 done the same evening** (results at the bottom). #590 changes only `imageName` in 17
 cluster files. Merged as it is, it would stop WAL archiving on every cluster
 (new system identifier, same archive path, see above). So it is done
 cluster by cluster with the commit from step 4, in waves, and #590 is closed
@@ -216,6 +216,8 @@ RustFS filling up. So:
   base backups, and nobody will restore to before the upgrade. The bucket
   is versioned, so the space comes back 3 days after the delete
   (noncurrent expiry).
+- **Due:** streamystats-db's old path (5.9 GiB) from 2026-12-22,
+  langfuse-db's (98 MiB) from 2026-12-26.
 - Leftovers to delete now, from earlier upgrades:
   - the pre-pg18 paths of prowlarr-db, radarr-db and sonarr-db
     (20–45 MiB each);
@@ -244,7 +246,7 @@ What replaces the rehearsal:
 | Wave | When | Clusters, in order | Why here |
 |---|---|---|---|
 | 0 | done 2026-11-21 | kea-db | Pilot (Kea not in use yet) |
-| 1 | early January, on 19.0 | langfuse-db, streamystats-db | Losing a day of either is cheap. streamystats exercises pgvector and the second-largest archive. Langfuse is a Prisma app like arr-dashboard |
+| 1 | **done 2026-12-19**, on 19.0 | langfuse-db, streamystats-db | Losing a day of either is cheap. streamystats exercises pgvector and the second-largest archive. Langfuse is a Prisma app like arr-dashboard |
 | 2 | after 19.1 (mid-February 2027) | seerr-db, bazarr-db, paperclip-db, then prowlarr-db, radarr-db, sonarr-db | The media apps, then the Servarr trio, one at a time with the app stopped as on 2026-11-28. Check the Servarr wiki again first: if it still says "through 18", go ahead anyway (17 → 18 had the same gap) and watch each app's log |
 | 3 | after wave 2 has run a week | home-assistant-db, grafana-db, forgejo-db, nextcloud-db, harbor-db | Infrastructure apps, one per evening. Nextcloud: maintenance mode on first. Harbor: pulls through the Harbor mirror may fail for ~2 minutes, so pick a time with no rollouts |
 | 4 | after wave 3 | matrix-db, atlas-db, authentik-db | The biggest and the most connected. authentik last: nothing can sign in through SSO for ~2 minutes, so first list the apps that sign in only through authentik and check their local admin logins. atlas-db's old path (10.6 GiB) is deleted after 3 days |
@@ -321,3 +323,49 @@ new rows within minutes.
 Events seen and harmless: a `FailedAttachVolume ... waiting for the volume
 to fully detach` retry while the primary's volume moved to the upgrade Job,
 and Kyverno audit `PolicyViolation` events for the Barman sidecar.
+
+## Wave 1: langfuse-db, streamystats-db, 18.7 → 19.0 (2026-12-19)
+
+No rehearsal (see the plan). One at a time, with the apps left running. Each
+got a pre-upgrade backup and the 19.0 image pre-pulled on both instances'
+nodes. PRs #1059 and #1060.
+
+| Cluster | Size | Merge → `pg_upgrade` starts | `pg_upgrade` | Primary up | 2/2 healthy |
+|---|---|---|---|---|---|
+| langfuse-db | 19 MB | 3 min 11 s (smart-shutdown wait) | 39 s | 4 min 26 s | 6 min 1 s |
+| streamystats-db | 94 MB | 3 min 15 s (smart-shutdown wait) | 39 s | 4 min 15 s | 5 min 51 s |
+
+Checks after each:
+- `PostgreSQL 19.0`;
+- all conditions True, `ContinuousArchiving` into `pg19/`;
+- the replica streaming as quorum;
+- the post-upgrade backup completed;
+- `vacuumdb --analyze-only`.
+
+What the apps did:
+- **Langfuse:** the web side logged 3 dropped connections at shutdown and
+  its database-backed health check returned 200 afterwards. The worker
+  exited cleanly (exit 0) while the database was down and was restarted,
+  with no errors after the primary came back.
+- **streamystats:** the job-server logged `db-recovered` 9 s after the
+  primary came back. pgvector 0.8.7 and the HNSW index
+  `items_embedding_idx` came through valid, and a similarity query uses
+  the index.
+
+**The 3-minute smart-shutdown wait** is the apps holding connections.
+Stopping the app first (step 3) removes it; with the app left running the
+database is down ~4.5 min.
+
+**Found: the image tag moves.** `19.0-standard-trixie` was rebuilt during
+the evening:
+- Before: `sha256:1bc76135…`, with pgvector 0.8.7.
+- After: `sha256:9955fe9f…`, which ships **pgvector 1.0.0**.
+
+Nodes that already had the tag kept the old build. talos1 pulled fresh, so
+streamystats-db's new replica runs the new build and its primary the old
+one. The installed extension is still 0.8.7, so a failover would run
+1.0.0 code against 0.8.7 definitions. That is pgvector's normal in-place
+upgrade path, but the builds should match. Every cluster's `imageName` is
+a tag, so instances can drift onto different builds whenever CNPG
+rebuilds one. Pinning by digest (`<tag>@sha256:…`) would stop that.
+
