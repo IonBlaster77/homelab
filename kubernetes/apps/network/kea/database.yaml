@@ -16,7 +16,7 @@ spec:
   # Digest-pinned (2026-12-19): CNPG rebuilds its tags, so a tag alone let
   # instances on different nodes run different builds. Renovate updates
   # tag and digest together (cnpg postgresql group).
-  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:1bc76135bc5d85412cac6b921aa18999a65fc95ffb5e7232b4c60046c94f52ff
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:9955fe9f9b675c4c4ac3891b96ea58a69dc7e029211c9d6a6cd1b2b68deb57c9
   # OOM protection (docs/projects/oom-protection.md), sized 2026-11-07:
   # 30-day peak 136 MiB. Memory request = limit (~2x peak) so the
   # kubelet and the Talos OOM controller leave it alone; a CPU request but
