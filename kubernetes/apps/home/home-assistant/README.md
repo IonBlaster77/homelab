@@ -24,7 +24,7 @@ the LAN.
 | `cluster-home-assistant-db.yaml`, `podmonitor-…`, `objectstore-…`, `scheduledbackup-…`, `secret-home-assistant-db-backup.sops.yaml` | The recorder's Postgres (CloudNativePG): 2 instances, backups to RustFS, metrics. Credentials in the CNPG-generated `home-assistant-db-app` secret |
 | `pvc.yaml` | HA's own state: `.storage`, custom components, UI-edited automations/scripts/scenes |
 | `configmap.yaml` | Seed `configuration.yaml` plus empty automations/scripts/scenes files |
-| `deployment.yaml` | The server, `Recreate` strategy, with an init container that seeds the include files |
+| `deployment.yaml` | The server, `Recreate` strategy, with an init container that seeds the include files. Prefers a worker node (soft affinity away from the control planes, since 2026-12-15) |
 | `service.yaml` | ClusterIP for the Gateway and a pinned LoadBalancer (`10.77.20.65`) for LAN devices |
 | `networkpolicy.yaml` | Default deny, then DNS, internet, LAN, Gateway, Homepage and Prometheus allowances |
 | `httproute.yaml` | `ha.jupitertech.net` → the Service (lives in the `networking` namespace) |

@@ -21,6 +21,20 @@ spec:
     spec:
       serviceAccountName: home-assistant
       automountServiceAccountToken: false
+      # Prefer a worker (talos4-6) over the control planes (2026-12-15).
+      # talos1-3 keep etcd on SATA SSDs, and large image pulls or busy volumes
+      # there have stalled etcd (e.g. harbor-trivy, 14 Dec 2026; see
+      # kubernetes/platform/system/harbor/README.md). HA's image is 685MB and
+      # it ran on talos1. Soft, so a control plane is still a fallback when
+      # the workers are full or down.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -41,7 +55,7 @@ spec:
           # Our Copacetic-patched copy of ghcr.io/home-assistant/home-assistant:2026.12.2 (OS packages; fixable
           # Critical/High 225 -> 30). Upstream, results, rollback:
           # supply-chain/home-assistant.patch.yaml.
-          image: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.2-patched.20261212@sha256:b492f491d84f81ab6237007e6678c50b8e3bdd3ea6e6a78d49207eb8f3c0dfeb
+          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.2-patched.20261212@sha256:b492f491d84f81ab6237007e6678c50b8e3bdd3ea6e6a78d49207eb8f3c0dfeb
           command:
             - /bin/sh
             - -c
@@ -62,7 +76,7 @@ spec:
               mountPath: /seed
       containers:
         - name: home-assistant
-          image: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.2-patched.20261212@sha256:b492f491d84f81ab6237007e6678c50b8e3bdd3ea6e6a78d49207eb8f3c0dfeb
+          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.2-patched.20261212@sha256:b492f491d84f81ab6237007e6678c50b8e3bdd3ea6e6a78d49207eb8f3c0dfeb
           ports:
             - name: http
               containerPort: 8123
