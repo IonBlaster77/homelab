@@ -29,9 +29,17 @@ cilium:
   ipv4NativeRoutingCIDR: 10.0.0.0/8
   l2announcements:
     enabled: true
+    # leaseDuration is how long a dead node's LAN IPs (DNS, DHCP, gateway...)
+    # stay unannounced before another node takes them: keep it short.
     leaseDuration: 15s
-    renewDeadline: 5s
-    retryPeriod: 2s
+    # How long the holder keeps retrying a renewal before it drops the lease.
+    # At 5s (the default), the agent's own API rate limit (10 req/s) queued
+    # renewals past the deadline during heavy rollouts on 2026-12-19, and nodes
+    # dropped and re-took their own leases. 10s rides that out and still fits
+    # inside leaseDuration. Key names are the chart's (lease*); the old
+    # renewDeadline/retryPeriod keys were ignored.
+    leaseRenewDeadline: 10s
+    leaseRetryPeriod: 2s
   bgpControlPlane:
     enabled: true
   # MS-11: Pod Security label on the chart's cilium-secrets namespace. It holds
@@ -70,10 +78,12 @@ cilium:
   # resize did, talos4 first), switch both this and envoy.updateStrategy to
   # `type: OnDelete` for that change and delete each node's cilium, then
   # cilium-envoy pod by hand.
+  # TEMPORARY for the 2026-12-19 Cilium 1.20.6 hop: OnDelete, so the sync
+  # restarts nothing and each node's agent and Envoy are restarted together
+  # by hand (talos4 first). Restore RollingUpdate / maxUnavailable: 1 here
+  # and under envoy once all 6 nodes run 1.20.6.
   updateStrategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 1
+    type: OnDelete
   # Envoy (the Gateway's L7 proxy, one per node): ~97 MiB typical, 301 MiB
   # peak. Request only, no limit; the request lifts it out of BestEffort, the
   # class Talos' OOM controller kills first.
@@ -83,10 +93,9 @@ cilium:
         cpu: 20m
         memory: 128Mi
     # One node at a time, same reason as the agent's updateStrategy above.
+    # TEMPORARY for the 1.20.6 hop: see the agent's updateStrategy above.
     updateStrategy:
-      type: RollingUpdate
-      rollingUpdate:
-        maxUnavailable: 1
+      type: OnDelete
   hubble:
     # Hubble mTLS certs (server on each agent, relay client) come from
     # cert-manager, which renews them. Before 2026-12, method "helm" generated
