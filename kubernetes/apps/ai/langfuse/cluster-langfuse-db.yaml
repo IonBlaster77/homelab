@@ -12,7 +12,11 @@ spec:
   # into the live spec at creation and never moves it again: four clusters
   # sat on 18.3 while newer ones got 18.6. Changing it rolls the replica
   # first, then a switchover (primaryUpdateMethod).
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
+  #
+  # Postgres 19 since 2026-12-19 (wave 1 of the plan in
+  # docs/runbooks/cnpg-major-upgrade.md). A new major in imageName makes CNPG
+  # stop the cluster, run pg_upgrade in a Job and recreate the replica.
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie
   # OOM protection (docs/projects/oom-protection.md), sized 2026-11-07:
   # 30-day peak 117 MiB. Memory request = limit (~2x peak) so the
   # kubelet and the Talos OOM controller leave it alone; a CPU request but
@@ -45,11 +49,16 @@ spec:
       database: langfuse
       owner: langfuse
   # Point-in-time recovery from day one: the Barman Cloud plugin archives every
-  # WAL segment and stores base backups in RustFS (s3://cnpg/langfuse-db/, see
-  # objectstore-langfuse-db.yaml).
+  # WAL segment and stores base backups in RustFS.
+  # Since the Postgres 19 upgrade: s3://cnpg/langfuse-db/pg19/
+  # (objectstore-langfuse-db-pg19.yaml). pg_upgrade gives the database a new
+  # system identifier, so the archive must move to an empty path in the same
+  # change as imageName; the Postgres 18 history stays in
+  # s3://cnpg/langfuse-db/base/ and wals/ (objectstore-langfuse-db.yaml)
+  # until it is deleted, 7 days after the upgrade.
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
-        barmanObjectName: langfuse-db-backup
-        serverName: langfuse-db
+        barmanObjectName: langfuse-db-backup-pg19
+        serverName: pg19
