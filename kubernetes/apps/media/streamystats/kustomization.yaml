@@ -11,6 +11,7 @@ resources:
   - podmonitor-streamystats-db.yaml
   - secret-streamystats-db-backup.sops.yaml
   - objectstore-streamystats-db.yaml
+  - objectstore-streamystats-db-pg19.yaml
   - scheduledbackup-streamystats-db.yaml
   # Embedding server
   - pvc-ollama.yaml
