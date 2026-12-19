@@ -16,14 +16,14 @@ matrixTools:
   image:
     registry: ghcr.io
     repository: element-hq/ess-helm/matrix-tools
-    tag: "0.10.10"
-    digest: "sha256:2bea0dbe908b141bfc22aeca195c9e74227f1e36eeba5a147d397a8b76a96562"
+    tag: "0.10.11"
+    digest: "sha256:df9d410d1ab1d5eb7518e953e4210d384ea20dba9e5238596a143f4a8336abdb"
 haproxy:
   image:
     registry: docker.io
     repository: library/haproxy
-    tag: "3.4.9-alpine"
-    digest: "sha256:6e95fb84d945cac83ce618e2223dee6ce2fca126f87c20e5186cd131c773d642"
+    tag: "3.5.1-alpine"
+    digest: "sha256:b3655cd258dd979783745f9b58f9779c6943775a8c6846d84f5cb1308b8ccab2"
 
 serverName: matrix.jupitertech.net
 
@@ -51,8 +51,8 @@ synapse:
   image:
     registry: ghcr.io
     repository: element-hq/synapse
-    tag: "v1.167.0"
-    digest: "sha256:f71842bcef5d2b5e233944500f60ac1e11220425dccb125f8e1212ec25e3138a"
+    tag: "v1.167.1"
+    digest: "sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550"
   # The config-check hook runs as an Argo CD PreSync hook and needs the
   # database password secret, which CloudNativePG only creates once the
   # Cluster (a normal Sync-phase resource) exists: under Argo it deadlocks.
@@ -105,8 +105,8 @@ matrixAuthenticationService:
   image:
     registry: ghcr.io
     repository: element-hq/matrix-authentication-service
-    tag: "1.31.0"
-    digest: "sha256:6010a05083a0a05458acbd534a55d040e73a3ea181a2c2f0b1c1abc7a2c37469"
+    tag: "1.31.1"
+    digest: "sha256:35d46757d2f2848c648c497ad0ad1a3bbb34e21034d6fd49a8e75046e63c6255"
   ingress:
     host: account.jupitertech.net
   postgres:
@@ -139,7 +139,7 @@ elementWeb:
   image:
     registry: ghcr.io
     repository: element-hq/element-web
-    tag: "v1.12.36"
-    digest: "sha256:8812792403c7b9f94c0cd433bd2eb8dd9f1eb8a7908261aece71c1d5e2540561"
+    tag: "v1.12.38"
+    digest: "sha256:12705b22eedb9345ea42b882e6296730b4c335e4dc02b7831ca2abeb79a9b99f"
   ingress:
     host: chat.jupitertech.net
