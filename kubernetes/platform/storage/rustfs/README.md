@@ -10,9 +10,9 @@ Langfuse's event and media storage. Plan and decisions:
 |---|---|
 | **URL** | None. In-cluster only. S3 API: `http://rustfs.rustfs.svc.cluster.local:9000` (path-style addressing) |
 | **Console** | Port 9001, no HTTPRoute: `kubectl -n rustfs port-forward svc/rustfs 9001` then http://localhost:9001 |
-| **Image** | `rustfs/rustfs:1.0.3`, pinned by digest |
+| **Image** | `rustfs/rustfs:1.1.0`, pinned by digest. Upgrades: plan each one in [`docs/runbooks/rustfs-upgrade.md`](../../../../docs/runbooks/rustfs-upgrade.md) (it holds every database's WAL archive) |
 | **Namespace** | `rustfs` (PSA `restricted`) |
-| **Storage** | `rustfs-data`, 50Gi Longhorn `longhorn-ssd` (3 replicas) |
+| **Storage** | `rustfs-data`, 70Gi Longhorn `longhorn-ssd` (3 replicas) |
 | **Credentials** | `rustfs-root` (SOPS): the root access/secret key, for administration only |
 | **Depends on** | Longhorn, the sops-kustomize plugin |
 
