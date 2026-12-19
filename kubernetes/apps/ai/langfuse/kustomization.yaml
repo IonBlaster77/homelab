@@ -29,6 +29,7 @@ resources:
   - podmonitor-langfuse-db.yaml
   - secret-langfuse-db-backup.sops.yaml
   - objectstore-langfuse-db.yaml
+  - objectstore-langfuse-db-pg19.yaml
   - scheduledbackup-langfuse-db.yaml
   # Langfuse's RustFS key (s3://langfuse/) and Redis ACL user's password
   - secret-langfuse-s3.sops.yaml
