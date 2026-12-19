@@ -24,7 +24,6 @@ Cloudflare API, Let's Encrypt checks it, and the record is removed.
 | `secret-cloudflare.sops.yaml` | `cloudflare-api-token`: a Cloudflare token scoped to DNS edits (SOPS/age encrypted) |
 | `clusterissuer-prod.yaml` | `letsencrypt-prod`: real, browser-trusted certificates |
 | `clusterissuer-staging.yaml` | `letsencrypt-staging`: untrusted test certificates, generous rate limits |
-| `supply-chain/cert-manager-*.patch.yaml` | Not manifests. Records of our patched controller, webhook and cainjector images (Go rebuilt with fixed libraries, 2026-12-13), with `*.go-changes.txt` beside them. See "Patched images" below |
 
 The **`Certificate`** object itself (`jupitertech-wildcard`) lives with the
 Gateway (`kubernetes/platform/networking/gateway/`), because the resulting TLS Secret must
@@ -55,11 +54,17 @@ be in the `networking` namespace next to the Gateway.
   expiry, check `kubectl describe certificate -n networking jupitertech-wildcard`
   and the challenge/order objects.
 
-## Patched images
+## Images
 
-The controller, webhook and cainjector run our patched copies: each Go program is rebuilt from cert-manager's source with a newer Go and fixed libraries (`patch-go`, docs/projects/image-patching.md, "Go programs"). startupapicheck stays upstream; it is a short-lived Helm hook.
+Upstream (`quay.io/jetstack/cert-manager-*`), pinned by digest. From
+2026-12-14 to 2026-12-19 the controller, webhook and cainjector ran our
+patch-go copies of 1.21.3 (Go rebuilt with fixed libraries); 1.22.0 has 0
+fixable Critical/High, so they went back to upstream (docs/projects/image-patching.md,
+"Back to upstream").
 
-- **Pulled from GHCR**, not Harbor: `ghcr.io/ionblaster77/patched/cert-manager-*`, the same digests Harbor holds. cert-manager renews the wildcard certificate and the CNPG barman plugin certificates, so it must start while Harbor is down. Nodes pull through Harbor's ghcr proxy and fall back to ghcr.io.
-- **Rollback:** the upstream repository and tag for each component are in the comment above `image:` in `values.yaml`.
-- **Upgrades:** a Renovate cert-manager PR also bumps `upstreamImage` in the three records. Re-run patch-go for the new tag (update `commit` and the `-X` strings; `goImageAsIs` must match the Go version in the new binaries), or go back to upstream if it already has the fixes, in the same PR.
+- **If Trivy shows fixable findings again:** check for a newer upstream
+  release first; patch-go only if there is none, and run the patched copies
+  from GHCR (`ghcr.io/ionblaster77/patched/cert-manager-*`): cert-manager
+  renews the wildcard certificate and the CNPG barman plugin certificates,
+  so it must start while Harbor is down.
 - **After any change:** issue a test Certificate from a self-signed Issuer, check that the webhook rejects an invalid Certificate (`kubectl apply --dry-run=server`), and check that every existing Certificate stays Ready.

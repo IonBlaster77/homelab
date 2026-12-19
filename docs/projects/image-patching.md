@@ -548,3 +548,4 @@ Patch again later if Trivy shows new fixable OS findings.
 | 2026-12-10 | curlimages/curl 8.24.0 | Upstream clean at OS level (log-digest, Langfuse trace-retention, AdGuard dns-rewrites hook) |
 | 2026-12-10 | linuxserver/prowlarr 3.1.0.5799-ls172 | Upstream has 0 fixable Critical/High; copa found nothing to update |
 | 2026-12-12 | library/nextcloud 35.0.4-fpm-alpine | Upstream has 0 fixable Critical/High (Alpine 3.25); copa found nothing to update |
+| 2026-12-19 | jetstack/cert-manager controller, webhook, cainjector v1.22.0 | Upstream has 0 fixable Critical/High; our patch-go copies of 1.21.3 retired with the 1.22.0 upgrade |

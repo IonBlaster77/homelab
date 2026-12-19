@@ -10,17 +10,14 @@ automountServiceAccountToken: true
 # one). Renovate updates tag and digest; renovate.json groups them with the
 # chart, so a chart bump and its images land in one PR.
 #
-# Controller, webhook and cainjector run our patched copies (Go rebuilt with
-# fixed libraries; supply-chain/cert-manager-*.patch.yaml), from GHCR so they
-# can start while Harbor is down (nodes pull through Harbor's ghcr proxy and
-# fall back to ghcr.io). Rollback, per component: repository
-# quay.io/jetstack/cert-manager-<component> and the upstream tag below.
-#   controller  v1.21.3@sha256:9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc
-#   webhook     v1.21.3@sha256:055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458
-#   cainjector  v1.21.3@sha256:083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f
+# Upstream images since 1.22.0 (2026-12-19): they have 0 fixable
+# Critical/High, so our patch-go copies of 1.21.3 (2026-12-14 to 2026-12-19)
+# were retired. If Trivy shows fixable findings again, patch-go them as
+# docs/projects/image-patching.md describes ("Go programs"), and run them
+# from GHCR so they start while Harbor is down.
 image:
-  repository: ghcr.io/ionblaster77/patched/cert-manager-controller
-  tag: "v1.21.3-patched.20261213@sha256:1bdcd32a30ccdef0c7eb9b3820dc1181aeb39079560b4947a0dc9a3b1e6a1a4d"
+  repository: quay.io/jetstack/cert-manager-controller
+  tag: "v1.22.0@sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802"
 startupapicheck:
   image:
     repository: quay.io/jetstack/cert-manager-startupapicheck
@@ -49,8 +46,8 @@ tolerations:
     effect: "NoSchedule"
 webhook:
   image:
-    repository: ghcr.io/ionblaster77/patched/cert-manager-webhook
-    tag: "v1.21.3-patched.20261213@sha256:be0425917f36eef03aea61c89e7bc0fe7a42099c59888842fcb2ba775353df2c"
+    repository: quay.io/jetstack/cert-manager-webhook
+    tag: "v1.22.0@sha256:22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b"
   # MS-14: the webhook reads its serving Secret through the API.
   automountServiceAccountToken: true
   # ~26 MiB typical, 62 MiB peak
@@ -66,8 +63,8 @@ webhook:
       effect: "NoSchedule"
 cainjector:
   image:
-    repository: ghcr.io/ionblaster77/patched/cert-manager-cainjector
-    tag: "v1.21.3-patched.20261213@sha256:b41dea7de561c797dc27e9c0f58d78398383d2d54c7eabe86024f6f91d4a7717"
+    repository: quay.io/jetstack/cert-manager-cainjector
+    tag: "v1.22.0@sha256:bdadc8b553f396f148ad62586b573f8faf47a1e4fc4891114374e1ac387aa7ca"
   # MS-14: cainjector patches CA bundles through the API.
   automountServiceAccountToken: true
   # ~145 MiB typical, 167 MiB peak
