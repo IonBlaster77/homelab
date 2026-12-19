@@ -43,7 +43,7 @@ spec:
         # non-root user, and an emptyDir is always created root-owned. This
         # makes a 1032-owned directory that qbittorrent mounts as /run (subPath).
         - name: make-run-dir
-          image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492@sha256:d8a89f6696f87d5c8490cdea6c18ce997841dd86444920c17989eb4faddd345a
+          image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls494@sha256:28815c59056685ecaa8a5daa56c632912093f834268f29763bb51c48600167fc
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             runAsNonRoot: true
@@ -172,7 +172,7 @@ spec:
               memory: 512Mi
               cpu: 500m
         - name: qbittorrent
-          image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492@sha256:d8a89f6696f87d5c8490cdea6c18ce997841dd86444920c17989eb4faddd345a
+          image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls494@sha256:28815c59056685ecaa8a5daa56c632912093f834268f29763bb51c48600167fc
           securityContext:
             runAsNonRoot: true
             runAsUser: 1032
