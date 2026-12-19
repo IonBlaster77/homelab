@@ -74,16 +74,20 @@ cilium:
   # Roll the agent one node at a time (chart default is 2). A bad version
   # then breaks one node, the rollout stalls on its failing readiness, and
   # the other nodes keep serving while it's undone.
-  # To pick the order yourself (as the 1.20.4 hop and the 2026-12-12 memory
-  # resize did, talos4 first), switch both this and envoy.updateStrategy to
-  # `type: OnDelete` for that change and delete each node's cilium, then
-  # cilium-envoy pod by hand.
-  # TEMPORARY for the 2026-12-19 Cilium 1.20.6 hop: OnDelete, so the sync
-  # restarts nothing and each node's agent and Envoy are restarted together
-  # by hand (talos4 first). Restore RollingUpdate / maxUnavailable: 1 here
-  # and under envoy once all 6 nodes run 1.20.6.
+  # To pick the order yourself (as the 1.20.4 and 1.20.6 hops and the
+  # 2026-12-12 memory resize did, talos4 first), switch both this and
+  # envoy.updateStrategy to `type: OnDelete` for that change and delete each
+  # node's cilium, then cilium-envoy pod by hand.
+  # Expect per node: a new Envoy waits ~30s for its xDS clusters before it
+  # serves, while the node keeps advertising the LB IPs over BGP, so LAN
+  # clients the router sends to that node lose the Gateway for ~30s. A
+  # single-pod externalTrafficPolicy: Local service (forgejo-ssh, HA) is
+  # down while its node's agent restarts. Pre-pull the 256MB agent image
+  # on talos1-3 with `talosctl image pull` and let etcd settle first.
   updateStrategy:
-    type: OnDelete
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
   # Envoy (the Gateway's L7 proxy, one per node): ~97 MiB typical, 301 MiB
   # peak. Request only, no limit; the request lifts it out of BestEffort, the
   # class Talos' OOM controller kills first.
@@ -93,9 +97,10 @@ cilium:
         cpu: 20m
         memory: 128Mi
     # One node at a time, same reason as the agent's updateStrategy above.
-    # TEMPORARY for the 1.20.6 hop: see the agent's updateStrategy above.
     updateStrategy:
-      type: OnDelete
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 1
   hubble:
     # Hubble mTLS certs (server on each agent, relay client) come from
     # cert-manager, which renews them. Before 2026-12, method "helm" generated
