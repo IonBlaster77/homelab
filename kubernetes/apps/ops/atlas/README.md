@@ -94,7 +94,9 @@ Metrics: `atlas_findings_open_priority{priority,severity,exposure,kev}`,
 Homepage counts Prometheus series (unique image + CVE + package +
 severity + fixed version), and unfixed Medium/Low/Unknown are dropped at
 scrape time. Atlas counts one finding per image + CVE + package and keeps
-every severity, including the ~10,000 `UNKNOWN` ones. Exceptions, filtered
+every severity, `UNKNOWN` included. There were ~17,000 `UNKNOWN` until
+2026-12-15, mostly an operator bug: see the trivy-operator README. Now only
+CVEs no source has rated should be `UNKNOWN`. Exceptions, filtered
 before the report is written (trivy-operator `values.yaml`,
 `trivy.ignorePolicy*`):
 

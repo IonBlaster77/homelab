@@ -238,6 +238,42 @@ trivy:
         paths:
           - "/root/.npm/**"
           - "root/.npm/**"
+  # Severity source order, passed to every scan job as a Trivy config file
+  # (--config). Works around an operator bug (aquasecurity/trivy-operator
+  # #3022 and #3147, still in 0.37.0): reports take the severity from
+  # VendorSeverity[SeveritySource]. With Trivy's default ("auto"), that
+  # source is left empty when the package's own distro and NVD haven't
+  # rated a CVE, so the operator wrote UNKNOWN for findings Trivy itself
+  # rated. On 2026-12-15 that was 5,967 of flaresolverr's 6,706 findings,
+  # and ~17k of 53k cluster-wide. Trivy's fallback for those is Red Hat's
+  # rating (matched 100% of 12,150 cases checked). An explicit list always
+  # names a source, so the rating survives. Order: our base images' distros
+  # (Debian, Alpine, Photon), then GHSA (language packages), then NVD, then
+  # Red Hat, then the rest. Ubuntu comes after Red Hat because a single list
+  # applies to every image, and Ubuntu ranked earlier would rate Debian
+  # images' packages. Against crawl4ai, flaresolverr and the hermes agent
+  # this matches standalone Trivy on 94.6% of findings, leaving only what no
+  # source rates as UNKNOWN (~4%). Tested with Trivy 0.77.0 via
+  # trivy-service. Remove once the operator uses Trivy's Severity field.
+  configFile:
+    vulnerability:
+      severity-source:
+        - debian
+        - alpine
+        - photon
+        - ghsa
+        - nvd
+        - redhat
+        - ubuntu
+        - suse-cvrf
+        - oracle-oval
+        - amazon
+        - alma
+        - rocky
+        - azure
+        - cbl-mariner
+        - bitnami
+        - julia
   # Rego filters (Trivy's --ignore-policy). A report is one object, and the
   # API server refuses anything over 3 MiB (etcd over 1.5 MiB), so a huge
   # report is never saved and the image shows no findings at all. On
