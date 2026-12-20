@@ -38,3 +38,4 @@ resources:
   - exceptions/exception-probes.yaml
   - exceptions/exception-api-users.yaml
   - exceptions/exception-longhorn-hardening.yaml
+  - exceptions/exception-prometheus-digest.yaml

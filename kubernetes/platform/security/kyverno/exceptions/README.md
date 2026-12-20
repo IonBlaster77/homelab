@@ -54,6 +54,7 @@ stop honouring it on that date).
 | `exception-longhorn-hardening.yaml` | longhorn-hardening-no-setting | all 15 Longhorn components (manager, CSI, engine image, instance managers, recurring jobs, UI, driver deployer, global manager) | MS-13, MS-14, MS-17 | ~63 | **2027-06-21** |
 | | longhorn-requests-no-setting | instance managers, engine image, 4 recurring jobs, longhorn-manager (pre-pull init), UI, driver deployer | MS-03 | 14 | **2027-06-21** |
 | | longhorn-probes-no-setting | 4 CSI sidecars, CSI plugin, driver deployer, longhorn-manager, UI | MS-07 | 8 | **2027-06-21** |
+| `exception-prometheus-digest.yaml` | prometheus-alertmanager-tag-only | Prometheus, Alertmanager (StatefulSets) | MS-17 | 2 | 2027-12-21 |
 
 ## Decisions to check
 
