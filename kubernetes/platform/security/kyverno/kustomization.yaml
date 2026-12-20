@@ -37,3 +37,4 @@ resources:
   - exceptions/exception-talos-control-plane.yaml
   - exceptions/exception-probes.yaml
   - exceptions/exception-api-users.yaml
+  - exceptions/exception-longhorn-hardening.yaml

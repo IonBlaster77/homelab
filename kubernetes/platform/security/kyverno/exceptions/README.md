@@ -51,6 +51,9 @@ stop honouring it on that date).
 | | operators-read-secrets | cert-manager ×6, CNPG, Barman Cloud, cilium-operator, trivy-operator, Prometheus operator, longhorn-role, longhorn-csi-secret-role | MS-22 | 13 | 2027-11-29 |
 | `exception-api-users.yaml` | cnpg-instance-api-token | every CNPG Postgres pod (matched by its controller owner, a postgresql.cnpg.io Cluster) | MS-14 | 40 pods / 20 clusters | 2027-12-21 |
 | | api-users-no-chart-setting | argo-workflows server + controller, CNPG operator, Barman Cloud plugin, metrics-server, alloy | MS-14 | 6 | **2027-06-21** |
+| `exception-longhorn-hardening.yaml` | longhorn-hardening-no-setting | all 15 Longhorn components (manager, CSI, engine image, instance managers, recurring jobs, UI, driver deployer, global manager) | MS-13, MS-14, MS-17 | ~63 | **2027-06-21** |
+| | longhorn-requests-no-setting | instance managers, engine image, 4 recurring jobs, longhorn-manager (pre-pull init), UI, driver deployer | MS-03 | 14 | **2027-06-21** |
+| | longhorn-probes-no-setting | 4 CSI sidecars, CSI plugin, driver deployer, longhorn-manager, UI | MS-07 | 8 | **2027-06-21** |
 
 ## Decisions to check
 
@@ -80,10 +83,16 @@ stop honouring it on that date).
    also covered for the same four rules (it doesn't need them today).
 4. **music-assistant and gluetun** are excepted only for what their design
    needs. Their run-as-root results stay open as fixes.
-5. **Longhorn instance managers** are excepted for the 8 Pod Security rules
-   only. Their MS-03 (requests), MS-13 (read-only root), MS-14 (token mount)
-   and MS-17 (digest) results stay open: longhorn-manager builds these pods
-   itself, so those need a Longhorn setting or a separate decision.
+5. **Longhorn MS-03/07/13/14/17 (decided 2026-12-21).** Excepted where
+   neither the chart nor a Longhorn setting can change them
+   (`exception-longhorn-hardening.yaml`, 6-month expiry: re-check at each
+   Longhorn upgrade, MS-17 especially). Left open as fixes: MS-03 for the CSI
+   components (`systemManagedCSIComponentsResourceLimits`) and
+   longhorn-global-manager (`longhornGlobalManager.resources`), and every
+   result on our own `enable-recurring-jobs` hook Job. Tested with
+   `kyverno apply --cluster -n longhorn-system` per policy: only those 21 CSI
+   and global-manager pods still fail MS-03; everything else moved Fail ->
+   Skip.
 6. **Talos control plane** matches mirror pods only (the
    `kubernetes.io/config.mirror` annotation), so an ordinary pod named like
    one is still checked.
