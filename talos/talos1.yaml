@@ -426,7 +426,7 @@ cluster:
     # Etcd specific configuration options.
     etcd:
         # Pinned: Talos 1.14 defaults to etcd 3.7. Move to 3.7 as its own step.
-        image: registry.k8s.io/etcd:v3.6.18
+        image: registry.k8s.io/etcd:v3.7.5
         # The `ca` is the root certificate authority of the PKI.
         ca:
             crt: ENC[AES256_GCM,data:iu26GhpsOfxVL7MbKgb6rED1xqzaAGIyxlnFvZ6Kg+3f5RGD12dlwLdi49otxD71KwRHjoaeo5//udC4RZUhixCPPQp6uAdS6S/jTaKGB5ZX4zo85aywiErJcK6ooNAHKl9T1TA26tqDT29ZY7phU0dsgnZvKhpBOwTnIxlkSpC4WOmiKPduEAj8MGjhbuxDZV2bwYiFSfEygzP5Hfzqqy1tGXdm2Iss+geibYak70qdabsaSj9KxLS0joniaRNt0mGrZ22i9OkqkWMDw9DsIYkEdyqw0ZDjB1hLrLtVf2s/UTJ6q6TRa5zgY+manr8DWIhh7PyLVBU7EupmyU1iUXgvhtAU617+tHPYrjtQpo4J+ui08F7eitEC2iSt9IvG6CSasvhqcU9WnRzPo/htbPHeCfSlRoK2NpdeyKh0eC/ceY/nOyJ2UqVG4jD7XKN89e+B1DBLdJYo2ECFRHMxCBY4GVSPstjjprWFeMsxbppNoPKIaZNxkdBzNhV7j0HHtSLi2HpbMoKzVW1S2C16BN4jxI2i0Cn4tb6u26/GRLPbXW4WsPoNAcLQ7xuMP+4qCihZ47jzHLXbi//zlTcGDPeMV/ebE0xavwz3zu3YVo/nJrO0BK4FPHjAwmVsVaw9jGeSDizOjd85Xu5Ev7XJrS/CdK4fYropKLDVa4VwY9VWdBbjDHTPgDLxRSIO7QfMsFs/Cl1rCWtW1+XPV3mkC+EjCYKpOUrXyvvDvEeUs5TdPyqtIoMkytUdMwGln0+RINO6YUIfcpJVXAtY52d4epp/2CrQjCH8618mU+xzG2zZ6c9iaZ7VQZfzWYDDsY8qegCmXvNc7LwysjsPkpUdykzNnkP2WLQZKK4iVf06HdIKAbQFQ4tfXm9MUCNJFdBUKNYIbQJfreKctqqW36cqDwZ/T3Cuj8Kw59E+IchIa0cxQw5uCq5mV43F6wQ4HFefwDvX8CCKIT0fwKxwghaPA1hfQuPOihXY8M9ufNqME79xFDKrJiYNqk5+yDnsBfggpFOOFA==,iv:OmdOVG32EiiXj8o0X8zrVKzD473OE1N4HAdjEL3qqbk=,tag:KUNIuQcDvlQ29Eou2uuKsQ==,type:str]
