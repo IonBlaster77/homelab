@@ -49,8 +49,17 @@ stop honouring it on that date).
 | `exception-rbac.yaml` | longhorn-support-bundle-admin | ClusterRoleBinding longhorn-support-bundle | MS-19 | 1 | 2027-11-29 |
 | | rbac-wildcards-by-design | argocd-application-controller, argocd-server, longhorn-role, Role longhorn | MS-20 | 4 | 2027-11-29 |
 | | operators-read-secrets | cert-manager ×6, CNPG, Barman Cloud, cilium-operator, trivy-operator, Prometheus operator, longhorn-role, longhorn-csi-secret-role | MS-22 | 13 | 2027-11-29 |
+| `exception-api-token.yaml` | cnpg-instance-api-token | every CNPG Postgres pod (matched by its controller owner, a postgresql.cnpg.io Cluster) | MS-14 | 40 pods / 20 clusters | 2027-12-21 |
+| | api-users-no-chart-setting | argo-workflows server + controller, CNPG operator, Barman Cloud plugin, metrics-server, alloy | MS-14 | 6 | **2027-06-21** |
 
 ## Decisions to check
+
+0. **MS-14 for API users (2026-12-21).** The token is needed and already
+   mounted; only the explicit field is missing, and neither the CNPG Cluster
+   CRD nor these charts can set it. CNPG pods match on the controller owner
+   reference, so a pod that only copies CNPG's labels or name still fails
+   (tested with look-alike pods, and `kyverno apply --cluster` per namespace:
+   only the intended pods moved Fail -> Skip).
 
 1. **Longhorn UI, global-manager, driver-deployer** aren't privileged; they
    only miss restricted settings (non-root, seccomp, drop capabilities)
