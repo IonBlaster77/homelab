@@ -40,7 +40,10 @@ spec:
 
       containers:
         - name: crawl4ai
-          image: unclecode/crawl4ai:0.9.6@sha256:4603d7c4d69769673dfa1214fa9abbcac2a874d4d9af07d784782af528b65c68
+          # Our patched copy of unclecode/crawl4ai:0.9.6: copa OS packages, PyJWT 2.15.0,
+          # and a stale source-tree SBOM removed (fixable Critical/High 448 -> 1).
+          # Upstream, steps, results, rollback: supply-chain/crawl4ai.patch.yaml.
+          image: ghcr.io/ionblaster77/patched/crawl4ai:0.9.6-patched.20261221@sha256:9906feba4c1759b0a3cb12776b7e51d6acd3c0a4e6eb970336e571a8503bf6c8
           imagePullPolicy: IfNotPresent
           env:
             # Setting this both enables the server's bearer-token auth gate

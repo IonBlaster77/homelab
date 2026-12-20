@@ -1,0 +1,44 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS-package vulnerabilities updated by Copacetic, plus one small layer
+# (chromedriver/Dockerfile). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/flaresolverr, same
+# digest): nodes pull it through Harbor's ghcr proxy, or straight from ghcr.io
+# while Harbor is down.
+# Rollback: set the image back to upstreamImage (digest below) and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run BOTH steps for the
+# new version (patch-image, then build-image with the chromedriver Dockerfile's
+# FROM pointing at the new copa result) and update `patched` (and the .txt
+# files) in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/flaresolverr/flaresolverr:v3.5.2
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/ghcr
+upstreamDigest: sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+patched: registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-patched.20261221@sha256:a88f3fd5932938e9dec0930d51a2aca09908e5bd5b4f87b404fe3fa42ce5b5cc
+patchedOn: "2026-12-21"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0), then build-image: chromedriver/Dockerfile"
+steps:
+  # 1. patch-image (copa). Updates chromium, chromium-common and chromium-driver
+  #    together (152.0.7977.82 -> 156.0.8078.149) and 42 other packages.
+  os: registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-os.20261221@sha256:033230d575c313174a749d753d0a4322546807e879dafb4ee9a46b52d33871a0
+  # 2. build-image, context supply-chain/chromedriver. FlareSolverr runs
+  #    /app/chromedriver (its Dockerfile moves the packaged driver there), not
+  #    /usr/bin/chromedriver, so after step 1 /app still held driver 152 next to
+  #    Chromium 156, which refuses to start. The layer moves the new driver to
+  #    /app and fails the build if the versions differ.
+  chromedriver: supply-chain/chromedriver/Dockerfile
+results:
+  # Critical/High, from the patch-image verify step (Trivy line count). No new
+  # findings introduced. The chromedriver layer changes no package versions.
+  before: {fixable: 3313}
+  after: {fixable: 9}
+  # Atlas P1 (CISA KEV) findings cleared: CVE-2026-111497 (libbrotli1),
+  # CVE-2026-125350 and CVE-2026-87491 (chromium).
+  remaining: "Python and Rust libraries in FlareSolverr's own dependencies: upstream"
+check: "Startup self-test passes (Chromium 156 launches); POST /v1 request.get returns status ok with the page (tested 2026-12-21 in a throwaway pod)"
+files:
+  packages: flaresolverr.packages.txt   # every OS package in the patched image
+  changes: flaresolverr.changes.txt     # what the patch changed (- upstream, + ours)
