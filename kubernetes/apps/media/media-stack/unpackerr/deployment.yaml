@@ -31,6 +31,7 @@ spec:
           image: golift/unpackerr:v1.1.1@sha256:47eadf047bafaa7a7033a667673b75aec9926ea07c2fa786294a3a244ccae11f
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           env:
@@ -79,6 +80,12 @@ spec:
           volumeMounts:
             - name: media
               mountPath: /data
+            # MS-13: the root filesystem is read-only. unpackerr is configured
+            # by env only and extracts next to the archive on /data; nothing
+            # was written outside /data in the running pod. /tmp is a scratch
+            # emptyDir in case an extractor library wants one.
+            - name: tmp
+              mountPath: /tmp
           resources:
             requests:
               memory: 64Mi
@@ -87,6 +94,9 @@ spec:
               memory: 256Mi
               cpu: 250m
       volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
         - name: media
           persistentVolumeClaim:
             claimName: media-nfs
