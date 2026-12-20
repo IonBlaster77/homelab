@@ -38,7 +38,7 @@ defaults:
     shell: bash
 
 jobs:
-  pr:
+  upstream-deps:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -54,7 +54,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/upstream-hold.sh pr "${{ github.event.pull_request.number }}" HEAD
 
-  recheck:
+  upstream-deps-recheck:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
