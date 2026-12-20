@@ -1,0 +1,67 @@
+name: upstream-deps
+
+# Do the pinned versions work together, by upstream's own compatibility data?
+# (scripts/ci/upstream-deps.py)
+#
+#   talos-k8s           Kubernetes inside the Talos release's supported range
+#   cilium-k8s          Kubernetes in the Cilium release's e2e-tested list
+#   cilium-gateway-api  Gateway API CRDs on the minor Cilium is built against
+#   k8s-upgrade-order   Kubernetes moves one minor at a time
+#   talos-upgrade-path  the base Talos may upgrade straight to the new one
+#
+# A PR that fails one gets the `upstream-hold` label, one comment saying what
+# it waits for, and a red check. Enforced: manifest-checks' ENFORCE switch
+# doesn't apply here. The daily re-check runs every open PR against current
+# main and removes the label once upstream (or main) has caught up, so held
+# tracking PRs show when they can move without anyone re-checking by hand.
+# (scripts/ci/upstream-hold.sh)
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 20 * * *" # 6:47am Adelaide in summer (ACDT), 5:47am in winter
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  # Labels and comments live on the issues API; creating the label the first
+  # time it is used.
+  issues: write
+
+concurrency:
+  group: upstream-deps-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge commit and its first parent (the base branch), so the
+          # upgrade-order checks can compare with what the PR changes from.
+          fetch-depth: 2
+
+      - name: Upstream dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/upstream-hold.sh pr "${{ github.event.pull_request.number }}" HEAD
+
+  recheck:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Re-check open PRs against main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/upstream-hold.sh recheck
