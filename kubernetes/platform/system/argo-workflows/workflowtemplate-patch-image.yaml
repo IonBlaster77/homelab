@@ -28,6 +28,9 @@ metadata:
 spec:
   serviceAccountName: argo-workflow
   entrypoint: main
+  # After a successful push, warm Harbor's ghcr proxy cache with the image
+  # (workflowtemplate-warm-ghcr.yaml), so the first rollout pulls over the LAN.
+  onExit: warm-ghcr
   # Workers only: rootless BuildKit needs user namespaces (see build-image).
   affinity:
     nodeAffinity:
@@ -52,6 +55,10 @@ spec:
       homelab/job: patch-image
   arguments:
     parameters:
+      # "false" on intermediate steps of a multi-step patch: no node pulls
+      # those, so warming them only costs an internet download.
+      - name: warmCache
+        value: "true"
       # Upstream image through Harbor's proxy cache.
       - name: source
         value: registry.jupitertech.net/dockerhub/library/nginx:1.29
@@ -105,6 +112,15 @@ spec:
     - name: tpl
       configMap: {name: patch-image-templates}
   templates:
+    - name: warm-ghcr
+      steps:
+        - - name: warm
+            when: "{{workflow.status}} == Succeeded && {{workflow.parameters.warmCache}} == true"
+            templateRef: {name: warm-ghcr, template: warm}
+            arguments:
+              parameters:
+                - {name: image, value: "{{workflow.parameters.target}}"}
+
     - name: main
       dag:
         tasks:

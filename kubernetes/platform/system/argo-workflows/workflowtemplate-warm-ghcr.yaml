@@ -1,0 +1,131 @@
+# Warms Harbor's ghcr proxy cache with a freshly pushed patched image, so the
+# first rollout pulls it over the LAN instead of from the internet.
+#
+# Why: deployments name patched images ghcr.io/ionblaster77/patched/<name>
+# (so nodes can fall back to ghcr.io when Harbor is down). Nodes pull that
+# through Harbor's ghcr proxy project, which starts empty for a new digest:
+# the first pull went Harbor -> GHCR -> back down over the internet (crawl4ai,
+# 2.2 GB: ~6 min on 2026-12-21; ~40 s once cached).
+#
+# What: waits for Harbor's replication to copy the image to GHCR, then pulls it
+# once THROUGH the ghcr proxy (to /dev/null, like harbor-preload), so Harbor
+# keeps every layer. Images outside registry.jupitertech.net/homelab/patched/
+# are skipped (nothing replicates them to GHCR).
+#
+# Called as the onExit handler of patch-image, patch-python, patch-dotnet,
+# patch-go, patch-photon and build-image when the workflow succeeded and pushed.
+# Set the workflow parameter warmCache to "false" on intermediate steps of a
+# multi-step patch (e.g. the -os and -py images under crawl4ai): only the final
+# image is ever pulled by a node.
+#
+# Run it on its own (no argo CLI here):
+#   kubectl -n argo-builds create -f - <<'X'
+#   apiVersion: argoproj.io/v1alpha1
+#   kind: Workflow
+#   metadata: {generateName: warm-ghcr-}
+#   spec:
+#     workflowTemplateRef: {name: warm-ghcr}
+#     arguments: {parameters: [{name: image, value: "registry.jupitertech.net/homelab/patched/<name>:<tag>"}]}
+#   X
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: warm-ghcr
+  namespace: argo-builds
+spec:
+  serviceAccountName: argo-workflow
+  entrypoint: main
+  ttlStrategy:
+    secondsAfterCompletion: 86400
+  podGC:
+    strategy: OnWorkflowSuccess
+  arguments:
+    parameters:
+      - name: image
+  templates:
+    - name: main
+      steps:
+        - - name: warm
+            template: warm
+            arguments:
+              parameters:
+                - {name: image, value: "{{workflow.parameters.image}}"}
+
+    # Entry point for the other templates' onExit handlers (templateRef).
+    - name: warm
+      inputs:
+        parameters:
+          # registry.jupitertech.net/homelab/patched/<name>:<tag> or @sha256:...
+          - name: image
+      activeDeadlineSeconds: 3600
+      # Same pin as harbor-preload: an AdGuard blip must not fail the step.
+      hostAliases:
+        - ip: 10.77.20.60
+          hostnames: [registry.jupitertech.net]
+      container:
+        image: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+        command: [/busybox/sh, -c]
+        args:
+          - |
+            H=registry.jupitertech.net
+            ref="{{inputs.parameters.image}}"
+            case "$ref" in
+              $H/homelab/patched/*) ;;
+              *) echo "not a patched image, nothing to warm: $ref"; exit 0 ;;
+            esac
+            name=${ref#$H/homelab/patched/}; name=${name%%@*}; name=${name%%:*}
+            case "$ref" in
+              *@sha256:*) d=${ref#*@} ;;
+              *) d=$(crane digest "$ref") || { echo "cannot resolve $ref"; exit 1; } ;;
+            esac
+            proxy="$H/ghcr/ionblaster77/patched/$name@$d"
+            echo "image:  $ref"
+            echo "via:    $proxy"
+            # Replication is event-driven but queued; give it up to 30 min.
+            t0=$(date +%s)
+            until crane digest "$proxy" >/dev/null 2>&1; do
+              if [ $(( $(date +%s) - t0 )) -ge 1800 ]; then
+                echo "GHCR copy not there after 30 min: check the Harbor replication rule"; exit 1
+              fi
+              sleep 20
+            done
+            echo "on GHCR after $(( $(date +%s) - t0 ))s"
+            # Large layers can drop mid-stream on a cold fetch; Harbor keeps
+            # what it got, so retry (as harbor-preload does).
+            n=0
+            while :; do
+              n=$((n+1)); t1=$(date +%s)
+              if out=$(crane pull --platform linux/amd64 "$proxy" /dev/null 2>&1); then
+                echo "cache warm: pulled through the proxy in $(( $(date +%s) - t1 ))s (attempt $n)"; break
+              elif [ $n -ge 3 ]; then
+                echo "FAILED: $(echo "$out" | tail -1)"; exit 1
+              fi
+              sleep 10
+            done
+            t2=$(date +%s); crane pull --platform linux/amd64 "$proxy" /dev/null
+            echo "second pull (from cache): $(( $(date +%s) - t2 ))s"
+        env:
+          - {name: HOME, value: /tmp}
+          # The homelab project is private: read the tag with the push robot.
+          - {name: DOCKER_CONFIG, value: /docker}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+          seccompProfile: {type: RuntimeDefault}
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {memory: 1Gi}
+        volumeMounts:
+          - {name: tmp, mountPath: /tmp}
+          - {name: docker, mountPath: /docker, readOnly: true}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+        - name: docker
+          secret:
+            secretName: registry-push
+            items: [{key: .dockerconfigjson, path: config.json}]

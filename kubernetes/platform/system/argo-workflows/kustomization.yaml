@@ -15,6 +15,7 @@ resources:
   - workflowtemplate-patch-dotnet.yaml
   - secret-registry-push.sops.yaml
   - workflowtemplate-harbor-preload.yaml
+  - workflowtemplate-warm-ghcr.yaml
   - rbac-harbor-preload.yaml
 # Scripts the patch-python and patch-dotnet templates mount (kept as real files
 # so they can be linted and tested). No name hash: Argo's WorkflowTemplates

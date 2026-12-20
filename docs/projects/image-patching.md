@@ -141,6 +141,12 @@ Copa upstream treats these as report/database mismatches (issue #559,
   2026-12-19 re-patch), and new rollouts use the `ghcr.io/...` name. The packages are private: Harbor's
   ghcr proxy and every Talos node log in with a read-only token (Harbor
   README, "Copy of patched images on GHCR").
+  A new digest is not in that proxy cache yet, so its first pull would come
+  back down from GHCR over the internet. Every patch and build template
+  therefore ends (onExit, when it pushed) with `warm-ghcr`: it waits for the
+  GHCR copy, then pulls the image once through the proxy, so nodes get it over
+  the LAN. Pass `warmCache: "false"` on intermediate steps of a multi-step
+  patch (only the final image is deployed).
 - OS packages only by default. Library patching and Go rebuilds (patch-go) are
   opt-in per image, and only with a real functional check. A Go rebuild only
   when the as-is rebuild matches upstream's binary byte for byte.
