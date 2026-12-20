@@ -215,17 +215,18 @@
       "groupName": "kea"
     },
     {
-      "description": "ClickHouse (Langfuse's trace store): we run LTS lines (.3 and .8, about a year of support; regular releases get about three months). Patches on our line come as a normal PR; a newer release line (regular or the next LTS) comes as a separate draft needs-planning PR. Langfuse v4 needs >= 25.12.",
+      "description": "ClickHouse (Langfuse's trace store): LTS lines only (.3 and .8, about a year of support; regular releases get about three months). An exception to 'every update gets a PR': we never take regular releases (docs/runbooks/clickhouse-upgrade.md), and closing their PRs only skipped that one build, so each new build or month raised another (#583, #609, #758, #858, #1090). allowedVersions hides them. Patches on our line come as a normal PR; the next LTS line comes as a separate draft needs-planning PR (26.8 -> 27.3 is a major, 27.3 -> 27.8 a minor). Langfuse v4 needs >= 25.12.",
       "matchPackageNames": ["docker.io/clickhouse/clickhouse-server"],
+      "allowedVersions": "/^\\d+\\.[38]\\.\\d+\\.\\d+$/",
       "separateMinorPatch": true
     },
     {
       "matchPackageNames": ["docker.io/clickhouse/clickhouse-server"],
-      "matchUpdateTypes": ["minor"],
+      "matchUpdateTypes": ["minor", "major"],
       "draftPR": true,
       "addLabels": ["needs-planning"],
       "prBodyNotes": [
-        "**New ClickHouse release line.** We run LTS (.3/.8). A regular release means leaving LTS; prefer waiting for the next LTS unless there is a reason."
+        "**New ClickHouse LTS line.** Plan it in docs/runbooks/clickhouse-upgrade.md before merging (backward-incompatible changes since our line, a test against Langfuse's queries, a fresh backup)."
       ]
     },
     {
