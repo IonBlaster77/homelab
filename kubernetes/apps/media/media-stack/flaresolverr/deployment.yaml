@@ -27,7 +27,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: flaresolverr
-          image: ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+          # Our patched copy of ghcr.io/flaresolverr/flaresolverr:v3.5.2: copa OS packages
+          # (Chromium 152 -> 156) plus a layer that puts the matching chromedriver
+          # in /app (fixable Critical/High 3313 -> 9). Upstream, steps, results,
+          # rollback: supply-chain/flaresolverr.patch.yaml.
+          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261221@sha256:a88f3fd5932938e9dec0930d51a2aca09908e5bd5b4f87b404fe3fa42ce5b5cc
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
