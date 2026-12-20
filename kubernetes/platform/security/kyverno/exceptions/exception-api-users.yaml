@@ -1,0 +1,62 @@
+# MS-14 (explicit API token mount) for pods that call the Kubernetes API but
+# whose pod spec we cannot write. The token is already mounted (the Kubernetes
+# default) and is needed; only the explicit field is missing.
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: cnpg-instance-api-token
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Every CloudNativePG Postgres pod runs the instance manager as PID 1,
+      which watches its Cluster object and updates its status through the
+      Kubernetes API, so it needs the token. The operator builds these pods
+      from the Cluster spec and leaves automountServiceAccountToken unset;
+      the Cluster CRD (CNPG 1.30) has no field to set it. Matched by the
+      controller owner reference (a postgresql.cnpg.io Cluster), not by name
+      or label, so only operator-created instance pods and their Jobs match.
+    homelab/expires: "2027-12-21"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-12-21T00:00:00Z"
+  policyRefs:
+    - name: ms-14-sa-automount
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: cnpg-owned
+      expression: >-
+        object.metadata.?ownerReferences.orValue([]).exists(o,
+        o.kind == 'Cluster' && o.apiVersion.startsWith('postgresql.cnpg.io/')
+        && o.?controller.orValue(false))
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: api-users-no-chart-setting
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      These controllers call the Kubernetes API, so the right value is true,
+      which is what they already get. Their charts have no value for the pod
+      spec's automountServiceAccountToken (alloy's chart sets it only on the
+      ServiceAccount), and Argo CD cannot patch a Helm-repo source. Re-check
+      on each chart upgrade; drop an entry once its chart offers the value.
+      Workloads: argo-workflows server and workflow-controller (watch
+      Workflows), the CNPG operator and Barman Cloud plugin (reconcile
+      Clusters, ObjectStores, Secrets), metrics-server (reads nodes, serves
+      the metrics API), alloy (Kubernetes discovery and events).
+    homelab/expires: "2027-06-21"
+    homelab/tracking: "policy-remediation.md: MS-14 / MS-15"
+spec:
+  expiresAt: "2027-06-21T00:00:00Z"
+  policyRefs:
+    - name: ms-14-sa-automount
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        (object.metadata.namespace == 'argo-workflows' && ['argo-workflows-server','argo-workflows-workflow-controller'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-')))
+        || (object.metadata.namespace == 'cnpg-system' && ['cnpg-cloudnative-pg','barman-cloud-plugin-barman-cloud'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-')))
+        || (object.metadata.namespace == 'kube-system' && ['metrics-server'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-')))
+        || (object.metadata.namespace == 'logging' && ['alloy'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-')))
