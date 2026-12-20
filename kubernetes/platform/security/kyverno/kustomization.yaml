@@ -36,4 +36,4 @@ resources:
   - exceptions/exception-rbac.yaml
   - exceptions/exception-talos-control-plane.yaml
   - exceptions/exception-probes.yaml
-  - exceptions/exception-api-token.yaml
+  - exceptions/exception-api-users.yaml
