@@ -229,12 +229,12 @@
       ]
     },
     {
-      "description": "kubectl is only supported within one minor version of the API server (the cluster's Kubernetes version is in talos/*.yaml). Patches come as normal PRs; a new minor comes as a draft needs-planning PR, mergeable once the cluster's Kubernetes is within one minor of it.",
-      "matchPackageNames": ["registry.k8s.io/kubectl", "rancher/kubectl"],
+      "description": "kubectl is only supported within one minor version of the API server (the cluster's Kubernetes version is in talos/*.yaml). Patches come as normal PRs; a new minor comes as a draft needs-planning PR, mergeable once the cluster's Kubernetes is within one minor of it. alpine/k8s and bitnami/kubectl ship kubectl under their own names (alpine/k8s 1.38.0 came as a normal PR, #1095). The client-skew CI job (scripts/ci/client-skew.sh) fails any pin outside the skew; keep its TABLE and these names in step.",
+      "matchPackageNames": ["registry.k8s.io/kubectl", "rancher/kubectl", "alpine/k8s", "docker.io/alpine/k8s", "bitnami/kubectl", "docker.io/bitnami/kubectl"],
       "separateMinorPatch": true
     },
     {
-      "matchPackageNames": ["registry.k8s.io/kubectl", "rancher/kubectl"],
+      "matchPackageNames": ["registry.k8s.io/kubectl", "rancher/kubectl", "alpine/k8s", "docker.io/alpine/k8s", "bitnami/kubectl", "docker.io/bitnami/kubectl"],
       "matchUpdateTypes": ["minor"],
       "draftPR": true,
       "addLabels": ["needs-planning"],
@@ -401,14 +401,14 @@
       "separateMinorPatch": true
     },
     {
-      "description": "infra-mcp's talosctl client should stay on the cluster's Talos minor: patches are normal PRs, a new minor is a draft needs-planning PR to merge after the cluster's Talos upgrade.",
-      "matchPackageNames": ["siderolabs/talos"],
-      "matchFileNames": ["kubernetes/apps/ai/infra-mcp/**"],
+      "description": "In-cluster talosctl clients (infra-mcp's download, the etcd-backup snapshot image) should stay on the cluster's Talos minor: patches are normal PRs, a new minor is a draft needs-planning PR to merge after the cluster's Talos upgrade. The client-skew CI job (scripts/ci/client-skew.sh) fails a talosctl pin on a different minor.",
+      "matchPackageNames": ["siderolabs/talos", "ghcr.io/siderolabs/talosctl"],
+      "matchFileNames": ["kubernetes/apps/ai/infra-mcp/**", "kubernetes/platform/system/etcd-backup/**"],
       "separateMinorPatch": true
     },
     {
-      "matchPackageNames": ["siderolabs/talos"],
-      "matchFileNames": ["kubernetes/apps/ai/infra-mcp/**"],
+      "matchPackageNames": ["siderolabs/talos", "ghcr.io/siderolabs/talosctl"],
+      "matchFileNames": ["kubernetes/apps/ai/infra-mcp/**", "kubernetes/platform/system/etcd-backup/**"],
       "matchUpdateTypes": ["minor"],
       "draftPR": true,
       "addLabels": ["needs-planning"]
