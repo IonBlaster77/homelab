@@ -1,0 +1,23 @@
+# Default deny (MS-10) for the music-assistant namespace.
+#
+# Music Assistant runs with hostNetwork (see namespace.yaml), so it is not a
+# Cilium endpoint and no CiliumNetworkPolicy applies to it: host firewall is
+# off in this cluster (cilium-config enable-host-firewall: false). Today this
+# policy therefore changes nothing for the running pod. It is here so that any
+# pod-network pod added to the namespace later starts with no network until it
+# gets its own allow rules.
+#
+# A list with one EMPTY RULE (- {}) is the canonical deny-all; an empty list
+# (ingress: []) is rejected by Cilium and leaves the namespace open.
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: music-assistant
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
