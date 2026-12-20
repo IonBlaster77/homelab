@@ -5,9 +5,12 @@ ClickHouse is Langfuse's trace store: one `clickhouse` StatefulSet pod in
 recurring-job group). Times are Adelaide time.
 
 **Policy: LTS lines only** (the .3 and .8 releases, about a year of support
-each; regular monthly releases get about three months). Renovate sends
-patches on our line as normal PRs, and a new release line as a draft
-`needs-planning` PR. Plan each new line here.
+each; regular monthly releases get about three months). Renovate only
+offers LTS versions (`allowedVersions` in renovate.json, since 2026-12-20):
+patches on our line as normal PRs, and the next LTS line as a draft
+`needs-planning` PR. Regular releases get no PR. Before that, each one
+raised a draft we closed (#583, #609, #758, #858, #1090), because closing a
+Renovate PR only skips that one build. Plan each new LTS line here.
 
 ## 26.8 → 26.11 (Renovate #858): skip, wait for 27.3 LTS
 
