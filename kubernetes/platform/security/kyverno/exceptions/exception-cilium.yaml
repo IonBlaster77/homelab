@@ -50,3 +50,37 @@ spec:
     - name: workloads
       expression: >-
         object.metadata.namespace == 'kube-system' && ['cilium','cilium-envoy','cilium-operator'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
+---
+# MS-13 for the agent and Envoy only (2026-12-21). The operator and hubble-ui
+# run read-only since batch 16, so this one matches by exact DaemonSet name
+# or by a Pod's DaemonSet owner, never by prefix (cilium-operator-... would
+# match "cilium-").
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: cilium-writable-root
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      The cilium agent writes into its own image at startup: it points
+      /usr/sbin/iptables* at the backend it detects, generates BPF feature
+      headers under /var/lib/cilium/bpf and writes a gops pid file under
+      /root/.config/gops. Upstream doesn't support a read-only agent, and
+      emptyDirs can't cover /usr/sbin. The chart's cilium-envoy template has
+      no readOnlyRootFilesystem setting, and this app is a Helm source with no
+      patch step. Both already hold the privileged exception above. Re-check
+      on every Cilium upgrade.
+    homelab/expires: "2027-06-21"
+    homelab/tracking: "policy-remediation.md: Batch 16"
+spec:
+  expiresAt: "2027-06-21T00:00:00Z"
+  policyRefs:
+    - name: ms-13-readonly-rootfs
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'kube-system' &&
+        ((object.kind == 'DaemonSet' && object.metadata.name in ['cilium', 'cilium-envoy']) ||
+        (object.kind == 'Pod' && has(object.metadata.ownerReferences) &&
+        object.metadata.ownerReferences.exists(o, o.kind == 'DaemonSet' && o.name in ['cilium', 'cilium-envoy'])))

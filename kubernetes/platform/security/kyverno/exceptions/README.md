@@ -37,13 +37,14 @@ stop honouring it on that date).
 | File | Exception | Workloads | Policies | Results | Expires |
 |---|---|---|---|---|---|
 | `exception-cilium.yaml` | cilium-privileged | cilium, cilium-envoy, cilium-operator | 14 Pod Security rules | 30 | 2027-11-29 |
+| | cilium-writable-root | cilium, cilium-envoy | MS-13 | 2 | 2027-06-21 |
 | `exception-longhorn-data-plane.yaml` | longhorn-data-plane | longhorn-manager, CSI plugin, engine image, 4 CSI sidecars, daily/hourly/weekly backup, instance managers (one per node) | 8 Pod Security rules | 106 | 2027-11-29 |
 | `exception-longhorn-unconfigurable.yaml` | longhorn-unconfigurable | longhorn-ui, global-manager, driver-deployer | 5 restricted rules | 13 | **2027-05-29** |
 | `exception-alloy.yaml` | alloy-node-logs | alloy | 6 rules (host path, root) | 6 | 2027-11-29 |
 | `exception-node-exporter.yaml` | node-exporter-host | node-exporter | host namespaces, host path, host ports, volume types | 4 | 2027-11-29 |
 | `exception-talos-control-plane.yaml` | talos-control-plane | kube-apiserver, kube-controller-manager, kube-scheduler mirror pods on talos1-3 | host namespaces, host path, host probes, volume types | 33 | 2027-12-13 |
 | `exception-music-assistant.yaml` | music-assistant-hostnetwork | music-assistant | host namespaces only | 1 | 2027-11-29 |
-| `exception-gluetun.yaml` | gluetun-vpn | qbittorrent (gluetun) | capabilities, host path, volume types | 4 | 2027-11-29 |
+| `exception-gluetun.yaml` | gluetun-vpn | qbittorrent (gluetun) | capabilities, host path, volume types, non-root, MS-13 (2026-12-21) | 5 | 2027-11-29 |
 | `exception-probes.yaml` | probes-no-chart-setting | cert-manager controller + cainjector, kyverno-reports-controller, argo-workflows-workflow-controller, hubble-ui (backend), alloy (config-reloader) | MS-07 | 6 | **2027-06-15** |
 | | probes-nothing-to-probe | node-uncordon (pause), unpackerr (web server off) | MS-07 | 2 | 2027-12-15 |
 | `exception-rbac.yaml` | longhorn-support-bundle-admin | ClusterRoleBinding longhorn-support-bundle | MS-19 | 1 | 2027-11-29 |
@@ -83,6 +84,12 @@ stop honouring it on that date).
    unchanged.
 3. **gluetun** is excepted per workload, so the qbittorrent container is
    also covered for the same four rules (it doesn't need them today).
+   MS-13 was added on 2026-12-21: gluetun edits `/etc/passwd` and
+   `/etc/resolv.conf` at startup. The qbittorrent container runs read-only.
+   `cilium-writable-root` (MS-13, agent and Envoy) matches by exact
+   DaemonSet name or Pod owner, so the read-only operator and hubble-ui
+   aren't covered. Tested with `kyverno apply`: a writable copy of the
+   operator still fails MS-13.
 4. **music-assistant and gluetun** are excepted only for what their design
    needs. Their run-as-root results stay open as fixes.
 5. **Longhorn MS-03/07/13/14/17 (decided 2026-12-21).** Excepted where
