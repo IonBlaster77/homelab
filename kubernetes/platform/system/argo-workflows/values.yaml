@@ -43,6 +43,17 @@ controller:
       memory: 512Mi
 
 server:
+  # MS-13 (2026-12-21): the chart defaults readOnlyRootFilesystem to false,
+  # though the server only writes to /tmp, which the chart already mounts
+  # as an emptyDir. The rest repeats the chart's own defaults (the whole
+  # map is replaced, not merged).
+  securityContext:
+    readOnlyRootFilesystem: true
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
   # MS-17: pinned by digest; renovate.json groups it with the chart.
   image:
     registry: quay.io
