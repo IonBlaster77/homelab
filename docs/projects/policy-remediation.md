@@ -493,6 +493,7 @@ Found along the way:
 | Exceptions (#1151) | `gluetun-vpn` gains MS-13 (gluetun appends to `/etc/passwd` and rewrites `/etc/resolv.conf` at start). New `cilium-writable-root` (MS-13, agent and Envoy; exact DaemonSet name or Pod owner, so the read-only operator and hubble-ui aren't covered) | 3 |
 | music-assistant (#1152) | Read-only root, `/tmp` emptyDir. Root is excepted: AirPlay 2's PTP daemon binds UDP 319/320 in talos4's host network, where `ip_unprivileged_port_start` is 1024, and NET_BIND_SERVICE only works for root. The alternative, lowering that sysctl node-wide, wasn't chosen | 2 |
 | adguard replica, primary (#1153, #1154) | uid/gid/fsGroup 65534, read-only root, drop ALL; `/tmp` and `/adguard-bin` emptyDirs. Replica first, primary 11 minutes later | 8 |
+| home-assistant (#1157) | Started directly (`python3 -m homeassistant --config /config`) instead of via s6-overlay's `/init`; uid/gid 1000, `fsGroup` 0 → 1000, read-only root, `HOME=/tmp` on a `/tmp` emptyDir. Tested on a Longhorn clone with the recorder on throwaway SQLite. Live: recorder run opened in Postgres, go2rtc up. Custom/HACS integrations can no longer pip-install at runtime | 4 |
 
 Found along the way:
 - **AdGuardHome carries file capabilities** (NET_BIND_SERVICE, NET_RAW).
@@ -509,6 +510,12 @@ Found along the way:
   the adguard namespace: the `default` namespace has no DNS egress to pod
   IPs. After each merge, the checks covered both pods and 10.77.20.53, the
   DNS-rewrites hook Job and the next adguard-sync run.
+- **Home Assistant behind the Gateway answers 400** ("request from a
+  reverse proxy ... HTTP integration is not set-up for reverse proxies"),
+  already before #1157 (7 times on 2026-12-21), although
+  configuration.yaml sets `use_x_forwarded_for` and `trusted_proxies`.
+  The instance has also never been onboarded (no owner account). Separate
+  follow-up.
 - **hermes non-root isn't a quick fix.** Both containers start as root.
   The agent's s6-overlay stage2 refuses any UID but the image's baked
   `hermes` user (the live pod remaps it with `usermod`), and the web UI
