@@ -11,11 +11,22 @@ serviceAccount:
   create: true
 
 # Pod Security restricted (MS-08): declare the RuntimeDefault seccomp profile
-# (every kubelet already defaults to it). Running as non-root is a separate,
-# not yet tested change (the image starts as root).
+# (every kubelet already defaults to it).
+# Non-root (2026-12-21): the image's node user (1000), read-only root. It
+# writes only to /app/config (the chart's emptyDir, plus the logs emptyDir),
+# the Next.js cache (/app/.next/cache) and /tmp, the last two emptyDirs
+# below (persistence: next-cache, tmp).
 podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
   seccompProfile:
     type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
 
 # MS-03: ~150-190 MiB typical, 330 MiB 7-day peak, ~19m CPU p95 (2026-11-29).
 # Requests only for now (it had none: BestEffort); a memory limit is a
@@ -1582,6 +1593,14 @@ config:
     mode: cluster
 
 persistence:
+  next-cache:
+    enabled: true
+    type: emptyDir
+    mountPath: /app/.next/cache
+  tmp:
+    enabled: true
+    type: emptyDir
+    mountPath: /tmp
   custom-css:
     enabled: true
     type: custom
