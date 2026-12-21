@@ -95,6 +95,14 @@ cilium:
     requests:
       cpu: 100m
       memory: 640Mi
+  # MS-03: the agent's init containers (config, apply-sysctl-overwrites,
+  # mount-bpf-fs, clean-cilium-state). `config` peaked at 83 MiB over 30 days;
+  # the others finish too fast to sample. Request only. install-cni-binaries
+  # keeps its own `cni.resources`.
+  initResources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
   # Roll the agent one node at a time (chart default is 2). A bad version
   # then breaks one node, the rollout stalls on its failing readiness, and
   # the other nodes keep serving while it's undone.
