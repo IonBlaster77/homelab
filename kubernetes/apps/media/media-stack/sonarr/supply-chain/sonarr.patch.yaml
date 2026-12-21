@@ -13,14 +13,14 @@
 upstreamImage: ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20261129@sha256:749650faf0411331747fe65f835645ca1ddfc83f195d5a02e9d670c84f03e5ea
-patchedOn: "2026-11-29"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+patched: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20261222b@sha256:311fa75703c03c8071683fa185d94bd35a10c758f3a3005d6b5e23ae2ee7cefb
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0 OS packages, then patch-dotnet NuGet only: SixLabors.ImageSharp==3.2.1 System.Security.Cryptography.Pkcs==8.0.2 System.Text.Json==6.0.11 (Trivy 0.77.0)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 27}
-  after: {fixable: 12}
-  remaining: ".NET libraries in Sonarr: upstream"
+  before: {fixable: 12}
+  after: {fixable: 6}
+  remaining: "bundled .NET 6 runtime (6.0.13): a runtime swap to 6.0.36 breaks startup (replaces Sonarr's app-local System.Text.Encoding.CodePages 8.0 with the runtime's 6.0 copy, FileLoadException), so it stays until upstream moves to .NET 8+"
 check: "UI loads; /ping ok; series and indexers listed"
 files:
   packages: sonarr.packages.txt   # every OS package in the patched image
