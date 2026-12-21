@@ -1,3 +1,8 @@
+# Postgres 18 backup history of grafana-db (until the 2026-12-21 upgrade to 19; the
+# live store is now objectstore-grafana-db-pg19.yaml). No cluster archives here any
+# more, so its retention prunes nothing: delete the history and this file 7 days
+# after the upgrade (docs/runbooks/cnpg-major-upgrade.md, RustFS space).
+#
 # Where grafana-db's WAL archive and base backups go: RustFS, under
 # s3://cnpg/grafana-db/ (Barman appends the serverName set on the Cluster).
 # The key in grafana-db-backup-s3 can only touch that prefix and cannot delete
