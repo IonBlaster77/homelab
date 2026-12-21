@@ -151,14 +151,30 @@ ipv4NativeRoutingCIDR: 10.0.0.0/8
 # 1 replica is enough for a homelab — no need for HA here.
 operator:
   replicas: 1
-  # MS-13: read-only root. The operator and hubble-ui write nothing outside
-  # their mounts (frontend nginx uses the chart's /tmp emptyDir). Setting the
+  # MS-13: read-only root. hubble-ui writes nothing outside its mounts
+  # (frontend nginx uses the chart's /tmp emptyDir). Setting the
   # map replaces the chart default, so its two keys are repeated.
   securityContext:
     readOnlyRootFilesystem: true
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
+  # The operator writes two runtime files, so each gets an emptyDir: the gops
+  # debug agent's pid file under /home/gops (startup is fatal without it,
+  # found 2026-12-21) and the cilium-dbg shell socket in /var/run/cilium.
+  extraVolumes:
+    - name: gops
+      emptyDir:
+        sizeLimit: 16Mi
+    - name: cilium-run
+      emptyDir:
+        medium: Memory
+        sizeLimit: 1Mi
+  extraVolumeMounts:
+    - name: gops
+      mountPath: /home/gops
+    - name: cilium-run
+      mountPath: /var/run/cilium
   # OOM protection: request only (see docs/projects/oom-protection.md)
   resources:
     requests:
