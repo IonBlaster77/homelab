@@ -1,3 +1,8 @@
+# Postgres 18 backup history of radarr-db (until the 2026-12-21 upgrade to 19; the
+# live store is now objectstore-radarr-db-pg19.yaml). No cluster archives here any
+# more, so its retention prunes nothing: delete the history and this file 7 days
+# after the upgrade (docs/runbooks/cnpg-major-upgrade.md, RustFS space).
+#
 # Where radarr-db's WAL archive and base backups go since the Postgres 17 -> 18
 # upgrade (2026-11-28): s3://cnpg/radarr-db/pg18/. pg_upgrade gives the database
 # a new system identifier, so the archive needs a new, empty path
