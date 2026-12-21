@@ -13,14 +13,14 @@
 upstreamImage: ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20261222@sha256:657595db1f12b800882c5baef3774aab49d9a4bfb27db73b9b7bfde015386dc7
-patchedOn: "2026-12-22"
-patcher: "copa v0.15.0 OS packages, then patch-dotnet runtime=6.0.36 SixLabors.ImageSharp==3.2.1 System.Security.Cryptography.Pkcs==8.0.2 System.Text.Json==6.0.11 (Trivy 0.77.0)"
+patched: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20261129@sha256:749650faf0411331747fe65f835645ca1ddfc83f195d5a02e9d670c84f03e5ea
+patchedOn: "2026-11-29"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 12}
-  after: {fixable: 1}
-  remaining: "1 unique CVE left after .NET 6's final patch (6.0.36, EOL): upstream"
+  before: {fixable: 27}
+  after: {fixable: 12}
+  remaining: ".NET libraries in Sonarr: upstream"
 check: "UI loads; /ping ok; series and indexers listed"
 files:
   packages: sonarr.packages.txt   # every OS package in the patched image
