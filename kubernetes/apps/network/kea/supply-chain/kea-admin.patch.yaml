@@ -17,12 +17,12 @@
 upstreamImage: jonasal/kea-admin:3.2.1-alpine
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/kea-admin:3.2.1-alpine-patched.20261129@sha256:52a7823e11a63a5b40f0b9bc5822f424d616600cb13a8443eea8a75397303b43
-patchedOn: "2026-11-29"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+patched: registry.jupitertech.net/homelab/patched/kea-admin:3.2.1-alpine-patched.20261222@sha256:e31899c62b6251dee067b443e0e8fd37caeaf769dd1313af3c7ce718034e061b
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0 OS packages, re-run on the 2026-11-29 patch (Trivy 0.77.0)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 106}
+  before: {fixable: 20}
   after: {fixable: 0}
   remaining: "none"
 check: "db-schema init container completes (schema check against kea-db)"
