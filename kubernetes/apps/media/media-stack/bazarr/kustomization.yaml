@@ -6,6 +6,7 @@ resources:
   - podmonitor-bazarr-db.yaml
   - secret-bazarr-db-backup.sops.yaml
   - objectstore-bazarr-db.yaml
+  - objectstore-bazarr-db-pg19.yaml
   - scheduledbackup-bazarr-db.yaml
   - pvc.yaml
   - serviceaccount-bazarr.yaml
