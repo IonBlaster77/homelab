@@ -32,9 +32,7 @@ defaultSettings:
   # Was 0 (never), which left every volume on the old engine after an
   # upgrade; one-minor-at-a-time upgrades need engines current before
   # the next hop.
-  # TEMPORARY for the 1.13.1 upgrade: 0 so the canary moves volumes by hand
-  # first (runbook step 5); PR B sets 1 again.
-  concurrentAutomaticEngineUpgradePerNodeLimit: 0
+  concurrentAutomaticEngineUpgradePerNodeLimit: 1
   # Delete orphaned replica data automatically. With this off, leftover
   # replica folders (from deleted volumes and moved replicas) piled up: 30 of
   # them, ~68 GB on talos4's SSD alone, cleaned up by hand on 2026-10-17.
