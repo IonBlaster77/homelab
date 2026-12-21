@@ -21,7 +21,10 @@ spec:
       priorityClassName: homelab-critical
       serviceAccountName: kea-dhcp4
       automountServiceAccountToken: false
-      # Non-root (2026-12-21): the image's kea user (101:101). Port 67 needs
+      # Non-root (2026-12-21): the image's kea user (101), group 0. The
+      # jonasal images install kea-dhcp4, kea-admin, the hook libraries and
+      # the schema scripts as root:root 0750, so the process needs the root
+      # GROUP to read them (uid 101 alone gets "Permission denied"). Port 67 needs
       # no capability: the pod's net.ipv4.ip_unprivileged_port_start is 0,
       # and dhcp-socket-type "udp" (relayed traffic) needs no raw socket.
       # Kea writes only its pid/lock files (run-kea) and the rendered
@@ -29,7 +32,7 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 101
-        runAsGroup: 101
+        runAsGroup: 0
         seccompProfile:
           type: RuntimeDefault
       # -alpine variants (2026-11-28): same Kea build, Alpine base instead of
