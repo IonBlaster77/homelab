@@ -60,6 +60,12 @@ spec:
             # the "label is the floor, not the posture" note in namespace.yaml.
             privileged: false
             allowPrivilegeEscalation: false
+            # Read-only root (MS-13): outside /data it writes only /tmp and
+            # Python bytecode caches (skipped quietly when unwritable). A
+            # provider whose packages aren't in the image can't be installed
+            # at runtime any more. Root stays (PTP below); see
+            # exception-music-assistant.yaml.
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
               # AirPlay 2's PTP clock daemon must bind UDP 319/320 (privileged
@@ -71,6 +77,8 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            - name: tmp
+              mountPath: /tmp
           resources:
             requests:
               cpu: 200m
@@ -111,3 +119,6 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: music-assistant-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
