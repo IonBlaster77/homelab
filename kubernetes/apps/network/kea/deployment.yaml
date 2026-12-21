@@ -21,7 +21,15 @@ spec:
       priorityClassName: homelab-critical
       serviceAccountName: kea-dhcp4
       automountServiceAccountToken: false
+      # Non-root (2026-12-21): the image's kea user (101:101). Port 67 needs
+      # no capability: the pod's net.ipv4.ip_unprivileged_port_start is 0,
+      # and dhcp-socket-type "udp" (relayed traffic) needs no raw socket.
+      # Kea writes only its pid/lock files (run-kea) and the rendered
+      # config (/tmp), so the root filesystem is read-only.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
         seccompProfile:
           type: RuntimeDefault
       # -alpine variants (2026-11-28): same Kea build, Alpine base instead of
@@ -35,6 +43,14 @@ spec:
         # kea-dhcp4 refuses to start against an older schema. Same image
         # version as kea-dhcp4: Renovate updates them together.
         - name: db-schema
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           resources:
             requests:
               cpu: 10m
@@ -94,9 +110,18 @@ spec:
             - name: api
               containerPort: 8000
               protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           volumeMounts:
             - name: kea-config
               mountPath: /etc/kea
+            - name: tmp
+              mountPath: /tmp
+            - name: run-kea
+              mountPath: /usr/local/var/run/kea
           readinessProbe:
             tcpSocket:
               port: api
@@ -113,6 +138,13 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
       volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: run-kea
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
         - name: kea-config
           configMap:
             name: kea-config
