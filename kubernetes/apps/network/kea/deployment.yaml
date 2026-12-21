@@ -60,7 +60,7 @@ spec:
               memory: 16Mi
           # Our Copacetic-patched copy of jonasal/kea-admin:3.2.1-alpine (OS packages; fixable
           # Critical/High 106 -> 0). Upstream, results, rollback: supply-chain/kea-admin.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/kea-admin:3.2.1-alpine-patched.20261129@sha256:52a7823e11a63a5b40f0b9bc5822f424d616600cb13a8443eea8a75397303b43
+          image: ghcr.io/ionblaster77/patched/kea-admin:3.2.1-alpine-patched.20261222@sha256:e31899c62b6251dee067b443e0e8fd37caeaf769dd1313af3c7ce718034e061b
           command: ["/bin/sh", "-c"]
           args:
             - |
@@ -84,7 +84,7 @@ spec:
         - name: kea-dhcp4
           # Our Copacetic-patched copy of jonasal/kea-dhcp4:3.2.1-alpine (OS packages; fixable
           # Critical/High 62 -> 0). Upstream, results, rollback: supply-chain/kea-dhcp4.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/kea-dhcp4:3.2.1-alpine-patched.20261129@sha256:7b9d0baea394780edec0c1e4f602a275b19521c7e1176a31aa7f5f904e890768
+          image: ghcr.io/ionblaster77/patched/kea-dhcp4:3.2.1-alpine-patched.20261222@sha256:20fa9da14ffbee9be48ca5eee49c2ac63a45c5397c6d3c436c5cf5cca8399992
           command: ["/bin/sh", "-c"]
           args:
             - |

@@ -36,7 +36,7 @@ spec:
           # Only psql is needed: reuse the patched kea-admin image (postgresql18-client,
           # 0 fixable Critical/High; already pulled for Kea's schema init container).
           # Was postgres:19-alpine, whose Go binaries kept 26 findings after patching.
-          image: ghcr.io/ionblaster77/patched/kea-admin:3.2.1-alpine-patched.20261129@sha256:52a7823e11a63a5b40f0b9bc5822f424d616600cb13a8443eea8a75397303b43
+          image: ghcr.io/ionblaster77/patched/kea-admin:3.2.1-alpine-patched.20261222@sha256:e31899c62b6251dee067b443e0e8fd37caeaf769dd1313af3c7ce718034e061b
           command: ["/bin/sh", "-c"]
           args:
             - |
