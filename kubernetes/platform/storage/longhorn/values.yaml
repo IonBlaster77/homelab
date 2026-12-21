@@ -6,7 +6,10 @@ defaultSettings:
   # degraded instead of doubling up. best-effort = spread replicas back out
   # when nodes return.
   replicaSoftAntiAffinity: false
-  replicaAutoBalance: best-effort
+  # TEMPORARY for the 1.13.1 upgrade (docs/runbooks/longhorn-upgrade.md):
+  # a 1.13.0 manager rebuilds replicas of a node whose manager is restarting.
+  # PR C sets best-effort again once every volume is on 1.13.1.
+  replicaAutoBalance: disabled
   taintToleration: "node-role.kubernetes.io/control-plane:NoSchedule;node-role.kubernetes.io/master:NoSchedule"
   # When Longhorn detects a node down (via k8s node conditions), force-
   # delete its pods (Deployments and StatefulSets) so k8s reschedules
@@ -29,7 +32,9 @@ defaultSettings:
   # Was 0 (never), which left every volume on the old engine after an
   # upgrade; one-minor-at-a-time upgrades need engines current before
   # the next hop.
-  concurrentAutomaticEngineUpgradePerNodeLimit: 1
+  # TEMPORARY for the 1.13.1 upgrade: 0 so the canary moves volumes by hand
+  # first (runbook step 5); PR B sets 1 again.
+  concurrentAutomaticEngineUpgradePerNodeLimit: 0
   # Delete orphaned replica data automatically. With this off, leftover
   # replica folders (from deleted volumes and moved replicas) piled up: 30 of
   # them, ~68 GB on talos4's SSD alone, cleaned up by hand on 2026-10-17.
