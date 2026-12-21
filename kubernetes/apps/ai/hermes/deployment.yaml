@@ -26,7 +26,16 @@ spec:
         hermes/skills-rev: "2026-12-14-alert-triage-1.5.0"
     spec:
       automountServiceAccountToken: false
+      # Non-root (2026-12-22): everything runs as uid/gid 10000, the agent
+      # image's built-in `hermes` user (its scripts refuse any other non-root
+      # UID). Both PVCs were chowned to 10000:10000 once, by hand.
+      # Deliberately no fsGroup: Hermes keeps its home at 0700, which never
+      # matches what fsGroup wants, so every start would re-walk the volume
+      # and make .env group-readable.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 10000
+        runAsGroup: 10000
         seccompProfile:
           type: RuntimeDefault
       serviceAccountName: hermes-sa
@@ -43,25 +52,12 @@ spec:
                     values: ["talos3", "talos4"]
 
       initContainers:
-        - name: fix-perms
-          resources:
-            requests:
-              cpu: 25m
-              memory: 64Mi
-          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
-          command: ["sh", "-c", "chown -R 1000:1000 /home/hermes/.hermes"]
-          volumeMounts:
-            - name: hermes-data
-              mountPath: /home/hermes/.hermes
-          securityContext:
-            runAsUser: 0
-
         # SSH clients refuse group/world-readable identity files ("UNPROTECTED
         # PRIVATE KEY FILE!"). A Secret volume's files are always owned by
-        # root, unreadable to hermes-agent's UID 1000 at any mode strict
-        # enough to satisfy that check — so stage a copy into an emptyDir,
-        # owned and permission-fixed for the UID that actually needs to read
-        # it. Same root-then-fix-ownership shape as fix-perms above.
+        # root, unreadable to hermes-agent's UID 10000 at any mode strict
+        # enough to satisfy that check — so stage a 0600 copy into an
+        # emptyDir. This container runs as that UID, so it owns the copy;
+        # only it mounts the world-readable (0444) original.
         - name: stage-research-worker-key
           resources:
             requests:
@@ -71,7 +67,7 @@ spec:
           command:
             - sh
             - -c
-            - "cp /secret-src/research-worker-key /staged/research-worker-key && chown 1000:1000 /staged/research-worker-key && chmod 600 /staged/research-worker-key"
+            - "cp /secret-src/research-worker-key /staged/research-worker-key && chmod 600 /staged/research-worker-key"
           volumeMounts:
             - name: research-worker-key
               mountPath: /secret-src
@@ -79,15 +75,16 @@ spec:
             - name: research-worker-key-staged
               mountPath: /staged
           securityContext:
-            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
 
         # Merge the hermes-mcp-servers ConfigMap fragment into
         # ~/.hermes/config.yaml's mcp_servers: key. Idempotent (safe on every
         # restart) — deep-merges by key so it neither clobbers config.yaml's
         # other runtime-written settings nor requires config.yaml to already
-        # exist. Runs after fix-perms (needs the PVC already chowned to
-        # 1000:1000) and as UID 1000 (least-privilege — it only touches its
-        # own app's config file).
+        # exist.
         #
         # mcp_servers is then replaced wholesale from the fragment, so git is
         # authoritative for which MCP servers exist: a deep merge can only add
@@ -101,8 +98,10 @@ spec:
               memory: 16Mi
           image: mikefarah/yq:4@sha256:fa87b3ad7c976c0bed64906caf15d7038da29b47d70259a613aa7694de6dc71b
           securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           env:
             - name: CONFIG_PATH
               value: /home/hermes/.hermes/config.yaml
@@ -127,6 +126,8 @@ spec:
             - name: mcp-servers-fragment
               mountPath: /mcp-fragment
               readOnly: true
+            - name: tmp-init
+              mountPath: /tmp
 
         # Since v2026.9.x, agent sessions resolve credentials through the
         # profile's secret scope (~/.hermes/.env). When the gateway serves
@@ -145,8 +146,10 @@ spec:
               memory: 16Mi
           image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           # The MATRIX_* settings (hermes-config) and token (hermes-secret)
           # are synced into .env too, for the same secret-scope reason.
           envFrom:
@@ -243,8 +246,10 @@ spec:
           # supply-chain/hermes-agent.patch.yaml.
           image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
           securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           # Same config as the agent, above all HERMES_HOME=/home/hermes/.hermes:
           # without it the CLI uses the image default /opt/data, and
           # `hermes plugins install` fails with Permission denied there.
@@ -307,6 +312,8 @@ spec:
           volumeMounts:
             - name: hermes-data
               mountPath: /home/hermes/.hermes
+            - name: tmp-init
+              mountPath: /tmp
 
         # hermes-webui imports the agent in-process (`from run_agent import
         # AIAgent`) on every chat request. Copy the agent's source (not its
@@ -320,6 +327,10 @@ spec:
         # $HERMES_HOME/tools, and its ffmpeg lookup uses PATH, so neither
         # reads this copy (checked 2026-11-07). Copying them cost ~1 min per
         # start, twice: here and in the webui's own staging rsync.
+        #
+        # Entries are listed one by one instead of as ".", because non-root tar
+        # can't set the mode of the root-owned mount point; the root-only
+        # tools/.install.lock isn't readable and isn't needed.
         - name: share-agent-src
           resources:
             requests:
@@ -329,12 +340,18 @@ spec:
           command:
             - sh
             - -c
-            - "tar --exclude=node_modules --exclude=.playwright --exclude=.venv --exclude=./uv-cache --exclude='./tools/*-linux-x64' --exclude='./tools/chromium-*' -C /opt/hermes -cf - . | tar -C /home/hermeswebui/.hermes/hermes-agent -xf -"
+            - >-
+              tar --exclude=node_modules --exclude=.playwright --exclude=.venv --exclude=./uv-cache --exclude='./tools/*-linux-x64' --exclude='./tools/chromium-*'
+              --exclude=./tools/.install.lock -C /opt/hermes -cf - $(cd /opt/hermes && ls -A | sed 's#^#./#')
+              | tar -C /home/hermeswebui/.hermes/hermes-agent -xf -
           volumeMounts:
             - name: agent-share
               mountPath: /home/hermeswebui/.hermes/hermes-agent
           securityContext:
-            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
 
         # Keep the webui's persistent uv cache bounded. It gains new wheels
         # with every webui/agent bump; past 3 GiB (of 4Gi) start it clean
@@ -359,9 +376,127 @@ spec:
             - name: webui-uv-cache
               mountPath: /uv_cache
           securityContext:
-            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+
+        # The image's setup hook (/opt/hermes/docker/stage2-hook.sh) runs three
+        # steps through a bare `s6-setuidgid hermes`, which fails when the
+        # container is already non-root: config migration, dependency refresh
+        # and default plugins. The hook only warns and carries on, so run the
+        # same steps here directly. The agent still logs those warnings.
+        # Compare with the hook on image upgrades; drop this once upstream
+        # uses its own as_hermes helper there.
+        - name: agent-preflight
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          envFrom:
+            - configMapRef:
+                name: hermes-config
+          env:
+            - name: HOME
+              value: /opt/data
+          command:
+            - sh
+            - -c
+            - |
+              set -u
+              I=/opt/hermes
+              PY=$I/.venv/bin/python
+              export HOME=/opt/data
+              cd /tmp
+              backend=$($PY -c '
+              import sys
+              from pathlib import Path
+              from hermes_cli.env_loader import selected_config_backend_name
+              print(selected_config_backend_name(Path(sys.argv[1])))
+              ' "$HERMES_HOME" 2>/dev/null) || backend=""
+              echo "[preflight] config backend: ${backend:-unknown}"
+              if [ "$backend" = "file" ] && [ -f "$HERMES_HOME/config.yaml" ]; then
+                $PY $I/scripts/docker_config_migrate.py || echo "[preflight] Warning: docker_config_migrate.py failed; continuing"
+              fi
+              $PY -c '
+              from pathlib import Path
+              from hermes_cli.runtime_state import collect_generations
+              from pm.environments import install_state_dir
+              from pm.recovery import refresh_dependencies
+              from pm.runtime import collect_runtime_generations
+              root = Path("/opt/hermes")
+              print("[preflight] dependency environment:", refresh_dependencies(root))
+              removed = collect_generations(root) + collect_runtime_generations(install_state_dir(root) / "pm-runtime")
+              print("[preflight] collected", len(removed), "unused dependency generations")
+              ' || echo "[preflight] Warning: dependency refresh failed; continuing"
+              if [ "$backend" != "remote" ]; then
+                $PY -m hermes_cli.default_plugins ensure --json --timeout 300 \
+                  || echo "[preflight] Warning: default plugins not settled; continuing"
+              fi
+          volumeMounts:
+            - name: hermes-data
+              mountPath: /home/hermes/.hermes
+            - name: langfuse-pth
+              mountPath: /opt/hermes/.venv/lib/python3.14/site-packages/zz-hermes-langfuse.pth
+              subPath: zz-hermes-langfuse.pth
+              readOnly: true
+            - name: agent-home
+              mountPath: /opt/data
+            - name: tmp-init
+              mountPath: /tmp
+
+        # The webui copies itself from /apptoo to /app with `cp -a`, which
+        # fails non-root on the mount point's timestamps. It skips the copy
+        # when /app/server.py exists, so do it here.
+        - name: seed-webui-app
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          image: ghcr.io/nesquena/hermes-webui:0.52.801@sha256:a54d0567f103ab8f8701a5f37bce3a0f7a8346d850fb699b5523ed4b6941297a
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          command:
+            - sh
+            - -c
+            - "cd /apptoo && tar -cf - $(ls -A) | tar -C /app -xf - && test -f /app/server.py"
+          volumeMounts:
+            - name: webui-app
+              mountPath: /app
 
       volumes:
+        # Writable paths for the read-only root filesystems.
+        - name: tmp-init
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: agent-run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+        - name: agent-home
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: agent-tmp
+          emptyDir:
+            sizeLimit: 4Gi
+        - name: webui-app
+          emptyDir:
+            sizeLimit: 4Gi
+        - name: webui-home
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: webui-tmp
+          emptyDir:
+            sizeLimit: 1Gi
         - name: hermes-data
           persistentVolumeClaim:
             claimName: hermes-data
@@ -382,7 +517,7 @@ spec:
         - name: research-worker-key
           secret:
             secretName: hermes-secret
-            defaultMode: 0400
+            defaultMode: 0444
             items:
               - key: RESEARCH_WORKER_SSH_PRIVATE_KEY
                 path: research-worker-key
@@ -406,6 +541,11 @@ spec:
           image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
           imagePullPolicy: IfNotPresent
           args: ["gateway", "run"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           # MS-07. The gateway's api_server (the platform WebUI chats arrive
           # on) answers /health on 127.0.0.1:8642 only, so the kubelet can't
           # reach it over the pod IP: probe from inside with python3. s6
@@ -449,6 +589,9 @@ spec:
             - configMapRef:
                 name: hermes-config
           env:
+            # Tells s6-overlay the root filesystem is read-only.
+            - name: S6_READ_ONLY_ROOT
+              value: "1"
             - name: LLM_API_KEY
               valueFrom:
                 secretKeyRef:
@@ -514,6 +657,13 @@ spec:
           volumeMounts:
             - name: hermes-data
               mountPath: /home/hermes/.hermes
+            # s6's runtime state, the hermes user's home, and scratch.
+            - name: agent-run
+              mountPath: /run
+            - name: agent-home
+              mountPath: /opt/data
+            - name: agent-tmp
+              mountPath: /tmp
             # The plugin's langfuse SDK (on the PVC, from
             # install-langfuse-plugin) onto the import path. A .pth file, not
             # PYTHONPATH, which the image's entry point unsets. See
@@ -556,20 +706,37 @@ spec:
               cpu: "500m"
 
         - name: hermes-webui
+          # The venv build before it listens takes ~3.5 min, longer on a busy
+          # node; liveness alone killed it after 3.5 min in a 2026-12-22 test.
+          # Allow 15 min. /app is an emptyDir, so a container restart
+          # finishes or reuses the venv instead of starting over.
+          startupProbe:
+            tcpSocket:
+              port: 8787
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
           # Lenient: restarts only after ~2.5 min unresponsive (MS-07).
           livenessProbe:
             tcpSocket:
               port: 8787
-            initialDelaySeconds: 60
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
           image: ghcr.io/nesquena/hermes-webui:0.52.801@sha256:a54d0567f103ab8f8701a5f37bce3a0f7a8346d850fb699b5523ed4b6941297a
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           envFrom:
             - configMapRef:
                 name: hermes-config
           env:
+            # uid 10000 has no passwd entry in this image, so HOME would be /.
+            - name: HOME
+              value: /home/hermeswebui
             - name: HERMES_WEBUI_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -617,7 +784,7 @@ spec:
             # PVC turns ~55s of downloads into local copies. Only the cache
             # persists, never the venv: the image skips the install whenever
             # a venv exists, so a kept venv would go stale after an upgrade.
-            # The venv lives on the overlay, so uv can't hardlink from the
+            # The venv lives on an emptyDir, so uv can't hardlink from the
             # PVC; copy mode says so up front instead of warning.
             - name: UV_CACHE_DIR
               value: /uv_cache
@@ -664,6 +831,12 @@ spec:
           volumeMounts:
             - name: hermes-data
               mountPath: /home/hermes/.hermes
+            - name: webui-app
+              mountPath: /app
+            - name: webui-home
+              mountPath: /home/hermeswebui
+            - name: webui-tmp
+              mountPath: /tmp
             - name: agent-share
               mountPath: /home/hermeswebui/.hermes/hermes-agent
             - name: webui-uv-cache
