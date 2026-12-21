@@ -12,6 +12,7 @@ resources:
   - podmonitor-home-assistant-db.yaml
   - secret-home-assistant-db-backup.sops.yaml
   - objectstore-home-assistant-db.yaml
+  - objectstore-home-assistant-db-pg19.yaml
   - scheduledbackup-home-assistant-db.yaml
   - pvc.yaml
   - configmap.yaml
