@@ -21,7 +21,9 @@ spec:
   # Digest-pinned (2026-12-19): CNPG rebuilds its tags, so a tag alone let
   # instances on different nodes run different builds. Renovate updates
   # tag and digest together (cnpg postgresql group).
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:4c7059a6c3e560e40347075e8a929c6a62aa3ca87daa0b7d53129f90212de6d5
+  # Postgres 19 since 2026-12-21 (wave 2 of the plan in
+  # docs/runbooks/cnpg-major-upgrade.md, on 19.0 ahead of 19.1).
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:3cf030e4f55fe5cc8f1ca8b8cd8ae0de8f6a3e532500a6d6e4c13131e99f559c
   # OOM protection (docs/projects/oom-protection.md): memory request = limit,
   # a CPU request, no CPU limit, like the other clusters.
   priorityClassName: homelab-critical
@@ -49,12 +51,14 @@ spec:
   # Point-in-time recovery from day one: WAL archive + base backups in RustFS
   # (s3://cnpg/sonarr-db/pg18/ since the Postgres 18 upgrade, see
   # objectstore-sonarr-db-pg18.yaml; the 17 history is in objectstore-sonarr-db.yaml).
+  # Since the Postgres 19 upgrade (2026-12-21): s3://cnpg/sonarr-db/pg19/
+  # (objectstore-sonarr-db-pg19.yaml); the 18 history stays in objectstore-sonarr-db-pg18.yaml.
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
-        barmanObjectName: sonarr-db-backup-pg18
-        serverName: pg18
+        barmanObjectName: sonarr-db-backup-pg19
+        serverName: pg19
 ---
 # Second database for the same app user (created by CNPG, owned by sonarr).
 apiVersion: postgresql.cnpg.io/v1

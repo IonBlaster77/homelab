@@ -7,6 +7,7 @@ resources:
   - secret-sonarr-db-backup.sops.yaml
   - objectstore-sonarr-db.yaml
   - objectstore-sonarr-db-pg18.yaml
+  - objectstore-sonarr-db-pg19.yaml
   - scheduledbackup-sonarr-db.yaml
   - pvc.yaml
   - serviceaccount-sonarr.yaml
