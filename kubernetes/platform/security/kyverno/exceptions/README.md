@@ -93,7 +93,9 @@ stop honouring it on that date).
    result on our own `enable-recurring-jobs` hook Job. Tested with
    `kyverno apply --cluster -n longhorn-system` per policy: only those 21 CSI
    and global-manager pods still fail MS-03; everything else moved Fail ->
-   Skip.
+   Skip. Those fixes were made 2026-12-21 (fix/longhorn-requests): requests
+   for both in the Longhorn values, and the hook Job got requests, a
+   read-only root and an explicit token.
 6. **Talos control plane** matches mirror pods only (the
    `kubernetes.io/config.mirror` annotation), so an ordinary pod named like
    one is still checked.
