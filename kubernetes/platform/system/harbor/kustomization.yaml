@@ -54,3 +54,157 @@ patches:
           rollingUpdate:
             maxSurge: 0
             maxUnavailable: 1
+  # MS-13 (2026-12-21): read-only root filesystems. Each Harbor image's
+  # entrypoint first runs install_cert.sh, which rewrites the CA bundle in
+  # /etc/pki and the image home; that fails on a read-only root. It only
+  # appends internal-TLS and custom CAs, and this install has neither
+  # (internalTLS.enabled false, no /harbor_cust_cert), so the commands below
+  # start each binary exactly as its entrypoint's final exec line does.
+  # Re-check those lines on Harbor upgrades. The exporter's entrypoint never
+  # passed the chart's args on, so they're dropped to keep behaviour the
+  # same. Every container gets a /tmp emptyDir (nginx/portal keep their
+  # pid and temp files there).
+  - target:
+      kind: Deployment
+      name: harbor-core
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: harbor-core
+      spec:
+        template:
+          spec:
+            containers:
+              - name: core
+                command: ["/harbor/harbor_core"]
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: tmp
+                emptyDir:
+                  sizeLimit: 256Mi
+  - target:
+      kind: Deployment
+      name: harbor-exporter
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: harbor-exporter
+      spec:
+        template:
+          spec:
+            containers:
+              - name: exporter
+                command: ["/harbor/harbor_exporter"]
+                args: null
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: tmp
+                emptyDir:
+                  sizeLimit: 256Mi
+  - target:
+      kind: Deployment
+      name: harbor-jobservice
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: harbor-jobservice
+      spec:
+        template:
+          spec:
+            containers:
+              - name: jobservice
+                command: ["/harbor/harbor_jobservice", "-c", "/etc/jobservice/config.yml"]
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: tmp
+                emptyDir:
+                  sizeLimit: 256Mi
+  - target:
+      kind: Deployment
+      name: harbor-registry
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: harbor-registry
+      spec:
+        template:
+          spec:
+            containers:
+              - name: registry
+                command: ["/usr/bin/registry_DO_NOT_USE_GC", "serve", "/etc/registry/config.yml"]
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: tmp
+                    mountPath: /tmp
+              - name: registryctl
+                command: ["/home/harbor/harbor_registryctl", "-c", "/etc/registryctl/config.yml"]
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: tmp
+                emptyDir:
+                  sizeLimit: 256Mi
+  - target:
+      kind: Deployment
+      name: harbor-nginx
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: harbor-nginx
+      spec:
+        template:
+          spec:
+            containers:
+              - name: nginx
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: tmp
+                emptyDir:
+                  sizeLimit: 256Mi
+  - target:
+      kind: Deployment
+      name: harbor-portal
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: harbor-portal
+      spec:
+        template:
+          spec:
+            containers:
+              - name: portal
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: tmp
+                emptyDir:
+                  sizeLimit: 256Mi

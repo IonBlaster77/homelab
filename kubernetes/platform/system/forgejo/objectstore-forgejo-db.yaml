@@ -26,6 +26,14 @@ spec:
     data:
       compression: gzip
   instanceSidecarConfiguration:
+    # MS-03 (2026-12-21): request only, no limit. 7-day use: ~20-25 MiB
+    # typical, 166 MiB peak during base backups; CPU p95 under 45m. Lands
+    # when each instance pod is next recreated (the plugin injects the
+    # sidecar at pod creation), not on sync.
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
     env:
       # Newer boto3 data-integrity checks break S3-compatible stores like
       # RustFS (x-amz-content-sha256 errors, plugin issue #393).
