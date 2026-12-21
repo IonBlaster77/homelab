@@ -39,3 +39,4 @@ resources:
   - exceptions/exception-api-users.yaml
   - exceptions/exception-longhorn-hardening.yaml
   - exceptions/exception-prometheus-digest.yaml
+  - exceptions/exception-research-worker.yaml

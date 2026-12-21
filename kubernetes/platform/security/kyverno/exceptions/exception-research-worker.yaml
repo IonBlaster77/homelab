@@ -1,0 +1,38 @@
+# research-worker: Hermes' SSH sandbox. Root and a writable root filesystem
+# are its design, not an oversight. Shorter expiry: drop it once the sandbox
+# moves to a pre-built image (see the reason below).
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: research-worker-sandbox
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      research-worker is the sandbox Hermes reaches over SSH. It starts from a
+      stock Alpine image, installs its toolset with apk at every pod start and
+      whenever Hermes asks for a package mid-session, and runs sshd. apk writes
+      system-wide paths (/usr, /etc, /lib, /var) and both apk and sshd need
+      root, so it can't run as non-root, without privilege escalation or with
+      a read-only root filesystem. It is contained instead: no secrets, no
+      service account token, and an egress-restricted network policy that
+      admits SSH only from the hermes pod. Revisit if the sandbox moves to a
+      pre-built image (the build pipeline has no push credential for it yet),
+      which would allow non-root sshd on a high port.
+    homelab/expires: "2027-06-21"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-06-21T00:00:00Z"
+  policyRefs:
+    - name: disallow-capabilities-strict
+      kind: ValidatingPolicy
+    - name: disallow-privilege-escalation
+      kind: ValidatingPolicy
+    - name: require-run-as-nonroot
+      kind: ValidatingPolicy
+    - name: ms-13-readonly-rootfs
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'research-worker' && (object.metadata.name == 'research-worker' || object.metadata.name.startsWith('research-worker-'))
