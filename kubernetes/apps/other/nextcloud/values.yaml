@@ -28,6 +28,7 @@ nginx:
     runAsNonRoot: true
     runAsUser: 101
     runAsGroup: 101
+    readOnlyRootFilesystem: true
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
@@ -76,9 +77,25 @@ nextcloud:
     seccompProfile:
       type: RuntimeDefault
   securityContext:
+    readOnlyRootFilesystem: true
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
+
+  # Read-only root (MS-13) on php-fpm, nginx and the cron job. Off the
+  # volumes, the only writes are to /tmp: PHP sessions and multipart upload
+  # temp files (upload_tmp_dir is unset, so sys_temp_dir = /tmp), and
+  # nginx's pid file and request-body/fastcgi buffers (nginx.conf points
+  # them all at /tmp). The chart adds these mounts to all three containers,
+  # so php-fpm and nginx share one emptyDir. On disk, not RAM, because
+  # PHP_UPLOAD_LIMIT is 16G and nginx buffers request bodies there.
+  extraVolumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 20Gi
+  extraVolumeMounts:
+    - name: tmp
+      mountPath: /tmp
 
   extraEnv:
     # Read by the image's PHP ini. Large single uploads only matter for
@@ -263,6 +280,7 @@ cronjob:
                 app.kubernetes.io/component: app
             topologyKey: kubernetes.io/hostname
     securityContext:
+      readOnlyRootFilesystem: true
       allowPrivilegeEscalation: false
       capabilities:
         drop: [ALL]
