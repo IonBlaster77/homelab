@@ -6,6 +6,7 @@ resources:
   - podmonitor-seerr-db.yaml
   - secret-seerr-db-backup.sops.yaml
   - objectstore-seerr-db.yaml
+  - objectstore-seerr-db-pg19.yaml
   - scheduledbackup-seerr-db.yaml
   - pvc.yaml
   - serviceaccount-seerr.yaml
