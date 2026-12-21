@@ -39,10 +39,11 @@ spec:
           # fixable Critical/High 165 -> 23). Upstream, results, rollback:
           # supply-chain/jellyfin.patch.yaml.
           image: ghcr.io/ionblaster77/patched/jellyfin:10.11.11-patched.20261129@sha256:a28016614663e11c70c64f2483eab413957f1b010bfa90bbff0a66e1bca144f6
-          # Root filesystem stays writable for now (MS-13): Jellyfin writes
-          # its image/OMDb cache under /cache and .NET uses /tmp; making it
-          # read-only needs emptyDirs for both, a separate change.
+          # Read-only root (MS-13): Jellyfin writes only its image/OMDb/font
+          # cache under /cache (the image declares it a VOLUME, so it was
+          # already lost on restart) and .NET's diagnostic pipes under /tmp.
           securityContext:
+            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
@@ -64,8 +65,12 @@ spec:
             # prowlarr-config) went read-only. Jellyfin's transcode throttling
             # and segment deletion (Dashboard > Playback > Transcoding) keep
             # roughly 1 GB per Blu-ray stream here.
+            - name: cache
+              mountPath: /cache
             - name: transcodes
               mountPath: /cache/transcodes
+            - name: tmp
+              mountPath: /tmp
           livenessProbe:
             tcpSocket:
               port: 8096
@@ -97,3 +102,9 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: 3Gi
+        - name: cache
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
