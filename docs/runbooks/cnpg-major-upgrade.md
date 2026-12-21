@@ -140,7 +140,7 @@ in Git and sync. CNPG deletes the failed Job and starts the old major again.
 
 ## Plan: 18 → 19 for the remaining clusters (Renovate #590)
 
-**Planned 2026-12-19. Wave 1 done the same evening** (results at the bottom). #590 changes only `imageName` in 17
+**Planned 2026-12-19. Wave 1 done the same evening; waves 2 and 3 (except harbor-db) done 2026-12-21/22** (results at the bottom). #590 changes only `imageName` in 17
 cluster files. Merged as it is, it would stop WAL archiving on every cluster
 (new system identifier, same archive path, see above). So it is done
 cluster by cluster with the commit from step 4, in waves, and #590 is closed
@@ -247,8 +247,8 @@ What replaces the rehearsal:
 |---|---|---|---|
 | 0 | done 2026-11-21 | kea-db | Pilot (Kea not in use yet) |
 | 1 | **done 2026-12-19**, on 19.0 | langfuse-db, streamystats-db | Losing a day of either is cheap. streamystats exercises pgvector and the second-largest archive. Langfuse is a Prisma app like arr-dashboard |
-| 2 | after 19.1 (mid-February 2027) | seerr-db, bazarr-db, paperclip-db, then prowlarr-db, radarr-db, sonarr-db | The media apps, then the Servarr trio, one at a time with the app stopped as on 2026-11-28. Check the Servarr wiki again first: if it still says "through 18", go ahead anyway (17 → 18 had the same gap) and watch each app's log |
-| 3 | after wave 2 has run a week | home-assistant-db, grafana-db, forgejo-db, nextcloud-db, harbor-db | Infrastructure apps, one per evening. Nextcloud: maintenance mode on first. Harbor: pulls through the Harbor mirror may fail for ~2 minutes, so pick a time with no rollouts |
+| 2 | **done 2026-12-21**, on 19.0 (brought forward) | seerr-db, bazarr-db, paperclip-db, then prowlarr-db, radarr-db, sonarr-db | The media apps, then the Servarr trio, one at a time with the app stopped as on 2026-11-28. Check the Servarr wiki again first: if it still says "through 18", go ahead anyway (17 → 18 had the same gap) and watch each app's log |
+| 3 | **done 2026-12-22 except harbor-db**, on 19.0 (brought forward) | home-assistant-db, grafana-db, forgejo-db, nextcloud-db, harbor-db | Infrastructure apps, one per evening. Nextcloud: maintenance mode on first. Harbor: pulls through the Harbor mirror may fail for ~2 minutes, so pick a time with no rollouts |
 | 4 | after wave 3 | matrix-db, atlas-db, authentik-db | The biggest and the most connected. authentik last: nothing can sign in through SSO for ~2 minutes, so first list the apps that sign in only through authentik and check their local admin logins. atlas-db's old path (10.6 GiB) is deleted after 3 days |
 
 Each cluster follows steps 1–5 above:
@@ -369,3 +369,66 @@ upgrade path, but the builds should match. Every cluster's `imageName` is
 a tag, so instances can drift onto different builds whenever CNPG
 rebuilds one. Pinning by digest (`<tag>@sha256:…`) would stop that.
 
+
+## Waves 2 and 3: 10 clusters, 18.7 → 19.0 (2026-12-21/22)
+
+Brought forward from "after 19.1" by the user, to share one evening of
+database restarts with the #1064 digest refresh. harbor-db was left out
+(still 18.7, with wave 4's matrix-db, atlas-db and authentik-db).
+PRs #1140–#1149, all on the newest 19.0 build (`sha256:3cf030e4…`), so these
+clusters needed no separate #1064 roll.
+
+How it ran:
+- Pre-upgrade backups for all 10 first (`<cluster>-pre-pg19`, all done in
+  under a minute).
+- The 19.0 and new 18.7/17.12 images pre-pulled on every node. The control
+  plane pulls (~220 MB each) again caused 3 etcd leader elections (fsync p99
+  up to ~0.9 s), with no pod restarts.
+- Apps left running, except Nextcloud (maintenance mode on, then off).
+- seerr-db alone as the canary, then pairs (bazarr+paperclip,
+  prowlarr+radarr), then sonarr-db and wave 3 one at a time.
+- After each: post-upgrade backup into `pg19/`, `vacuumdb --analyze-only`,
+  replica streaming as quorum, database owners unchanged, app check.
+
+Times are seconds after the merge (ACDT, 23:31–00:20):
+
+| Cluster | `pg_upgrade` starts | Primary up | 2/2 healthy | Database down |
+|---|---|---|---|---|
+| seerr-db | 26 | 106 | 211 | ~80 s |
+| bazarr-db | 27 | 113 | 216 | ~86 s |
+| paperclip-db | 21 | 80 | 203 | ~59 s (app scaled to 0) |
+| prowlarr-db | 27 | 111 | 196 | ~84 s |
+| radarr-db | 21 | 106 | 206 | ~85 s |
+| sonarr-db | 26 | 296 | 417 | ~4.5 min |
+| home-assistant-db | 16 | 271 | 350 | ~4.3 min |
+| grafana-db | 53 | 292 | 440 | ~4 min |
+| forgejo-db | 22 | 275 | 412 | ~4.2 min |
+| nextcloud-db | 16 | 90 | 222 | ~74 s (maintenance mode) |
+
+**The smart-shutdown wait decides the downtime.** Apps that keep idle
+connections open (Sonarr, Home Assistant's recorder, Grafana, Forgejo) add the
+full 180 s `smartShutdownTimeout`; seerr, bazarr, prowlarr and radarr didn't,
+and Nextcloud in maintenance mode didn't either. For wave 4, stop the app or
+use a maintenance mode first.
+
+What the apps did: every app logged connection errors only while its database
+was down and reconnected by itself (Prowlarr/Sonarr task errors, Home
+Assistant recorder `OperationalError`s, a Grafana burst as the replica was
+recreated). Servarr apps report the database version they saw at startup
+(Radarr still said 18.7 until its next restart). **Nextcloud 35 shows a setup
+warning: "PostgreSQL >=14 and <=18 is suggested"** (and the serverinfo
+database check counts it). It runs fine; the warning goes away with a
+Nextcloud release that lists 19.
+
+RustFS: 48% before, 49% after. Delete the old Postgres 18 paths from
+2026-12-28 (7 days): seerr, bazarr, paperclip, prowlarr/radarr/sonarr
+(`pg18/`), home-assistant, grafana, forgejo, nextcloud.
+
+#1064 for the other 9 clusters (harbor, matrix, atlas, authentik, kea,
+langfuse, streamystats, arr-dashboard-db, arr-dashboard-pg17) the same night,
+00:23–00:35, by pause-and-merge: `cnpg.io/reconciliationLoop=disabled` on
+the 9, merge (no pod restarted while paused), then un-pause in groups
+(arr-dashboard ×2 + langfuse + streamystats; kea + atlas; matrix; harbor;
+authentik last). Each cluster: one switchover, healthy in 71–125 s; apps
+logged errors only during their switchover second(s); arr-dashboard
+restarted itself once as usual.
