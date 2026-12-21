@@ -186,6 +186,11 @@ resources:
   requests:
     cpu: 100m
     memory: 640Mi
+# MS-03: requests for the agent's init containers (request only)
+initResources:
+  requests:
+    cpu: 10m
+    memory: 96Mi
 
 # Upgrade one node at a time (chart default 2 = half the cluster), so a bad
 # version breaks one node and the rollout stalls there instead of spreading.
