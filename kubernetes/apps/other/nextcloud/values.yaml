@@ -10,7 +10,7 @@ image:
   # there is nothing left to patch (docs/projects/image-patching.md).
   registry: docker.io
   repository: library/nextcloud
-  tag: "35.0.4-fpm-alpine@sha256:edaf0c30b96e15e0b5492eb6f9f6d78ae17265ed5fcd07908f6607f7c939a4e2"
+  tag: "35.0.4-fpm-alpine@sha256:7482c7fdea7301b0b48b52a954a9bde5c88870118a6d7ac83993c23af8671cec"
   flavor: fpm-alpine
 
 # nginx serves static files and passes PHP to FPM on 127.0.0.1:9000. The
