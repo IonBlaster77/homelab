@@ -241,7 +241,7 @@ spec:
           # Our Copacetic-patched copy of nousresearch/hermes-agent:v0.23.6 (OS packages; fixable
           # Critical/High 218 -> 29). Upstream, results, rollback:
           # supply-chain/hermes-agent.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000
@@ -325,7 +325,7 @@ spec:
             requests:
               cpu: 10m
               memory: 32Mi
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
           command:
             - sh
             - -c
@@ -344,7 +344,7 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
           command:
             - sh
             - -c
@@ -403,7 +403,7 @@ spec:
 
       containers:
         - name: hermes-agent
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
           imagePullPolicy: IfNotPresent
           args: ["gateway", "run"]
           # MS-07. The gateway's api_server (the platform WebUI chats arrive

@@ -13,14 +13,14 @@
 upstreamImage: nousresearch/hermes-agent:v0.23.6
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261203@sha256:753c3c09e5d22adc724a1bd530afe72218f141a2d110890532c4c82c6ed8918e
-patchedOn: "2026-12-03"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0 OS packages, re-run on the 2026-12-03 patch (Trivy 0.77.0)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 218}
-  after: {fixable: 29}
-  remaining: "Python/Node libraries in Hermes: upstream"
+  before: {fixable: 278}
+  after: {fixable: 56}
+  remaining: "npm's bundled tar and other Node/Python app dependencies, plus openssh-client CVE-2026-123158 (no fix yet; needed for the SSH terminal backend): upstream"
 check: "Pod 2/2; Matrix sync and a DM reply; Langfuse traces arrive"
 files:
   packages: hermes-agent.packages.txt   # every OS package in the patched image
