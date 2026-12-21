@@ -14,12 +14,12 @@ upstreamImage: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls173
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:1aa1afd6c10534389d0659d61108d9a5a983dff0e7e03e39c93b53a64c2df0e0
-patched: registry.jupitertech.net/homelab/patched/prowlarr:3.1.0.5799-ls173-patched.20261222@sha256:c85f849eb1ca71131479cad2aab60b81e814e254b7a9522e37fafee3efbcfa62
+patched: registry.jupitertech.net/homelab/patched/prowlarr:3.1.0.5799-ls173-patched.20261222b@sha256:f97f4ea607a2aa806d9fa8f67c3fe325063dfb3a46d0f0a9c8600a9050984104
 patchedOn: "2026-12-22"
-patcher: "patch-dotnet runtime=10.0.16 (Trivy 0.77.0)"
+patcher: "patch-dotnet runtime=10.0.16, then copa v0.15.0 OS packages (Trivy 0.77.0)"
 results:
   # Critical/High unique CVEs, from the workflow's verify step. No new findings introduced.
   before: {fixable: 14}
-  after: {fixable: 6}
-  remaining: "Alpine OS packages (busybox, ssl_client): copa next"
+  after: {fixable: 0}
+  remaining: "none"
 check: "UI loads; /ping ok; indexers listed"
