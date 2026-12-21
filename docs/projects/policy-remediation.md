@@ -1,6 +1,6 @@
 # Policy remediation backlog (Kyverno MS-xx)
 
-**Status:** batches 1-5 and the exceptions done 2026-11-29, batches 6-7 2026-12-13 (below). Everything else is listed here
+**Status:** batches 1-5 and the exceptions done 2026-11-29, batches 6-10 2026-12-13, batches 12-15 2026-12-21 (below; Atlas 94.76% → 97.54%). Everything else is listed here
 with what it needs, so it can be picked up one item at a time. The rules are
 in [`manifest-standards.md`](manifest-standards.md) and
 [`kubernetes/platform/security/kyverno/README.md`](../../kubernetes/platform/security/kyverno/README.md).
@@ -340,6 +340,114 @@ Found along the way:
 | App | What changed | Results |
 |---|---|---|
 | jellyfin | Ran as root (uid 0). Now 1034:100 = NAS DSM user `svc-jellyfin` (Read only on Media; all DSM apps denied), `runAsNonRoot`, no privilege escalation, drop ALL. `/config` (55,903 files, root-owned) chowned once to 1034:100 by a temporary root pod, so no `fsGroup` (MS-13 recipe). Longhorn backup `pre-jellyfin-nonroot-1797602706` taken first. Tested with a throwaway config as 1034: `/health` Healthy, `/data` readable, ffmpeg runs, no permission errors. Root filesystem still writable (MS-13 needs emptyDirs for `/cache` and `/tmp`) | `require-run-as-nonroot`, `disallow-privilege-escalation` |
+
+## Batch 12: unpackerr, music-assistant, exceptions (2026-12-21)
+
+Starting point: Atlas 94.76% (4,813 pass / 266 fail) at 2:14am ACDT. Merged
+2:30–3:07am, one at a time with a health check after each.
+
+| Change | What | Results |
+|---|---|---|
+| unpackerr (#1102) | Read-only root, `/tmp` emptyDir (256Mi). The live pod wrote nothing outside `/data` | 1 |
+| music-assistant (#1103) | Default-deny CNP. The pod is `hostNetwork` and the Cilium host firewall is off, so the policy doesn't reach it; it clears MS-10 for the namespace | 1 |
+| MS-14 exceptions (#1104, #1108) | `cnpg-instance-api-token`: CNPG instance pods, matched by a controller ownerReference to a `postgresql.cnpg.io` Cluster (pods with only CNPG labels don't match). `api-users-no-chart-setting`: argo-workflows server and controller, the CNPG operator and barman plugin, metrics-server, alloy | ~29 |
+| Longhorn (#1105) | MS-03/07/13/14/17 where neither the chart nor a Longhorn setting can change them (6-month expiry, re-check on each Longhorn upgrade) | ~85 |
+| Prometheus, Alertmanager (#1106) | MS-17: the operator renders tag-only images | 2 |
+
+Found along the way:
+- **The repo's `.gitignore` has `*token*`.** `exception-api-token.yaml` was
+  never committed while its kustomization line was, so #1104 broke the
+  kyverno app render (ComparisonError) until #1108 renamed it to
+  `exception-api-users.yaml`. CI `manifests` didn't catch the missing
+  resource. Check `git ls-files` for every new file.
+- Excepted checks become `skip`, which leaves the score's denominator, and
+  Atlas records the violation as resolved `fixed`.
+
+## Batch 13: Longhorn requests (2026-12-21)
+
+| Change | What | Results |
+|---|---|---|
+| CSI components (#1113) | `defaultSettings.systemManagedCSIComponentsResourceLimits`: requests only, no limits (like longhorn-manager), sized from 7-day peaks × ~1.5 | 5 |
+| longhorn-global-manager (#1113) | `longhornGlobalManager.resources`: 20m / 112Mi | 1 |
+| enable-recurring-jobs hook (#1113) | Requests on every container, read-only root with `HOME=/tmp` on an emptyDir (kubectl's discovery cache), explicit `automountServiceAccountToken: true` | 1 (3 rules) |
+
+Longhorn applied the setting within ~2 minutes: the CSI Deployments one pod
+at a time, the csi-plugin DaemonSet one node at a time. All 75 attached
+volumes stayed healthy, with no attach or mount errors.
+
+## Batch 14: non-root apps, Harbor read-only, backup sidecar requests (2026-12-21)
+
+| Change | What | Results |
+|---|---|---|
+| kea-dhcp4 (#1114, #1115) | uid 101, **group 0**, drop ALL, read-only root; emptyDirs for `/tmp` (rendered config) and `/usr/local/var/run/kea` (pid + lock). Port 67 binds unprivileged (the pod's `ip_unprivileged_port_start` is 0; `dhcp-socket-type: udp`) | 4 |
+| ollama (#1116) | uid 1000, read-only root; the model PVC moved to `/home/ollama/.ollama` with `HOME=/home/ollama`; `fsGroup: 1000` (`OnRootMismatch`) | 4 |
+| homepage (#1117) | node (1000), read-only root; emptyDirs for `/app/.next/cache` and `/tmp` | 4 |
+| Harbor (#1118) | Read-only root on core, exporter, jobservice, registry (+ registryctl), nginx, portal via kustomize patches; `/tmp` emptyDir each; `command` starts each binary directly | 6 |
+| CNPG backup sidecar (#1118, see below) | `instanceSidecarConfiguration.resources.requests` 10m / 48Mi, no limit, on all 25 ObjectStores. 7-day use ~20–25 MiB, 166 MiB peak during base backups | 19 |
+
+research-worker was skipped (see batch 15).
+
+Found along the way:
+- **kea:** the jonasal images install `kea-dhcp4`, `kea-admin`, the hook
+  libraries and the schema scripts as `root:root 0750`. #1114 (uid 101,
+  group 101) crash-looped its `db-schema` init container with
+  "kea-admin: Permission denied"; the old pod kept serving. #1115 runs the
+  pod with group 0.
+- **Argo CD:** a sync whose Deployment never becomes healthy stays
+  "Running: waiting for healthy state" and blocks the next commit, the fix
+  or the revert. Unstick it with
+  `kubectl -n argocd patch app <app> --type merge -p '{"status":{"operationState":{"phase":"Terminating"}}}'`,
+  then auto-sync picks up HEAD.
+- **Harbor:** each image's entrypoint runs `install_cert.sh` first, which
+  rewrites `/etc/pki/tls/certs/ca-bundle.crt` and copies it into the image
+  home: that fails on a read-only root. It only appends internal-TLS and
+  custom CAs, and this install has neither (`internalTLS.enabled: false`,
+  no `/harbor_cust_cert`), so the commands repeat each entrypoint's final
+  `exec` line. **Re-check those lines on Harbor upgrades.** The exporter's
+  entrypoint never passed the chart's `args`, so they're dropped. Checked
+  before and after with a pull of a new tag through the Docker Hub proxy
+  cache and a push, read-back and delete in the `homelab` project.
+- **CNPG ObjectStore changes roll the cluster.** After a change to
+  `instanceSidecarConfiguration`, CNPG rolls that cluster's pods (replica,
+  then switchover) the next time it reconciles it ("Pod rollout required:
+  ... plugin-barman-cloud differs in resources"). It doesn't reconcile on
+  its own without an event, so the clusters were rolled deliberately in
+  groups of 2–3 (patch the ObjectStore, nudge the Cluster with an
+  annotation), checking each app, Authentik last. The sidecar runs as a
+  native sidecar in `.spec.initContainers`, so check there. Apps reconnected
+  by themselves: kea in ~6s, Home Assistant's recorder, Synapse and MAS,
+  Forgejo (one failed health check), arr-dashboard (exits and restarts on
+  connection loss). All 19 ended healthy with `ContinuousArchiving` True.
+- **Process slip:** the ObjectStore edits were uncommitted when the Harbor
+  branch was created, so #1118 carried them without its description saying
+  so (a comment on the PR records it). Run `git status` before every branch
+  switch.
+
+## Batch 15: alloy, argo-workflows-server, research-worker (2026-12-21)
+
+| Change | What | Results |
+|---|---|---|
+| alloy (#1124) | Read-only root; `storagePath` (`/tmp/alloy`: seed + positions) on an emptyDir | 1 |
+| argo-workflows-server (#1125) | `server.securityContext.readOnlyRootFilesystem: true` (the chart default is false; it writes only to `/tmp`, already an emptyDir). The map is replaced, so the chart's other keys are repeated | 1 |
+| research-worker (#1126) | Exception `research-worker-sandbox` (expires 2027-06-21): it installs packages with apk at start and on Hermes' request and runs sshd, which need root and a writable root. Contained by its network policy, no token, no secrets. Way out: a pre-built image with non-root sshd | 4 |
+
+After #1124 every alloy pod re-read its node's logs (positions reset on pod
+recreation, as before) and Loki rejected the old lines as "entry too far
+behind" for about a minute; new lines kept arriving from all six nodes.
+
+Open after batch 15 (Atlas 97.54% at 5:37pm, 123 fails, 48 of them
+argo-builds patch Workflows that expire on their own):
+- **#1122** pins the CNPG operator (`bootstrap-controller`) and barman
+  sidecar images by digest (20 MS-17 results). The Postgres `imageName`s
+  were already pinned. Merging rolls every cluster; it waits for the
+  Longhorn 1.13.1 upgrade.
+- Root: adguard ×2, hermes, home-assistant, music-assistant.
+- Read-only root: forgejo, jellyfin, nextcloud + cron, qbittorrent
+  (gluetun), Cilium ×4 (manual-sync app), crawl4ai and flaresolverr.
+- MS-10 for 9 namespaces (needs a plan per namespace).
+- Decisions: MS-24 argocd-server and longhorn-frontend, MS-22
+  argo-workflows-server, MS-25 barman certificates, MS-26 the Gateway's
+  post-quantum key exchange.
 
 ## Needs a design decision or more work
 
