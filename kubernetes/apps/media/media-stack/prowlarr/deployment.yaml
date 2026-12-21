@@ -39,7 +39,7 @@ spec:
         # makes a 1000-owned directory that the main container mounts as /run
         # (subPath). Without it s6 tries to switch to user `abc` and loops.
         - name: make-run-dir
-          image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls173@sha256:1aa1afd6c10534389d0659d61108d9a5a983dff0e7e03e39c93b53a64c2df0e0
+          image: ghcr.io/ionblaster77/patched/prowlarr:3.1.0.5799-ls173-patched.20261222@sha256:c85f849eb1ca71131479cad2aab60b81e814e254b7a9522e37fafee3efbcfa62
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -60,7 +60,7 @@ spec:
         - name: prowlarr
           # Upstream image again since 2026-12-10: 3.1.0.5799-ls172 has no fixable OS
           # Critical/High left to patch (docs/projects/image-patching.md, "Back to upstream").
-          image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls173@sha256:1aa1afd6c10534389d0659d61108d9a5a983dff0e7e03e39c93b53a64c2df0e0
+          image: ghcr.io/ionblaster77/patched/prowlarr:3.1.0.5799-ls173-patched.20261222@sha256:c85f849eb1ca71131479cad2aab60b81e814e254b7a9522e37fafee3efbcfa62
           ports:
             - containerPort: 9696
           env:
