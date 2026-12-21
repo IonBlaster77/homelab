@@ -12,3 +12,10 @@ resources:
     memory: 128Mi
   limits:
     memory: 256Mi
+# MS-17 (2026-12-21): the operator image pinned by digest (same content as
+# the chart's 1.30.2 default). It is also the bootstrap-controller init
+# container in every Postgres pod (OPERATOR_IMAGE_NAME), so changing it rolls
+# every CNPG cluster. Bump the tag and digest together with the chart.
+image:
+  repository: ghcr.io/cloudnative-pg/cloudnative-pg
+  tag: "1.30.2@sha256:f96f6be3d81ec93819b443c665c575c609342fca840df90d4d87dae314a5b913"
