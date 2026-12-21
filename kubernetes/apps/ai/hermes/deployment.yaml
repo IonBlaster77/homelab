@@ -706,11 +706,20 @@ spec:
               cpu: "500m"
 
         - name: hermes-webui
+          # The venv build before it listens takes ~3.5 min, longer on a busy
+          # node; liveness alone killed it after 3.5 min in a 2026-12-22 test.
+          # Allow 15 min. /app is an emptyDir, so a container restart
+          # finishes or reuses the venv instead of starting over.
+          startupProbe:
+            tcpSocket:
+              port: 8787
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
           # Lenient: restarts only after ~2.5 min unresponsive (MS-07).
           livenessProbe:
             tcpSocket:
               port: 8787
-            initialDelaySeconds: 60
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
