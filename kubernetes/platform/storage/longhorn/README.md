@@ -78,5 +78,8 @@ nothing is missing:
 - **`ignoreDifferences`** hides fields that Longhorn and Kubernetes fill in
   (CRD webhook caBundles, Service nodePorts), which would otherwise show as
   permanently OutOfSync.
-- **Upgrades:** one minor version at a time, and read the upgrade notes;
-  engine upgrades for existing volumes are a separate step.
+- **Upgrades:** plan each one in
+  [`docs/runbooks/longhorn-upgrade.md`](../../../../docs/runbooks/longhorn-upgrade.md).
+  Longhorn can't be downgraded, and goes one minor version at a time. After
+  the chart upgrade, every existing volume's engine upgrades by itself, one
+  volume per node at a time (`concurrentAutomaticEngineUpgradePerNodeLimit: 1`).
