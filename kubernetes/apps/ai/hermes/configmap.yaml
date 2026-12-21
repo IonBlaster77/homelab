@@ -13,10 +13,11 @@ data:
   GATEWAY_HEALTH_URL: "http://localhost:8642/health"
   HERMES_HOME: "/home/hermes/.hermes"
   HERMES_WEBUI_AUTO_INSTALL: "1"
-  WANTED_UID: "1000"
-  WANTED_GID: "1000"
-  HERMES_UID: "1000"
-  HERMES_GID: "1000"
+  # Must match runAsUser/runAsGroup in deployment.yaml.
+  WANTED_UID: "10000"
+  WANTED_GID: "10000"
+  HERMES_UID: "10000"
+  HERMES_GID: "10000"
   # Matrix gateway (kubernetes/apps/comms/matrix). Hermes posts as @hermes;
   # its token is MATRIX_ACCESS_TOKEN in hermes-secret. In-cluster homeserver
   # (Synapse's HAProxy), never via the internet. Room IDs (not secret):
