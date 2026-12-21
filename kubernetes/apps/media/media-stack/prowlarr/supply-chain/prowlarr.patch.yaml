@@ -1,0 +1,25 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# bundled .NET runtime updated by patch-dotnet. How it works, how to re-patch
+# and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/prowlarr, same digest):
+# nodes pull it through Harbor's ghcr proxy, or straight from ghcr.io while
+# Harbor is down.
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-dotnet for the
+# new version and update `patched` in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls173
+# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
+sourceProxy: registry.jupitertech.net/ghcr
+upstreamDigest: sha256:1aa1afd6c10534389d0659d61108d9a5a983dff0e7e03e39c93b53a64c2df0e0
+patched: registry.jupitertech.net/homelab/patched/prowlarr:3.1.0.5799-ls173-patched.20261222@sha256:c85f849eb1ca71131479cad2aab60b81e814e254b7a9522e37fafee3efbcfa62
+patchedOn: "2026-12-22"
+patcher: "patch-dotnet runtime=10.0.16 (Trivy 0.77.0)"
+results:
+  # Critical/High unique CVEs, from the workflow's verify step. No new findings introduced.
+  before: {fixable: 14}
+  after: {fixable: 6}
+  remaining: "Alpine OS packages (busybox, ssl_client): copa next"
+check: "UI loads; /ping ok; indexers listed"
