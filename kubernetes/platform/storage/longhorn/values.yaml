@@ -69,6 +69,22 @@ defaultSettings:
   # talos3 OOM storm, even though talos3 itself stayed up. Rebuild load is
   # capped by concurrentReplicaRebuildPerNodeLimit above instead.
   replicaReplenishmentWaitInterval: 600
+  # CPU/memory requests for the CSI pods Longhorn deploys itself (the chart
+  # has no per-component values for them; this setting is the only knob).
+  # Sized 2026-12-21 from 7-day peaks x ~1.5: attacher 64Mi, provisioner
+  # 60Mi, resizer 37Mi, snapshotter 34Mi, csi-plugin 73Mi, registrar 22Mi,
+  # liveness-probe 27Mi; CPU p95 0-3m. Requests only, no limits, like
+  # longhornManager: an OOM kill here stalls attach/mount on that node.
+  # Changing this restarts the CSI pods (Deployments one pod at a time, the
+  # csi-plugin DaemonSet one node at a time); mounted volumes are unaffected.
+  systemManagedCSIComponentsResourceLimits: >-
+    {"csi-attacher":{"requests":{"cpu":"10m","memory":"96Mi"}},
+    "csi-provisioner":{"requests":{"cpu":"10m","memory":"96Mi"}},
+    "csi-resizer":{"requests":{"cpu":"10m","memory":"64Mi"}},
+    "csi-snapshotter":{"requests":{"cpu":"10m","memory":"64Mi"}},
+    "longhorn-csi-plugin":{"requests":{"cpu":"10m","memory":"112Mi"}},
+    "node-driver-registrar":{"requests":{"cpu":"5m","memory":"32Mi"}},
+    "longhorn-liveness-probe":{"requests":{"cpu":"5m","memory":"48Mi"}}}
 longhornManager:
   # OOM protection (docs/projects/oom-protection.md), sized 2026-11-07:
   # ~1.27 GiB typical, 2.45 GiB 30-day peak, ~270m CPU average. Request only,
@@ -89,6 +105,13 @@ longhornManager:
     - key: "node-role.kubernetes.io/master"
       operator: "Exists"
       effect: "NoSchedule"
+# The global manager (longhorn-manager -d global; 3 replicas, one leader).
+# Sized 2026-12-21: 7-day peak 68Mi, CPU p95 10m. Request only, no limit.
+longhornGlobalManager:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 112Mi
 longhornDriver:
   tolerations:
     - key: "node-role.kubernetes.io/control-plane"
