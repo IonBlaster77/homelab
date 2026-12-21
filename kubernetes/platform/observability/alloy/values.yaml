@@ -1,5 +1,10 @@
 controller:
   type: daemonset
+  volumes:
+    extra:
+      - name: storage
+        emptyDir:
+          sizeLimit: 256Mi
   # Talos: talos1-3 are control-plane (tainted). Tolerate so we collect their pod logs too.
   tolerations:
     - key: node-role.kubernetes.io/control-plane
@@ -14,6 +19,15 @@ alloy:
           fieldPath: spec.nodeName
   mounts:
     varlog: true
+    # Read-only root (MS-13, 2026-12-21): storagePath (/tmp/alloy: the seed
+    # and the log positions files) is the only place Alloy writes, so it gets
+    # an emptyDir. Positions already reset whenever the pod is recreated, as
+    # before (they lived in the container's own filesystem).
+    extra:
+      - name: storage
+        mountPath: /tmp/alloy
+  securityContext:
+    readOnlyRootFilesystem: true
   # MS-07. The chart already sets readiness (/-/ready). Liveness uses the
   # same endpoint, not /-/healthy: /-/healthy fails whenever any component is
   # unhealthy (e.g. loki.write while Loki is down), and a restart can't fix
