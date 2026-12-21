@@ -151,6 +151,14 @@ ipv4NativeRoutingCIDR: 10.0.0.0/8
 # 1 replica is enough for a homelab — no need for HA here.
 operator:
   replicas: 1
+  # MS-13: read-only root. The operator and hubble-ui write nothing outside
+  # their mounts (frontend nginx uses the chart's /tmp emptyDir). Setting the
+  # map replaces the chart default, so its two keys are repeated.
+  securityContext:
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
   # OOM protection: request only (see docs/projects/oom-protection.md)
   resources:
     requests:
@@ -194,6 +202,18 @@ hubble:
     enabled: true
   ui:
     enabled: true
+    frontend:
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+    backend:
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
   metrics:
     enabled:
       - dns
