@@ -32,12 +32,48 @@ spec:
       priorityClassName: homelab-critical
       serviceAccountName: adguard-replica
       automountServiceAccountToken: false
+      # Non-root (2026-12-22): 65534 owns /opt/adguardhome in the image.
+      # fsGroup gives it the root-owned config volume through the group bits.
+      # Port 53 binds unprivileged (the pod's ip_unprivileged_port_start is 0).
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # The image's AdGuardHome carries file capabilities (NET_BIND_SERVICE,
+        # NET_RAW). With allowPrivilegeEscalation false the kernel can't grant
+        # them, so exec fails with "operation not permitted". cp drops the
+        # capability xattr, and nothing here needs them (DHCP is off).
+        - name: copy-binary
+          image: adguard/adguardhome:v1.0.2@sha256:bf07bd1fcdc47c4b5878897442d77ff8ed103de9cbe65c6b1d868829bf86d152
+          command: ["/bin/cp", "/opt/adguardhome/AdGuardHome", "/adguard-bin/AdGuardHome"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: bin
+              mountPath: /adguard-bin
       containers:
         - name: adguard
           image: adguard/adguardhome:v1.0.2@sha256:bf07bd1fcdc47c4b5878897442d77ff8ed103de9cbe65c6b1d868829bf86d152
+          command: ["/adguard-bin/AdGuardHome"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           args:
             - --config
             - /opt/adguardhome/conf/AdGuardHome.yaml
@@ -67,6 +103,11 @@ spec:
               mountPath: /opt/adguardhome/conf
             - name: work
               mountPath: /opt/adguardhome/work
+            - name: tmp
+              mountPath: /tmp
+            - name: bin
+              mountPath: /adguard-bin
+              readOnly: true
           livenessProbe:
             httpGet:
               path: /
@@ -85,3 +126,9 @@ spec:
             claimName: adguard-replica-config
         - name: work
           emptyDir: {}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: bin
+          emptyDir:
+            sizeLimit: 128Mi
