@@ -15,6 +15,7 @@ resources:
   # Its point-in-time-recovery backups to RustFS (Barman Cloud plugin)
   - secret-grafana-db-backup.sops.yaml
   - objectstore-grafana-db.yaml
+  - objectstore-grafana-db-pg19.yaml
   - scheduledbackup-grafana-db.yaml
   # CNPG operator metrics + upstream alert rules
   - podmonitor-cnpg.yaml
