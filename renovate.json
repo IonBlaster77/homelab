@@ -365,10 +365,19 @@
       "groupName": "trivy-operator"
     },
     {
-      "description": "Barman Cloud plugin: the plugin-barman-cloud chart and the plugin image (pinned by digest in values.yaml, MS-17) must move together. The sidecar image is left to the chart on purpose.",
+      "description": "CNPG operator: the cloudnative-pg chart and the operator image (pinned by digest in cnpg/values.yaml, MS-17) must move together, or a chart bump would keep the old operator against the new CRDs. The operator image is also every Postgres pod's bootstrap-controller, so an update rolls every CNPG cluster.",
+      "matchPackageNames": [
+        "cloudnative-pg",
+        "ghcr.io/cloudnative-pg/cloudnative-pg"
+      ],
+      "groupName": "cloudnative-pg"
+    },
+    {
+      "description": "Barman Cloud plugin: the plugin-barman-cloud chart, the plugin image and the sidecar image (both pinned by digest in values.yaml, MS-17) must move together. A sidecar change rolls every CNPG cluster.",
       "matchPackageNames": [
         "plugin-barman-cloud",
-        "ghcr.io/cloudnative-pg/plugin-barman-cloud"
+        "ghcr.io/cloudnative-pg/plugin-barman-cloud",
+        "ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar"
       ],
       "groupName": "plugin-barman-cloud"
     },
