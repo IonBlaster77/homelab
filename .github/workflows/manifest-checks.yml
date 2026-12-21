@@ -69,7 +69,7 @@ env:
   # renovate: datasource=pypi depName=yamllint
   YAMLLINT_VERSION: "1.38.0"
   # renovate: datasource=npm depName=renovate
-  RENOVATE_VERSION: "45.44.5"
+  RENOVATE_VERSION: "45.45.0"
 
 jobs:
   manifests:
