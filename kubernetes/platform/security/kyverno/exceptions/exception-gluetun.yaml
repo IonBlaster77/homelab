@@ -1,5 +1,5 @@
 # qbittorrent's gluetun sidecar: NET_ADMIN and /dev/net/tun for the VPN tunnel,
-# and root to use them (MS-08). Note: per-workload, so it also covers the
+# and root to use them (MS-08), and a writable root (MS-13, 2026-12-21). Note: per-workload, so it also covers the
 # qbittorrent container for these rules; that container itself runs non-root
 # with no capabilities.
 ---
@@ -15,8 +15,12 @@ metadata:
       device from a host path, and it must run as root to use them:
       Kubernetes gives an added capability only to root (as uid 1000 with
       NET_ADMIN added the process has none, tested 2026-12-13). The
-      qbittorrent container runs non-root with no capabilities. The
-      read-only-root rule is not excepted.
+      qbittorrent container runs non-root with no capabilities. Read-only
+      root is excepted too (added 2026-12-21, owner's decision): at startup
+      gluetun appends its nonrootuser to /etc/passwd and rewrites
+      /etc/resolv.conf, which the runtime mounts read-only when the root is,
+      so it fails on a read-only root. The qbittorrent container itself
+      runs read-only.
     homelab/expires: "2027-11-29"
     homelab/tracking: "policy-remediation.md: Exceptions"
 spec:
@@ -31,6 +35,8 @@ spec:
     - name: restrict-volume-types
       kind: ValidatingPolicy
     - name: require-run-as-nonroot
+      kind: ValidatingPolicy
+    - name: ms-13-readonly-rootfs
       kind: ValidatingPolicy
   matchConditions:
     - name: workloads
