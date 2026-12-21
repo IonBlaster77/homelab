@@ -1,6 +1,6 @@
 # Policy remediation backlog (Kyverno MS-xx)
 
-**Status:** batches 1-5 and the exceptions done 2026-11-29, batches 6-10 2026-12-13, batches 12-16 2026-12-21 (below; Atlas 94.76% → 98.3%). Everything else is listed here
+**Status:** batches 1-5 and the exceptions done 2026-11-29, batches 6-10 2026-12-13, batches 12-17 2026-12-21/22 (below; Atlas 94.76% → ~99%). Everything else is listed here
 with what it needs, so it can be picked up one item at a time. The rules are
 in [`manifest-standards.md`](manifest-standards.md) and
 [`kubernetes/platform/security/kyverno/README.md`](../../kubernetes/platform/security/kyverno/README.md).
@@ -485,6 +485,35 @@ Found along the way:
   `/etc/resolv.conf` (mounted read-only when the root is read-only) at
   start, so it can't simply go read-only. `exception-gluetun.yaml`
   deliberately leaves MS-13 out; extending it is the owner's call.
+
+## Batch 17: exceptions, music-assistant, adguard (2026-12-21/22)
+
+| Change | What | Results |
+|---|---|---|
+| Exceptions (#1151) | `gluetun-vpn` gains MS-13 (gluetun appends to `/etc/passwd` and rewrites `/etc/resolv.conf` at start). New `cilium-writable-root` (MS-13, agent and Envoy; exact DaemonSet name or Pod owner, so the read-only operator and hubble-ui aren't covered) | 3 |
+| music-assistant (#1152) | Read-only root, `/tmp` emptyDir. Root is excepted: AirPlay 2's PTP daemon binds UDP 319/320 in talos4's host network, where `ip_unprivileged_port_start` is 1024, and NET_BIND_SERVICE only works for root. The alternative, lowering that sysctl node-wide, wasn't chosen | 2 |
+| adguard replica, primary (#1153, #1154) | uid/gid/fsGroup 65534, read-only root, drop ALL; `/tmp` and `/adguard-bin` emptyDirs. Replica first, primary 11 minutes later | 8 |
+
+Found along the way:
+- **AdGuardHome carries file capabilities** (NET_BIND_SERVICE, NET_RAW).
+  Under `allowPrivilegeEscalation: false` (no_new_privs) the kernel can't
+  grant them, so exec fails with "operation not permitted". An init
+  container copies the binary into an emptyDir (`cp` drops the xattr) and
+  the container runs the copy. Port 53 binds unprivileged in the pod
+  network, and DHCP is off. AdGuard logs one `permcheck: cannot change
+  permissions` error at start, which is harmless.
+- **adguard test method:** a throwaway pod on a Longhorn clone
+  (`dataSource`) of `adguard-replica-config`, compared query by query with
+  the live replica (UDP and TCP, a blocked ad domain, the local rewrites),
+  then an API write and a restart to prove persistence. The clients ran in
+  the adguard namespace: the `default` namespace has no DNS egress to pod
+  IPs. After each merge, the checks covered both pods and 10.77.20.53, the
+  DNS-rewrites hook Job and the next adguard-sync run.
+- **hermes non-root isn't a quick fix.** Both containers start as root.
+  The agent's s6-overlay stage2 refuses any UID but the image's baked
+  `hermes` user (the live pod remaps it with `usermod`), and the web UI
+  insists on the UID that owns `/workspace` (1024). Four init containers
+  also run as root. It needs a planned rework, tested end to end.
 
 ## Needs a design decision or more work
 
