@@ -1,0 +1,23 @@
+# We run a patched copy of this third-party image in the repo-server's
+# install-sops init container (chart/values.yaml): upstream's image with its
+# fixable Alpine OS packages updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/sops, same digest).
+# Rollback: set the image back to upstreamImage and sync the argocd app.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version and update `patched` and values.yaml in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/getsops/sops:v3.13.3-alpine
+sourceProxy: registry.jupitertech.net/ghcr
+upstreamDigest: sha256:ae501277bf742f1662e0f881f43dd8fd6798b489a8058e921dbf6cda597140ea
+patched: registry.jupitertech.net/homelab/patched/sops:v3.13.3-alpine-patched.20261222@sha256:b1acf3efe553efb013c6db61f62c697da9250ecefa3cb208edd9ad6cdac69224
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+results:
+  # Critical/High fixable findings, Trivy 0.77.0.
+  before: {fixable: 60}
+  after: {fixable: 24}
+  remaining: "Go stdlib in the sops binary: upstream (or patch-go)"
+check: "repo-server starts; an app with SOPS secrets renders"
