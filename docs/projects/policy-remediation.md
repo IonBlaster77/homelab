@@ -1,6 +1,6 @@
 # Policy remediation backlog (Kyverno MS-xx)
 
-**Status:** batches 1-5 and the exceptions done 2026-11-29, batches 6-10 2026-12-13, batches 12-15 2026-12-21 (below; Atlas 94.76% → 97.54%). Everything else is listed here
+**Status:** batches 1-5 and the exceptions done 2026-11-29, batches 6-10 2026-12-13, batches 12-16 2026-12-21 (below; Atlas 94.76% → 98.3%). Everything else is listed here
 with what it needs, so it can be picked up one item at a time. The rules are
 in [`manifest-standards.md`](manifest-standards.md) and
 [`kubernetes/platform/security/kyverno/README.md`](../../kubernetes/platform/security/kyverno/README.md).
@@ -448,6 +448,43 @@ argo-builds patch Workflows that expire on their own):
 - Decisions: MS-24 argocd-server and longhorn-frontend, MS-22
   argo-workflows-server, MS-25 barman certificates, MS-26 the Gateway's
   post-quantum key exchange.
+
+## Batch 16: read-only roots and Cilium (2026-12-21)
+
+Merged 10:42–11:24pm ACDT, one at a time with a check after each.
+
+| Change | What | Results |
+|---|---|---|
+| jellyfin (#1132) | Read-only root; emptyDirs for `/cache` (2Gi, the image's VOLUME, already lost on restart) and `/tmp` (512Mi, .NET diagnostic pipes). `/cache` is listed before the RAM `/cache/transcodes` | 1 |
+| forgejo (#1133) | `readOnlyRootFilesystem` in the chart's `containerSecurityContext` (Forgejo + three init containers). Everything already lives on `/data` and the chart's `/tmp` | 1 |
+| nextcloud + cron (#1135) | Read-only root on php-fpm, nginx and cron; one `/tmp` emptyDir per pod (20Gi on disk: PHP sessions and upload temp, nginx pid and body buffers; `PHP_UPLOAD_LIMIT` is 16G). Checked with a test cron run and a 30 MB WebDAV upload | 2 |
+| hubble-ui, cilium-operator (#1137, #1138) | Read-only root through chart values. The operator also needs emptyDirs for `/home/gops` (fatal without it) and `/var/run/cilium` (debug shell socket) | 2 |
+| cilium agent (#1139) | `initResources` 10m / 96Mi on the four init containers (`config` peaked at 83 MiB) | 1 |
+
+Found along the way:
+- **cilium-operator crash-looped on a read-only root** (`open /home/gops/1`)
+  and was down ~5 minutes until `kubectl rollout undo`. Running traffic
+  doesn't need the operator. The fix was tested by patching the live
+  Deployment (the app is manual-sync, so Argo leaves it alone) before it
+  went into git.
+- **Syncing the Cilium app by resource:** the argocd CLI's `--core` mode
+  needs the kubeconfig namespace set to argocd, so the syncs were started
+  with an `operation` patch on the Application listing `resources` (repeat
+  the app's syncOptions).
+- **Agent template changes, paired with Envoy:** set both DaemonSets to
+  `OnDelete` live, apply the template change with `kubectl patch` (an Argo
+  sync would also restore `RollingUpdate` and start rolling at once), delete
+  each node's cilium then cilium-envoy pod (talos4 first, control planes
+  last), then sync both DaemonSets from git, which only restores the
+  strategy. ~1.5 minutes per node, 0 etcd leader changes.
+- **Not fixable through values:** the agent rewrites `/usr/sbin/iptables*`,
+  BPF headers under `/var/lib/cilium/bpf` and `/root/.config/gops` at start
+  (upstream doesn't support a read-only agent), and the Envoy template has
+  no `readOnlyRootFilesystem` setting. Both need an exception.
+- **qbittorrent's gluetun** adds `nonrootuser` to `/etc/passwd` and rewrites
+  `/etc/resolv.conf` (mounted read-only when the root is read-only) at
+  start, so it can't simply go read-only. `exception-gluetun.yaml`
+  deliberately leaves MS-13 out; extending it is the owner's call.
 
 ## Needs a design decision or more work
 
