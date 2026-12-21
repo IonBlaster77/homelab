@@ -494,6 +494,7 @@ Found along the way:
 | music-assistant (#1152) | Read-only root, `/tmp` emptyDir. Root is excepted: AirPlay 2's PTP daemon binds UDP 319/320 in talos4's host network, where `ip_unprivileged_port_start` is 1024, and NET_BIND_SERVICE only works for root. The alternative, lowering that sysctl node-wide, wasn't chosen | 2 |
 | adguard replica, primary (#1153, #1154) | uid/gid/fsGroup 65534, read-only root, drop ALL; `/tmp` and `/adguard-bin` emptyDirs. Replica first, primary 11 minutes later | 8 |
 | home-assistant (#1157) | Started directly (`python3 -m homeassistant --config /config`) instead of via s6-overlay's `/init`; uid/gid 1000, `fsGroup` 0 → 1000, read-only root, `HOME=/tmp` on a `/tmp` emptyDir. Tested on a Longhorn clone with the recorder on throwaway SQLite. Live: recorder run opened in Postgres, go2rtc up. Custom/HACS integrations can no longer pip-install at runtime | 4 |
+| hermes (#1178) | uid/gid 10000, read-only root, drop ALL for every container; `fix-perms` removed; two new init containers. Tested on Longhorn clones. Live: Matrix, the 4 MCP servers, an LLM call and SSH to research-worker all work | 5 |
 
 Found along the way:
 - **AdGuardHome carries file capabilities** (NET_BIND_SERVICE, NET_RAW).
@@ -516,11 +517,20 @@ Found along the way:
   configuration.yaml sets `use_x_forwarded_for` and `trusted_proxies`.
   The instance has also never been onboarded (no owner account). Separate
   follow-up.
-- **hermes non-root isn't a quick fix.** Both containers start as root.
-  The agent's s6-overlay stage2 refuses any UID but the image's baked
-  `hermes` user (the live pod remaps it with `usermod`), and the web UI
-  insists on the UID that owns `/workspace` (1024). Four init containers
-  also run as root. It needs a planned rework, tested end to end.
+- **hermes non-root (#1178)** runs as uid 10000, the agent image's baked
+  `hermes` user, because its scripts refuse any other non-root UID.
+  - No `fsGroup`: Hermes keeps its home at 0700, which `OnRootMismatch`
+    never accepts, so each start would re-walk the volume and make `.env`
+    group-readable. Both PVCs were chowned once instead, by a one-off root
+    pod on the new pod's node while its init containers retried.
+  - Non-root `tar`/`cp -a` can't change the mode or times of an emptyDir's
+    root-owned mount point, so copies list the entries instead of `.`.
+  - The image's stage2 hook calls `s6-setuidgid` directly for three steps,
+    which fails when already non-root. The `agent-preflight` init container
+    runs them; compare it with the hook on image upgrades.
+  - The test also caught the web UI's liveness probe killing a slow venv
+    build after 210 s, so it now has a startup probe.
+  - Rollback: revert, and chown the uv cache back to 1000 (or clear it).
 
 ## Needs a design decision or more work
 

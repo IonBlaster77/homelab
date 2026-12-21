@@ -32,7 +32,7 @@ hosted LLM APIs and uses the rest of `kubernetes/apps/ai/` as its tools:
 | `pvc.yaml` | `hermes-data`, `hermes-webui-uv-cache` |
 | `configmap.yaml` | Base Hermes settings |
 | `configmap-mcp-servers.yaml` | The MCP/terminal/approvals fragment merged into `config.yaml` at start |
-| `deployment.yaml` | Init containers (permissions, config merge) + `hermes-agent`, `hermes-webui` |
+| `deployment.yaml` | Init containers (config merge, setup steps) + `hermes-agent`, `hermes-webui`, all non-root as uid 10000 |
 | `service-webui.yaml` | Web UI on 8787 |
 | `httproute.yaml`, `referencegrant.yaml` | `hermes.jupitertech.net` → the web UI |
 | `networkpolicy.yaml` | Default-deny; internet for LLM APIs; one egress rule per tool; Gateway and Homepage in |
