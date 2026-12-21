@@ -23,6 +23,9 @@ metadata:
 spec:
   serviceAccountName: argo-workflow
   entrypoint: build
+  # After a successful push, warm Harbor's ghcr proxy cache with the image
+  # (workflowtemplate-warm-ghcr.yaml), so the first rollout pulls over the LAN.
+  onExit: warm-ghcr
   # Rootless BuildKit needs a user namespace. Only the workers allow them
   # (user.max_user_namespaces: "63359" in talos/talos4-6.yaml); the control
   # plane keeps Talos' hardened default of 0. On a control-plane node the
@@ -50,6 +53,10 @@ spec:
     secondsAfterCompletion: 3600
   arguments:
     parameters:
+      # "false" on intermediate steps of a multi-step patch: no node pulls
+      # those, so warming them only costs an internet download.
+      - name: warmCache
+        value: "true"
       - name: repo
         value: https://github.com/IonBlaster77/homelab.git
       - name: revision
@@ -69,6 +76,15 @@ spec:
       - name: push
         value: "true"
   templates:
+    - name: warm-ghcr
+      steps:
+        - - name: warm
+            when: "{{workflow.status}} == Succeeded && {{workflow.parameters.warmCache}} == true && {{workflow.parameters.push}} == true"
+            templateRef: {name: warm-ghcr, template: warm}
+            arguments:
+              parameters:
+                - {name: image, value: "{{workflow.parameters.image}}:{{workflow.parameters.tag}}"}
+
     - name: build
       inputs:
         parameters:
