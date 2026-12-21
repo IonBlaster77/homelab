@@ -33,7 +33,7 @@ spec:
           # Our Copacetic-patched copy of ghcr.io/fredrikburmester/streamystats-nextjs:v2.23.0 (OS packages; fixable
           # Critical/High 25 -> 22). Upstream, results, rollback:
           # supply-chain/streamystats-nextjs.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/streamystats-nextjs:v2.23.0-patched.20261219@sha256:7b160bf04ea14a46798e2f450cfd7db54fd64cbc471aa7dd5819927bd385504c
+          image: ghcr.io/ionblaster77/patched/streamystats-nextjs:v2.23.0-patched.20261222@sha256:c7de6f94701fe7627432b6ff6bdaa7b1c50bbfa1dcaa846eccd5b98ceaef7942
           volumeMounts:
             - name: tmp
               mountPath: /tmp
