@@ -52,6 +52,14 @@ cilium:
     enabled: true
   operator:
     replicas: 1
+    # MS-13: read-only root. The operator and hubble-ui write nothing outside
+    # their mounts (frontend nginx uses the chart's /tmp emptyDir). Setting the
+    # map replaces the chart default, so its two keys are repeated.
+    securityContext:
+      readOnlyRootFilesystem: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
     # OOM protection (docs/projects/oom-protection.md), sized 2026-11-07:
     # ~93 MiB typical, 157 MiB 30-day peak. Request only, no limit.
     resources:
@@ -135,11 +143,21 @@ cilium:
           requests:
             cpu: 10m
             memory: 16Mi
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
       backend:
         resources:
           requests:
             cpu: 10m
             memory: 32Mi
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
     metrics:
       # All Hubble metrics are dynamic (2026-11-29): read from the
       # cilium-dynamic-metrics-config ConfigMap and reloaded without agent
