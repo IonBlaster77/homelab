@@ -28,7 +28,10 @@ podSecurityContext:
   runAsNonRoot: true
   seccompProfile:
     type: RuntimeDefault
+# Read-only root (MS-13): Forgejo writes only to /data (HOME, config,
+# repositories) and GITEA_TEMP under the chart's /tmp emptyDir.
 containerSecurityContext:
+  readOnlyRootFilesystem: true
   allowPrivilegeEscalation: false
   capabilities:
     drop: [ALL]
