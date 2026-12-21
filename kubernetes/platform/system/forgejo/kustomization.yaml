@@ -22,6 +22,7 @@ resources:
   # Its point-in-time-recovery backups to RustFS (Barman Cloud plugin)
   - secret-forgejo-db-backup.sops.yaml
   - objectstore-forgejo-db.yaml
+  - objectstore-forgejo-db-pg19.yaml
   - scheduledbackup-forgejo-db.yaml
   - httproute.yaml
   - referencegrant.yaml
