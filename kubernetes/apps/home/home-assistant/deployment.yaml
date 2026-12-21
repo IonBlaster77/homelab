@@ -52,10 +52,10 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          # Our Copacetic-patched copy of ghcr.io/home-assistant/home-assistant:2026.12.2 (OS packages; fixable
-          # Critical/High 225 -> 30). Upstream, results, rollback:
+          # Our Copacetic-patched copy of ghcr.io/home-assistant/home-assistant:2026.12.3 (OS packages; fixable
+          # Critical/High 241 -> 38). Upstream, results, rollback:
           # supply-chain/home-assistant.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.2-patched.20261212@sha256:b492f491d84f81ab6237007e6678c50b8e3bdd3ea6e6a78d49207eb8f3c0dfeb
+          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.3-patched.20261221@sha256:8c4f7c87a7f053acf403af2ebf54a89ed3c113d2b5d5f57bbc682ea59a083bfd
           command:
             - /bin/sh
             - -c
@@ -76,7 +76,7 @@ spec:
               mountPath: /seed
       containers:
         - name: home-assistant
-          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.2-patched.20261212@sha256:b492f491d84f81ab6237007e6678c50b8e3bdd3ea6e6a78d49207eb8f3c0dfeb
+          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.3-patched.20261221@sha256:8c4f7c87a7f053acf403af2ebf54a89ed3c113d2b5d5f57bbc682ea59a083bfd
           ports:
             - name: http
               containerPort: 8123

@@ -10,16 +10,16 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.2
+upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.3
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.2-patched.20261212@sha256:b492f491d84f81ab6237007e6678c50b8e3bdd3ea6e6a78d49207eb8f3c0dfeb
-patchedOn: "2026-12-12"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.3-patched.20261221@sha256:8c4f7c87a7f053acf403af2ebf54a89ed3c113d2b5d5f57bbc682ea59a083bfd
+patchedOn: "2026-12-21"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 225}
-  after: {fixable: 30}
+  before: {fixable: 241}
+  after: {fixable: 38}
   remaining: "Python libraries in Home Assistant: upstream"
 check: "Frontend loads on :8123; no setup errors in the log; recorder writes to home-assistant-db"
 files:
