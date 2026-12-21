@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image without
+# npm (it bundles tar 7.5.22 with ~22 fixable C/H). The deployment starts
+# "node dist/index.js" with NODE_ENV=production, which is what the image's
+# "npm start" ran. How it works and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/seerr, same digest).
+# Rollback: set the image back to upstreamImage, drop the args, and sync.
+# Upstream release: Renovate bumps upstreamImage; rebuild drop-npm/Dockerfile
+# FROM the new upstream digest (check package.json's start script) and update
+# `patched` in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/seerr-team/seerr:v3.5.2
+sourceProxy: registry.jupitertech.net/ghcr
+upstreamDigest: sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+patched: registry.jupitertech.net/homelab/patched/seerr:v3.5.2-patched.20261222@sha256:da236cf9c5ef05f601d428c38e74754d774aa35b7cd2e1a6a1e815e003630217
+patchedOn: "2026-12-22"
+patcher: "build-image supply-chain/drop-npm/Dockerfile (removes npm)"
+results:
+  # Critical/High fixable findings, Trivy 0.77.0 (per finding).
+  before: {fixable: 66}
+  after: {fixable: 44}
+  remaining: "the app's own dependencies (its pnpm copy of tar 7.5.22, cross-spawn, nodemailer, brace-expansion): upstream"
+check: "UI loads; /api/v1/status ok; requests list"
