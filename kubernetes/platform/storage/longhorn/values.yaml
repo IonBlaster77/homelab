@@ -6,10 +6,7 @@ defaultSettings:
   # degraded instead of doubling up. best-effort = spread replicas back out
   # when nodes return.
   replicaSoftAntiAffinity: false
-  # TEMPORARY for the 1.13.1 upgrade (docs/runbooks/longhorn-upgrade.md):
-  # a 1.13.0 manager rebuilds replicas of a node whose manager is restarting.
-  # PR C sets best-effort again once every volume is on 1.13.1.
-  replicaAutoBalance: disabled
+  replicaAutoBalance: best-effort
   taintToleration: "node-role.kubernetes.io/control-plane:NoSchedule;node-role.kubernetes.io/master:NoSchedule"
   # When Longhorn detects a node down (via k8s node conditions), force-
   # delete its pods (Deployments and StatefulSets) so k8s reschedules
