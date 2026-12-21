@@ -13,14 +13,14 @@
 upstreamImage: jellyfin/jellyfin:10.11.11
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/jellyfin:10.11.11-patched.20261129@sha256:a28016614663e11c70c64f2483eab413957f1b010bfa90bbff0a66e1bca144f6
-patchedOn: "2026-11-29"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2)"
+patched: registry.jupitertech.net/homelab/patched/jellyfin:10.11.11-patched.20261222@sha256:6d684356b3abc9f3655ce7878b6224dea78b02d8ada5df371c1e8e9bbce7ad37
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0 OS packages, then patch-dotnet runtime=9.0.23 (Trivy 0.77.0)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 165}
-  after: {fixable: 23}
-  remaining: ".NET libraries (NuGet) in Jellyfin itself: upstream only"
+  before: {fixable: 23}
+  after: {fixable: 0}
+  remaining: "none fixable (75 unfixed C/H, no upstream fix yet)"
 check: "GET /health returns Healthy; library browses and a video plays"
 files:
   packages: jellyfin.packages.txt   # every OS package in the patched image
