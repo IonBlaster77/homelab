@@ -20,6 +20,7 @@ resources:
   # Its point-in-time-recovery backups to RustFS (Barman Cloud plugin)
   - secret-nextcloud-db-backup.sops.yaml
   - objectstore-nextcloud-db.yaml
+  - objectstore-nextcloud-db-pg19.yaml
   - scheduledbackup-nextcloud-db.yaml
   - serviceaccount-nextcloud.yaml
   - serviceaccount-nextcloud-redis.yaml
