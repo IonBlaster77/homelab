@@ -57,6 +57,8 @@ stop honouring it on that date).
 | | longhorn-probes-no-setting | 4 CSI sidecars, CSI plugin, driver deployer, longhorn-manager, UI | MS-07 | 8 | **2027-06-21** |
 | `exception-prometheus-digest.yaml` | prometheus-alertmanager-tag-only | Prometheus, Alertmanager (StatefulSets) | MS-17 | 2 | 2027-12-21 |
 | `exception-research-worker.yaml` | research-worker-sandbox | research-worker (Hermes' SSH sandbox: apk installs + sshd need root) | capabilities, privilege escalation, run as non-root, MS-13 | 4 | **2027-06-21** |
+| `exception-netpol-system-namespaces.yaml` | longhorn-no-default-deny | Namespace longhorn-system | MS-10 | 1 | 2027-12-23 |
+| | kube-system-no-default-deny | Namespace kube-system | MS-10 | 1 | 2027-12-23 |
 
 ## Decisions to check
 
@@ -110,11 +112,17 @@ stop honouring it on that date).
    `kubernetes.io/config.mirror` annotation), so an ordinary pod named like
    one is still checked.
 
+7. **MS-10 for longhorn-system and kube-system (decided 2026-12-23).** A
+   mistake there takes down storage or DNS for the whole cluster, for little
+   gain. Matched by exact Namespace name, so every other namespace is still
+   checked.
+
 ## Deliberately not excepted (fix instead)
 
 - MS-22: Grafana's sidecar, Loki, alloy, kube-state-metrics and
   argo-workflows-server read every Secret but need far less (named Secrets,
   one namespace, or metadata only).
 - node-uncordon, CoreDNS, snapshot-controller: fixable Pod Security gaps.
-- The 10 LoadBalancer NodePorts (MS-24), and network policies (MS-10).
+- The LoadBalancer NodePorts (MS-24), and network policies (MS-10) except for
+  longhorn-system and kube-system (decided 2026-12-23).
 
