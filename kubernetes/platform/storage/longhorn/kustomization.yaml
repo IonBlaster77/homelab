@@ -20,3 +20,4 @@ resources:
   - job-enable-recurring-jobs.yaml
   - httproute.yaml
   - referencegrant.yaml
+  - service-lan.yaml
