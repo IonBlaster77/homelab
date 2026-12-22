@@ -50,10 +50,8 @@ argo-cd:
       limits:
         memory: 1536Mi
     service:
-      type: LoadBalancer
-      annotations:
-        # lbipam.cilium.io/ips pins this service to exactly 10.77.20.50 every time.
-        lbipam.cilium.io/ips: "10.77.20.50"
+      # In-cluster only. The LAN address (10.77.20.50) is ../service-lan.yaml.
+      type: ClusterIP
     ingress:
       enabled: false
     metrics:

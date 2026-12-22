@@ -5,4 +5,5 @@ kind: Kustomization
 resources:
   - httproute.yaml
   - referencegrant.yaml
+  - service-lan.yaml
   - appproject-homelab.yaml
