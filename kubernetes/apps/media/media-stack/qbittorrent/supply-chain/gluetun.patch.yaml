@@ -18,9 +18,9 @@
 upstreamImage: qmcgaw/gluetun:v3.41.3
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/gluetun:v3.41.3-patched.20261213@sha256:52c8702da8f4e23e7a3843dc8a738925f1b25e18f7a4333a7b4cb3bd066e53a5
-patchedOn: "2026-12-13"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2; 2026-11-29), then patch-go: /gluetun-entrypoint rebuilt from source (Trivy 0.77.0; 2026-12-13)"
+patched: registry.jupitertech.net/homelab/patched/gluetun:v3.41.3-patched.20261223@sha256:518d5a242c3ffc66cb01e2bf5a89d32d58db832ea13ba0453629a97f5baa0601
+patchedOn: "2026-12-23"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.76.2; 2026-11-29), then patch-go: /gluetun-entrypoint rebuilt from source (Trivy 0.77.0; 2026-12-13), then copa again on that result (2026-12-23)"
 # The patch-go run, exactly as submitted (the template's parameters). Re-running
 # it gives the same image digest.
 goRebuild:
@@ -49,10 +49,11 @@ goRebuild:
 results:
   # Critical/High, fixable. No new findings introduced (verify steps).
   # Scanned 2026-12-13: upstream 56, the OS-only patch of 2026-11-29 38
-  # (50 -> 32 when it was made), this image 5.
+  # (50 -> 32 when it was made), after the Go rebuild 5. By 2026-12-23 that
+  # image was at 11; the second copa run took it to 0.
   before: {fixable: 56}
-  after: {fixable: 5}
-  remaining: "Alpine packages fixed after 2026-11-29 (OpenSSL, BusyBox): re-run patch-image"
+  after: {fixable: 0}
+  remaining: "none"
 check: "VPN connects (public IP is the provider's); qBittorrent UI loads and torrents resume; memory watched for 30+ minutes after rollout (incident below)"
 # What went wrong with the Go rebuild (#905), and what stays from it.
 incident:
