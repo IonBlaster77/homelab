@@ -2,11 +2,13 @@ existingSecret: pgadmin-credentials
 
 # Pinned ahead of the chart: 1.70.4 is the newest chart and still ships 9.18.
 # Bumped for Trivy's 47 fixable Critical/High findings in 9.18 (2026-11-08).
-# Drop this once a chart ships >= 9.19. Renovate's helm-values manager
-# tracks it here.
+# Drop this once a chart ships >= 9.19.
+# Our patched copy of docker.io/dpage/pgadmin4:9.20 (Alpine OS packages, no
+# pip): supply-chain/pgadmin4.patch.yaml, which Renovate tracks.
 image:
-  repository: dpage/pgadmin4
-  tag: "9.20@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077"
+  registry: ghcr.io
+  repository: ionblaster77/patched/pgadmin4
+  tag: "9.20-patched.20261223@sha256:919d711fbbd8b162e3afcf07bcc0aead0ed0296e78a3ff98ca10ec0cbc18bc01"
 env:
   email: admin@jupitertech.net
   variables:
