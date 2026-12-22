@@ -8,7 +8,7 @@
 # Upstream release: Renovate bumps upstreamImage; rebuild drop-npm/Dockerfile
 # FROM the new upstream digest and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/gethomepage/homepage:v2.10.0
+upstreamImage: ghcr.io/gethomepage/homepage:v2.11.0
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:4bc3722255a9265326a963ec0897fd4281a3431f7506e0b4f72dd51187f2242f
 patched: registry.jupitertech.net/homelab/patched/homepage:v2.10.0-patched.20261222b@sha256:4232c1184b44fd7955b9c82e233fc1c4a8162d1de99a976d6b39a1807e16bb88
