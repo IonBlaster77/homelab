@@ -20,6 +20,7 @@ finds every other app's `app.yaml`.
 | `app.yaml` | Argo CD Application, **manual sync**, two sources: `chart/` and this folder. Server-Side Apply plus `ignoreDifferences` |
 | `chart/` | Umbrella chart: `Chart.yaml`/`Chart.lock` (argo-cd 10.20.9), the vendored `.tgz`, and `values.yaml` (all settings under `argo-cd:`) |
 | `kustomization.yaml` | Lists this folder's own manifests (not `chart/`) |
+| `networkpolicy.yaml` | Default deny for the namespace plus what each component connects to. New repository hosts on a port other than 443, or notification services, need a rule here |
 | `httproute.yaml`, `referencegrant.yaml` | `argocd.jupitertech.net` → `argocd-server:80` |
 
 ## The two copies of the values
