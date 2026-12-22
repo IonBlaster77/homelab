@@ -43,6 +43,10 @@ controller:
       memory: 512Mi
 
 server:
+  # MS-22: the chart's role reads every Secret in the cluster; ours
+  # (rbac-server.yaml) is the same without that.
+  rbac:
+    create: false
   # MS-13 (2026-12-21): the chart defaults readOnlyRootFilesystem to false,
   # though the server only writes to /tmp, which the chart already mounts
   # as an emptyDir. The rest repeats the chart's own defaults (the whole

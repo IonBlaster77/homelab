@@ -1,0 +1,63 @@
+# The Argo Workflows UI server's permissions, written here instead of by the
+# chart (server.rbac.create: false in values.yaml). The chart always lets the
+# server read every Secret in the cluster (MS-22), with no setting to turn it
+# off. It only needs that for SSO and for downloading stored artifacts, and we
+# use neither. Everything else matches chart 2.0.22: compare with its
+# templates/server/server-cluster-roles.yaml when upgrading.
+# If artifacts are ever added, give the server a Role in argo-builds limited to
+# that one Secret by name (argo-builds also holds the registry push password).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: argo-workflows-server
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, events]
+    verbs: [get, watch, list]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, delete]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [watch, create, patch]
+  - apiGroups: [argoproj.io]
+    resources: [eventsources, sensors, workflows, workfloweventbindings, workflowtemplates, cronworkflows]
+    verbs: [create, get, list, watch, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: argo-workflows-server
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: argo-workflows-server
+subjects:
+  - kind: ServiceAccount
+    name: argo-workflows-server
+    namespace: argo-workflows
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: argo-workflows-server-cluster-template
+rules:
+  - apiGroups: [argoproj.io]
+    resources: [clusterworkflowtemplates]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: argo-workflows-server-cluster-template
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: argo-workflows-server-cluster-template
+subjects:
+  - kind: ServiceAccount
+    name: argo-workflows-server
+    namespace: argo-workflows

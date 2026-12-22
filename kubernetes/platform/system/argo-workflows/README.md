@@ -21,6 +21,7 @@ this runs jobs.
 | `values.yaml` | Chart values: workflow pods go to `argo-builds`, parallelism 2, seccomp for restricted PSA, `server` auth mode |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `namespace-argo-builds.yaml` | The build sandbox namespace; its header explains the `privileged` label |
+| `rbac-server.yaml` | The UI server's permissions: the chart's, minus reading Secrets. Compare with the chart on upgrades |
 | `networkpolicy.yaml` | Default-deny for both namespaces, plus DNS, API server, HTTPS out for builds, Prometheus and Homepage in |
 | `workflowtemplate-build-image.yaml` | The reusable image build (BuildKit, daemonless, as uid 1000), pushing to Harbor |
 | `workflowtemplate-patch-image.yaml` | Patches a third-party image's OS packages with Copacetic and pushes `homelab/patched/*`; also the ConfigMap with the Trivy output templates. docs/projects/image-patching.md |
