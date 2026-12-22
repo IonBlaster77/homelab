@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable Alpine OS packages updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/haproxy, same digest).
+# Rollback: set values.yaml haproxy.image back to upstreamImage (digest below) and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version (or drop the patch if upstream is clean) and update `patched` and
+# the manifest in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/library/haproxy:3.5.1-alpine
+sourceProxy: registry.jupitertech.net/dockerhub
+upstreamDigest: sha256:41d4b184a81d499ecd2fbb5cd3e268a7c93d7c0a4398c26133e1efada4766cd4
+patched: registry.jupitertech.net/homelab/patched/haproxy:3.5.1-alpine-patched.20261222@sha256:0f803c2588aea0dab34be092e3e13bbd58b1800907dde7d6fac4ac433f1ef6a6
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+changed: "busybox 1.38.0-r9 -> r13"
+results:
+  # Critical/High fixable findings, from the patch-image verify step.
+  before: {fixable: 3}
+  after: {fixable: 0}
+  remaining: "none"
+check: "/_matrix/client/versions and .well-known answer through matrix.jupitertech.net; a message sends in Element"
