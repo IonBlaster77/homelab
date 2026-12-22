@@ -20,6 +20,10 @@ spec:
     spec:
       backoffLimit: 2
       template:
+        metadata:
+          labels:
+            # Not `recyclarr`: the Service selects that. networkpolicy.yaml uses this.
+            app: recyclarr-sync
         spec:
           serviceAccountName: recyclarr
           automountServiceAccountToken: false
