@@ -1,0 +1,165 @@
+# HTTPS for the Argo CD UI on its LAN address, https://10.77.20.50 (the Service
+# is service-lan.yaml). Argo CD itself serves plain HTTP because the Gateway
+# does the encryption for argocd.jupitertech.net; on .50 this small nginx does.
+# No extra password: Argo CD has its own login.
+#
+# Once running it needs only Cilium and its own Secret: the upstream is the
+# argocd-server ClusterIP from the pod's environment, not a DNS name. If that
+# Service is ever recreated, restart this Deployment.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argocd-lan
+  namespace: argocd
+automountServiceAccountToken: false
+---
+# Self-signed, so the browser warns once. Ten years, so an emergency never
+# meets an expired certificate.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: argocd-lan
+  namespace: argocd
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-lan
+  namespace: argocd
+spec:
+  secretName: argocd-lan-tls
+  commonName: argocd-lan
+  ipAddresses:
+    - 10.77.20.50
+  duration: 87600h
+  renewBefore: 8760h
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: argocd-lan
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  usages:
+    - server auth
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-lan
+  namespace: argocd
+data:
+  # The image's entrypoint fills in ${ARGOCD_SERVER_SERVICE_HOST}.
+  default.conf.template: |
+    map $http_upgrade $connection_upgrade {
+      default upgrade;
+      ''      close;
+    }
+    server {
+      listen 8080;
+      location = /healthz { access_log off; return 200 "ok\n"; }
+      location / { return 301 https://$host$request_uri; }
+    }
+    server {
+      listen 8443 ssl;
+      server_tokens off;
+      ssl_certificate     /etc/nginx/tls/tls.crt;
+      ssl_certificate_key /etc/nginx/tls/tls.key;
+      ssl_protocols       TLSv1.2 TLSv1.3;
+      client_max_body_size 0;
+      location / {
+        proxy_pass http://${ARGOCD_SERVER_SERVICE_HOST}:80;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade           $http_upgrade;
+        proxy_set_header Connection        $connection_upgrade;
+        # The UI and CLI keep long live-update streams open.
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argocd-lan
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-lan
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-lan
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: argocd-lan
+    spec:
+      serviceAccountName: argocd-lan
+      automountServiceAccountToken: false
+      priorityClassName: homelab-critical
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: argocd-lan
+      containers:
+        - name: nginx
+          # Same patched image as Nextcloud's nginx
+          # (kubernetes/apps/other/nextcloud/supply-chain/nginx-unprivileged.patch.yaml).
+          image: ghcr.io/ionblaster77/patched/nginx-unprivileged:1.31.7-alpine-patched.20261129@sha256:62117f37c5c5365c21af2d2c8b915312ef17e06c34d75bfc54a36a4a36017188
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: https
+              containerPort: 8443
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: template, mountPath: /etc/nginx/templates, readOnly: true}
+            - {name: tls, mountPath: /etc/nginx/tls, readOnly: true}
+            - {name: conf, mountPath: /etc/nginx/conf.d}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: template
+          configMap:
+            name: argocd-lan
+        - name: tls
+          secret:
+            secretName: argocd-lan-tls
+            defaultMode: 0440
+        - name: conf
+          emptyDir:
+            sizeLimit: 1Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

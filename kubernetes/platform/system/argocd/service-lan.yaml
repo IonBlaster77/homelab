@@ -1,6 +1,7 @@
-# The Argo CD UI on its own LAN address, http://10.77.20.50, for when the
-# Gateway, its certificate or DNS is broken. Separate from the chart's
-# argocd-server Service because the chart can't turn node ports off.
+# The Argo CD UI on its own LAN address, https://10.77.20.50, for when the
+# Gateway, its certificate or DNS is broken. nginx (lan-https.yaml) answers and
+# passes it to argocd-server; http:// redirects to https://. The certificate is
+# self-signed, so the browser warns.
 # It still needs Cilium. If Cilium is down too, use kubectl or talosctl:
 # both reach the control planes directly.
 apiVersion: v1
@@ -11,6 +12,8 @@ metadata:
   labels:
     app.kubernetes.io/part-of: argocd
   annotations:
+    # After lan-https.yaml is up, so the address moves over without a gap.
+    argocd.argoproj.io/sync-wave: "1"
     homelab/exposure: "Emergency LAN access when the Gateway, cert-manager or DNS is down"
     lbipam.cilium.io/ips: "10.77.20.50"
 spec:
@@ -18,14 +21,13 @@ spec:
   # MS-24: Cilium serves the LAN IP itself, so no port on every node is needed.
   allocateLoadBalancerNodePorts: false
   selector:
-    app.kubernetes.io/instance: argocd
-    app.kubernetes.io/name: argocd-server
+    app.kubernetes.io/name: argocd-lan
   ports:
     - name: http
       port: 80
-      targetPort: 8080
+      targetPort: http
       protocol: TCP
     - name: https
       port: 443
-      targetPort: 8080
+      targetPort: https
       protocol: TCP

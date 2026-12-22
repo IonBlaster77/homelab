@@ -7,7 +7,7 @@ finds every other app's `app.yaml`.
 
 | | |
 |---|---|
-| **URL** | https://argocd.jupitertech.net (via the Gateway) and http://10.77.20.50 (LAN LoadBalancer) |
+| **URL** | https://argocd.jupitertech.net (via the Gateway) and https://10.77.20.50 (LAN, for emergencies; self-signed certificate, `lan-https.yaml`). CLI on that address: `--grpc-web --insecure` |
 | **Chart** | Upstream `argo-cd` **10.20.9** (Argo CD v3.6.6, Helm 4; chart NetworkPolicies on), vendored in `chart/charts/` inside an umbrella chart. Every image is pinned `tag@digest` (MS-17) |
 | **Namespace** | `argocd` (Helm release `argocd`, installed at bootstrap and adopted) |
 | **Sync** | **Manual.** Nothing here changes until someone syncs this app |
