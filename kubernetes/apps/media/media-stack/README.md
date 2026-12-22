@@ -39,6 +39,7 @@ backups. Every component also mounts the shared library.
 | `namespace.yaml` | The `media` namespace, PSA `privileged` (for Gluetun; see Gotchas) |
 | `pv-media-nfs.yaml`, `pvc-media-nfs.yaml` | The library: NAS `10.77.20.20:/volume1/Media` over NFSv4, `ReadWriteMany`, reclaim `Retain` |
 | `referencegrant.yaml` | Lets the HTTPRoutes (in `networking`) reach the Services here |
+| `networkpolicy.yaml` | Default deny, plus what each app connects to. Connecting two apps in their settings, or using anything on the LAN, needs a rule here |
 
 Inside each component folder: `deployment.yaml` (or `cronjob.yaml`),
 `service.yaml`, `pvc.yaml`, `httproute.yaml`, any `secret*.sops.yaml`, and a
