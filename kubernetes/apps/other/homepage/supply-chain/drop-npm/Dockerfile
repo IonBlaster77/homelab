@@ -8,7 +8,7 @@
 # the app runs.
 #
 # FROM: the image deployed before this step, pinned.
-FROM registry.jupitertech.net/ghcr/gethomepage/homepage:v2.10.0@sha256:4bc3722255a9265326a963ec0897fd4281a3431f7506e0b4f72dd51187f2242f
+FROM registry.jupitertech.net/ghcr/gethomepage/homepage:v2.11.0@sha256:4a82cc6e2cd63d709039a9ea8827274751a1bb04575ef354b8f7295c1d5403b3
 USER root
 RUN set -eu; test -d /usr/local/lib/node_modules/npm; \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx; \
