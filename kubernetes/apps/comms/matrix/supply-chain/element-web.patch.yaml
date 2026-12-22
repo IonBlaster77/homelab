@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable Alpine OS packages updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/element-web, same digest).
+# Rollback: set values.yaml elementWeb.image back to upstreamImage (digest below) and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version (or drop the patch if upstream is clean) and update `patched` and
+# the manifest in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/element-hq/element-web:v1.12.38
+sourceProxy: registry.jupitertech.net/ghcr
+upstreamDigest: sha256:12705b22eedb9345ea42b882e6296730b4c335e4dc02b7831ca2abeb79a9b99f
+patched: registry.jupitertech.net/homelab/patched/element-web:v1.12.38-patched.20261222@sha256:25d91e5cb2b282f43d59aa0131b3fb080087db7abddd28c2122b69c36b3a0596
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+changed: "busybox 1.37.0-r31 -> r35, libssl3/libcrypto3 3.5.9-r1 -> 3.5.10-r0, zlib 1.3.2-r1 -> 1.4-r0"
+results:
+  # Critical/High fixable findings, from the patch-image verify step.
+  before: {fixable: 13}
+  after: {fixable: 0}
+  remaining: "none"
+check: "chat.jupitertech.net loads, /config.json and /version answer"

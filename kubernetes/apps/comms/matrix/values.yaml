@@ -19,11 +19,13 @@ matrixTools:
     tag: "0.10.11"
     digest: "sha256:df9d410d1ab1d5eb7518e953e4210d384ea20dba9e5238596a143f4a8336abdb"
 haproxy:
+  # Our copa-patched copy of docker.io/library/haproxy:3.5.1-alpine (Alpine OS
+  # packages): supply-chain/haproxy.patch.yaml, which Renovate tracks.
   image:
-    registry: docker.io
-    repository: library/haproxy
-    tag: "3.5.1-alpine"
-    digest: "sha256:41d4b184a81d499ecd2fbb5cd3e268a7c93d7c0a4398c26133e1efada4766cd4"
+    registry: ghcr.io
+    repository: ionblaster77/patched/haproxy
+    tag: "3.5.1-alpine-patched.20261222"
+    digest: "sha256:0f803c2588aea0dab34be092e3e13bbd58b1800907dde7d6fac4ac433f1ef6a6"
 
 serverName: matrix.jupitertech.net
 
@@ -138,10 +140,12 @@ matrixAuthenticationService:
       configSecretKey: upstream.yaml
 
 elementWeb:
+  # Our copa-patched copy of ghcr.io/element-hq/element-web:v1.12.38 (Alpine OS packages):
+  # supply-chain/element-web.patch.yaml, which Renovate tracks.
   image:
     registry: ghcr.io
-    repository: element-hq/element-web
-    tag: "v1.12.38"
-    digest: "sha256:12705b22eedb9345ea42b882e6296730b4c335e4dc02b7831ca2abeb79a9b99f"
+    repository: ionblaster77/patched/element-web
+    tag: "v1.12.38-patched.20261222"
+    digest: "sha256:25d91e5cb2b282f43d59aa0131b3fb080087db7abddd28c2122b69c36b3a0596"
   ingress:
     host: chat.jupitertech.net

@@ -26,6 +26,9 @@ server:
     limits:
       memory: 768Mi
   service:
+    # Bootstrap only: gives a new cluster its LAN address early. The argocd app
+    # then moves it to its own Service (kubernetes/platform/system/argocd/
+    # service-lan.yaml) and makes this one ClusterIP.
     type: LoadBalancer
     annotations:
       # lbipam.cilium.io/ips pins this service to exactly 10.77.20.50 every time.

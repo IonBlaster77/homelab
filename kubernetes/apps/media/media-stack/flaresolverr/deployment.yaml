@@ -17,6 +17,17 @@ spec:
     spec:
       serviceAccountName: flaresolverr
       automountServiceAccountToken: false
+      # Prefer a worker (talos4-6): large image pulls on talos1-3 have stalled
+      # etcd, and this image is big. Soft, so a control plane is still a
+      # fallback. Same rule as Home Assistant.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       # Pod Security restricted (MS-08): the image already runs as uid/gid
       # 1000 with no capabilities under the runtime default seccomp filter.
       securityContext:
@@ -31,7 +42,7 @@ spec:
         # writable copy, mounted over the original below. Same image as the
         # main container, so the driver always matches Chromium.
         - name: copy-chromedriver
-          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261221@sha256:a88f3fd5932938e9dec0930d51a2aca09908e5bd5b4f87b404fe3fa42ce5b5cc
+          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261222@sha256:29683b773bbee771aa27b97bf558e25516220e000f6ffcc4f705571aa9257f94
           command: ["cp", "/usr/lib/chromium/chromedriver", "/driver/chromedriver"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -50,10 +61,10 @@ spec:
       containers:
         - name: flaresolverr
           # Our patched copy of ghcr.io/flaresolverr/flaresolverr:v3.5.2: copa OS packages
-          # (Chromium 152 -> 156) plus a layer that puts the matching chromedriver
-          # in /app (fixable Critical/High 3313 -> 9). Upstream, steps, results,
+          # (Chromium 152 -> 156), two Python packages, plus a layer that puts the matching chromedriver
+          # in /app (fixable Critical/High 3313 -> 6). Upstream, steps, results,
           # rollback: supply-chain/flaresolverr.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261221@sha256:a88f3fd5932938e9dec0930d51a2aca09908e5bd5b4f87b404fe3fa42ce5b5cc
+          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261222@sha256:29683b773bbee771aa27b97bf558e25516220e000f6ffcc4f705571aa9257f94
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
