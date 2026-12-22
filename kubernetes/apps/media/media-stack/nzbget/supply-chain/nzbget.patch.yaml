@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable Alpine OS packages updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/nzbget, same digest).
+# Rollback: set deployment.yaml's two images back to upstreamImage (digest below) and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version (or drop the patch if upstream is clean) and update `patched` and
+# the manifest in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/linuxserver/nzbget:v26.3-ls277
+sourceProxy: registry.jupitertech.net/ghcr
+upstreamDigest: sha256:e9e77ee1f651ed67d1b05dac6dbbac0e07ef59d0fde0a18b82f11ca5475bcd47
+patched: registry.jupitertech.net/homelab/patched/nzbget:v26.3-ls277-patched.20261223@sha256:ecfd4ef9e375c87f4b5b7c9dea74469d22ec4acfb708b47b20900e6f5154fb33
+patchedOn: "2026-12-23"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+changed: "busybox 1.37.0-r32 -> r35"
+results:
+  # Critical/High fixable findings, from the patch-image verify step.
+  before: {fixable: 7}
+  after: {fixable: 1}
+  remaining: "one Python package in the image: upstream"
+check: "UI loads; Sonarr's and Radarr's download client tests pass"

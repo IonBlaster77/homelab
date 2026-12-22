@@ -50,7 +50,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: recyclarr
-          image: ghcr.io/recyclarr/recyclarr:9.2.0@sha256:943f593c32a28ef808a29e376adee475ec3fd17bfa85289285e3c5c18a4a1d9b
+          # Our copa-patched copy of ghcr.io/recyclarr/recyclarr:9.2.0:
+          # supply-chain/recyclarr.patch.yaml, tracked by Renovate.
+          image: ghcr.io/ionblaster77/patched/recyclarr:9.2.0-patched.20261223@sha256:719f7c9dbf07736e828ce0268b014de2b718a7ff45f2e6745ffbeeb8b193173a
           ports:
             - name: api
               containerPort: 7982
