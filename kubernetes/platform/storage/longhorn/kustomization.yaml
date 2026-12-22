@@ -18,5 +18,8 @@ resources:
   - clusterrole-volume-labeler.yaml
   - clusterrolebinding-volume-labeler.yaml
   - job-enable-recurring-jobs.yaml
+  # The UI: Authentik login (httproute), emergency login, and who may reach it
   - httproute.yaml
-  - referencegrant.yaml
+  - secret-break-glass.sops.yaml
+  - break-glass.yaml
+  - networkpolicy.yaml

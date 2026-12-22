@@ -1,0 +1,50 @@
+# Authentik blueprint: the login in front of the Longhorn UI. The worker
+# applies it at start and whenever it changes. Authentik's built-in (embedded)
+# outpost proxies longhorn.jupitertech.net to the UI after sign-in; only
+# members of "authentik Admins" get through.
+# The outpost entry lists EVERY proxy provider: add new ones here, or this
+# blueprint removes them again.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-blueprint-longhorn
+  namespace: authentik
+data:
+  longhorn.yaml: |
+    version: 1
+    metadata:
+      name: homelab-longhorn
+    entries:
+      - model: authentik_providers_proxy.proxyprovider
+        id: provider
+        identifiers:
+          name: Provider for Longhorn
+        attrs:
+          mode: proxy
+          external_host: https://longhorn.jupitertech.net
+          internal_host: http://longhorn-frontend.longhorn-system.svc.cluster.local
+          access_token_validity: hours=24
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        id: application
+        identifiers:
+          slug: longhorn
+        attrs:
+          name: Longhorn
+          provider: !KeyOf provider
+          meta_launch_url: https://longhorn.jupitertech.net
+          policy_engine_mode: any
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf application
+          order: 0
+        attrs:
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          enabled: true
+      - model: authentik_outposts.outpost
+        identifiers:
+          managed: goauthentik.io/outposts/embedded
+        attrs:
+          providers:
+            - !KeyOf provider

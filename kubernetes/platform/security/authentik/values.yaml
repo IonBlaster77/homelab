@@ -33,6 +33,11 @@ global:
           name: authentik-db-credentials
           key: password
 
+# Config kept in Git instead of clicked together in the UI.
+blueprints:
+  configMaps:
+    - authentik-blueprint-longhorn
+
 server:
   # MS-15/MS-14: its own ServiceAccount (serviceaccount-authentik-server.yaml),
   # no token. The server never calls the Kubernetes API; until 2026-12-13 it
