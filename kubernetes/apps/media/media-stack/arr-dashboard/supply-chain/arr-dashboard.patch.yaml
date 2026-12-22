@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable Alpine OS packages updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/arr-dashboard, same digest).
+# Rollback: set deployment.yaml's image back to upstreamImage (digest below) and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version (or drop the patch if upstream is clean) and update `patched` and
+# the manifest in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/khak1s/arr-dashboard:2.25.4
+sourceProxy: registry.jupitertech.net/dockerhub
+upstreamDigest: sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
+patched: registry.jupitertech.net/homelab/patched/arr-dashboard:2.25.4-patched.20261222@sha256:a160e8614f0ec6172d42a84c34fd15be133bd5ecb87c6979365ac2bf127a3013
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+changed: "busybox 1.37.0-r32 -> r35"
+results:
+  # Critical/High fixable findings, from the patch-image verify step.
+  before: {fixable: 8}
+  after: {fixable: 2}
+  remaining: "mysql2 and parse5 (npm, in the API's node_modules): upstream"
+check: "Pod ready, sign-in page loads, no database errors in the log"
