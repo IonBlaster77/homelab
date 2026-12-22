@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable Alpine OS packages updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/recyclarr, same digest).
+# Rollback: set deployment.yaml's and cronjob.yaml's image back to upstreamImage (digest below) and sync.
+# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
+# new version (or drop the patch if upstream is clean) and update `patched` and
+# the manifest in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/recyclarr/recyclarr:9.2.0
+sourceProxy: registry.jupitertech.net/ghcr
+upstreamDigest: sha256:943f593c32a28ef808a29e376adee475ec3fd17bfa85289285e3c5c18a4a1d9b
+patched: registry.jupitertech.net/homelab/patched/recyclarr:9.2.0-patched.20261223@sha256:719f7c9dbf07736e828ce0268b014de2b718a7ff45f2e6745ffbeeb8b193173a
+patchedOn: "2026-12-23"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+changed: "busybox 1.37.0-r31 -> r35"
+results:
+  # Critical/High fixable findings, from the patch-image verify step.
+  before: {fixable: 10}
+  after: {fixable: 1}
+  remaining: ".NET runtime: upstream"
+check: "Server pod ready; a manual run of the CronJob completes a sync"
