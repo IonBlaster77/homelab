@@ -27,6 +27,7 @@ instead. Until 2026-11-13 Alloy had a syslog listener behind `alloy-syslog`
 | `values.yaml` | DaemonSet with control-plane tolerations, the `/var/log` mount, and the Alloy pipeline itself (`alloy.configMap.content`) |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `namespace.yaml` | The `logging` namespace, PSA `privileged` |
+| `networkpolicy.yaml` | Default deny for the `logging` namespace plus what Alloy, Loki and log-receiver use. New log readers or senders need a rule here |
 
 ## How the pipeline reads
 
