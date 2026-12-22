@@ -1,0 +1,50 @@
+# The plugin's two TLS certificates (CNPG operator <-> plugin). The chart's own
+# copies are switched off in values.yaml because it can't set the key type and
+# defaults to RSA 2048 (MS-25). Same names, Secrets and settings as the chart's;
+# only the key differs. Compare with the chart's templates when upgrading it.
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: barman-cloud-client
+  namespace: cnpg-system
+spec:
+  commonName: barman-cloud-client
+  duration: 2160h
+  renewBefore: 360h
+  isCA: false
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: barman-cloud-plugin-barman-cloud-selfsigned-issuer
+  secretName: barman-cloud-client-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  usages:
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: barman-cloud-server
+  namespace: cnpg-system
+spec:
+  commonName: barman-cloud
+  dnsNames:
+    - barman-cloud
+  duration: 2160h
+  renewBefore: 360h
+  isCA: false
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: barman-cloud-plugin-barman-cloud-selfsigned-issuer
+  secretName: barman-cloud-server-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  usages:
+    - server auth
