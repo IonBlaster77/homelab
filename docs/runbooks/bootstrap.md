@@ -341,7 +341,8 @@ kubectl get svc argocd-server -n argocd
 # EXTERNAL-IP should show 10.77.20.50 within 10-20 seconds
 ```
 
-ArgoCD UI is now permanently reachable at **http://10.77.20.50**  
+ArgoCD UI is now reachable at **http://10.77.20.50** (HTTPS
+once the `argocd` app has synced itself)  
 Login: `admin` / ArgoCD admin password
 
 ---
@@ -649,7 +650,7 @@ kubectl get cluster -n monitoring
 | 10.77.20.14 | talos4 (worker) |
 | 10.77.20.15 | talos5 (worker, joined 2026-11-21) |
 | 10.77.20.16 | talos6 (worker, ThinkCentre M700, SSD tier only, joined 2026-11-21) |
-| 10.77.20.50 | ArgoCD UI (`http://10.77.20.50`) |
+| 10.77.20.50 | ArgoCD UI (`https://10.77.20.50`) |
 | 10.77.20.51 | Longhorn UI, emergency login (`https://10.77.20.51`) |
 | 10.77.20.53 | AdGuard DNS (port 53 UDP+TCP) |
 | 10.77.20.60 | Cilium Gateway — all HTTPS services |
