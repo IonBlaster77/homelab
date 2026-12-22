@@ -28,6 +28,7 @@ kube-prometheus-stack:
 | `app.yaml`, `values.yaml` | The Application (chart + this folder, Server-Side Apply) and the chart values |
 | `kustomization.yaml` | Lists this folder's own manifests, grouped by component |
 | `namespace.yaml` | The `monitoring` namespace and its PSA labels |
+| `networkpolicy.yaml` | Default deny, plus what each component connects to. A new exporter or blackbox target needs a rule here |
 | `cluster-grafana-db.yaml`, `podmonitor-grafana-db.yaml`, `secret-grafana-db.sops.yaml` | Grafana's PostgreSQL (CNPG, 2 instances) and its metrics |
 | `secret-grafana-admin.sops.yaml` | Grafana admin login |
 | `httproute-grafana.yaml`, `referencegrant-grafana.yaml` | `grafana.jupitertech.net` → Grafana (route lives in the `networking` namespace) |
