@@ -5,3 +5,5 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
+  # Network rules for the whole namespace, Loki and log-receiver included
+  - networkpolicy.yaml
