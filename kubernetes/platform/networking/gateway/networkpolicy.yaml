@@ -1,0 +1,20 @@
+# Default deny (MS-10) for the networking namespace.
+#
+# No pods run here: the Gateway's traffic is handled by Envoy on each node,
+# which is not a pod in this namespace, so this policy doesn't touch it. It is
+# here so that any pod added later starts with no network until it gets its
+# own allow rules.
+#
+# A list with one EMPTY RULE (- {}) is the canonical deny-all; an empty list
+# (ingress: []) is rejected by Cilium and leaves the namespace open.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: networking
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
