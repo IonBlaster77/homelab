@@ -1,22 +1,27 @@
 # We run a patched copy of this third-party image: upstream's image with its
-# fixable Debian OS packages updated by Copacetic. How it works, how to
+# fixable Debian OS packages updated by Copacetic, and gosu removed
+# (drop-gosu/Dockerfile). How it works, how to
 # re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest.
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/synapse, same digest).
 # Rollback: set values.yaml synapse.image back to upstreamImage and sync.
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
-# new version and update `patched` and values.yaml in the same PR.
+# new version, then build-image with drop-gosu/Dockerfile's FROM pointing at the
+# result, and update `patched` and values.yaml in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/element-hq/synapse:v1.167.1
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550
-patched: registry.jupitertech.net/homelab/patched/synapse:v1.167.1-patched.20261222@sha256:c491c298783ba9a56cf2974e012c264e186a9f15da3b914854d21c2750536b34
-patchedOn: "2026-12-22"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+patched: registry.jupitertech.net/homelab/patched/synapse:v1.167.1-patched.20261223@sha256:966e6ebbe62b491d076a55843304978f592e83c4ce6d048e06ef56d8b0606c8e
+patchedOn: "2026-12-23"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0), then build-image: drop-gosu/Dockerfile"
+steps:
+  os: registry.jupitertech.net/homelab/patched/synapse:v1.167.1-patched.20261222@sha256:c491c298783ba9a56cf2974e012c264e186a9f15da3b914854d21c2750536b34
+  dropGosu: supply-chain/drop-gosu/Dockerfile
 results:
   # Critical/High fixable findings, Trivy 0.77.0.
   before: {fixable: 48}
-  after: {fixable: 37}
+  after: {fixable: 7}
   remaining: "Python packages in Synapse's venv (pinned by upstream's lockfile): upstream"
 check: "/health OK; federation version; a message sends in Element"

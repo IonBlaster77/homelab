@@ -51,12 +51,13 @@ postgres:
 
 synapse:
   # Our copa-patched copy of ghcr.io/element-hq/synapse:v1.167.1 (Debian OS
-  # packages): supply-chain/synapse.patch.yaml, which Renovate tracks.
+  # packages, and without gosu, which the chart never runs):
+  # supply-chain/synapse.patch.yaml, which Renovate tracks.
   image:
     registry: ghcr.io
     repository: ionblaster77/patched/synapse
-    tag: "v1.167.1-patched.20261222"
-    digest: "sha256:c491c298783ba9a56cf2974e012c264e186a9f15da3b914854d21c2750536b34"
+    tag: "v1.167.1-patched.20261223"
+    digest: "sha256:966e6ebbe62b491d076a55843304978f592e83c4ce6d048e06ef56d8b0606c8e"
   # The config-check hook runs as an Argo CD PreSync hook and needs the
   # database password secret, which CloudNativePG only creates once the
   # Cluster (a normal Sync-phase resource) exists: under Argo it deadlocks.
