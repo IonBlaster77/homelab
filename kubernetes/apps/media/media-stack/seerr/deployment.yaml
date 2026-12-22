@@ -32,7 +32,7 @@ spec:
       containers:
         - name: seerr
           # Our patched copy (supply-chain/seerr.patch.yaml): upstream minus npm.
-          image: ghcr.io/ionblaster77/patched/seerr:v3.5.2-patched.20261222@sha256:da236cf9c5ef05f601d428c38e74754d774aa35b7cd2e1a6a1e815e003630217
+          image: ghcr.io/ionblaster77/patched/seerr:v3.5.2-patched.20261222b@sha256:05547be04093c0025efb0b5a99f51e8c71ddf9003067493fa78ce1f26f2df1b6
           # What the image's CMD ("npm start") runs; npm isn't in our copy.
           args: ["node", "dist/index.js"]
           securityContext:

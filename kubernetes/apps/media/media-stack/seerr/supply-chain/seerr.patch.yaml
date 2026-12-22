@@ -13,12 +13,12 @@
 upstreamImage: ghcr.io/seerr-team/seerr:v3.5.2
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
-patched: registry.jupitertech.net/homelab/patched/seerr:v3.5.2-patched.20261222@sha256:da236cf9c5ef05f601d428c38e74754d774aa35b7cd2e1a6a1e815e003630217
+patched: registry.jupitertech.net/homelab/patched/seerr:v3.5.2-patched.20261222b@sha256:05547be04093c0025efb0b5a99f51e8c71ddf9003067493fa78ce1f26f2df1b6
 patchedOn: "2026-12-22"
-patcher: "build-image supply-chain/drop-npm/Dockerfile (removes npm)"
+patcher: "build-image supply-chain/drop-npm/Dockerfile (removes npm), then copa v0.15.0 OS packages (Trivy 0.77.0)"
 results:
   # Critical/High fixable findings, Trivy 0.77.0 (per finding).
   before: {fixable: 66}
-  after: {fixable: 44}
+  after: {fixable: 31}
   remaining: "the app's own dependencies (its pnpm copy of tar 7.5.22, cross-spawn, nodemailer, brace-expansion): upstream"
 check: "UI loads; /api/v1/status ok; requests list"
