@@ -132,6 +132,11 @@ password; only the network policy decides who can reach it.
   minutes after any Redis roll, run
   `kubectl -n langfuse logs deploy/langfuse-worker --since=5m | grep -c -i -E "sentinel|socket timeout"`;
   if it isn't 0, `kubectl -n langfuse rollout restart deploy/langfuse-worker`.
+  The `LangfuseTraceQueueStalled` alert catches it after 15 minutes: on
+  2026-12-20 the worker hung again, its logs later went quiet, and no traces
+  were processed for 37 hours. The alert reads the queue's length through the
+  second endpoint in `servicemonitor.yaml`; if a Langfuse upgrade renames the
+  `otel-ingestion-queue` keys, it reads 0 and never fires, so update both.
 - **Read-only root** (since 2026-12-13): redis writes only to `/data`, and
   Sentinel only rewrites `sentinel.conf` in the `/etc/redis` emptyDir.
 - **Needs 3 schedulable nodes.** The anti-affinity is required, so with

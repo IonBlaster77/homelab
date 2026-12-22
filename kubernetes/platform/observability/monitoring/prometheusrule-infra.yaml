@@ -511,3 +511,23 @@ spec:
           annotations:
             summary: "Redis {{ $labels.pod }} is using {{ $value | humanizePercentage }} of its memory limit"
             description: "Normal is a few MB. Growth usually means a consumer has stopped draining its queue: check langfuse-worker's logs and the ClickHouse pod first, then `redis-cli INFO keyspace` for which prefix is growing. At 100% the pod is OOMKilled and Sentinel fails over, which drops Harbor's and Langfuse's in-flight work."
+
+    - name: langfuse-queue
+      rules:
+        - alert: LangfuseTraceQueueStalled
+          # langfuse-worker can hang after a Redis restart: the pod stays
+          # Ready and its logs go quiet, but traces pile up in Redis. That
+          # went unnoticed for 37h on 2026-12-20. Queue length shows it
+          # directly, and stays 0 when there is simply nothing to trace.
+          #
+          # 15m: in the two weeks of queue history up to 2026-12-22 the
+          # longest normal wait was 7.5 minutes and the shortest stalled one
+          # 67. max by (key) because replicas report the same keys.
+          expr: >-
+            sum(max by (key) (redis_key_size{namespace="redis", key=~"langfuse::otel-ingestion-queue:(wait|delayed|active)"})) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Langfuse has stopped processing traces ({{ $value }} waiting)"
+            description: "Trace batches have been waiting in Redis for over 15 minutes. Usual cause: langfuse-worker hung after a Redis restart while still showing Ready. Fix: `kubectl -n langfuse rollout restart deploy/langfuse-worker`; the backlog then drains within seconds. If it doesn't, check the ClickHouse pod and RustFS. Nothing is lost while it waits, but the queue uses Redis memory (see RedisMemoryHigh)."
