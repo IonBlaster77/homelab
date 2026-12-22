@@ -1,0 +1,22 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS packages updated by Copacetic. How it works, how to re-patch and
+# the rules: docs/projects/image-patching.md. Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/hubble-ui, same digest).
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; scan it first, and go back to
+# upstream's image if its OS packages are clean. Otherwise re-run patch-image
+# and update `patched` and the image in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/cilium/hubble-ui:v0.13.7
+sourceProxy: registry.jupitertech.net/quay
+upstreamDigest: sha256:1773bca237e3fc3d922b50f6d0e40ef17f8eca3fe5cd1abc6620eef88a640346
+patched: registry.jupitertech.net/homelab/patched/hubble-ui:v0.13.7-patched.20261222@sha256:68cca45c2325e222340ae6a7e15d5d9c326c6a073c9ba6502acb73c509b20466
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+results:
+  # Critical/High fixable findings, Trivy 0.77.0.
+  before: {fixable: 13}
+  after: {fixable: 0}
+  remaining: "none"
+check: "hubble-ui pod 2/2; the UI loads and shows flows"
