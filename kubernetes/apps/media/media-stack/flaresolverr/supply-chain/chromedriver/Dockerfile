@@ -8,8 +8,8 @@
 # and a driver whose major version differs from Chromium's refuses to start.
 # This layer moves the new driver to where FlareSolverr looks for it.
 #
-# FROM: the copa result (patch-image, OS packages), pinned by digest.
-FROM registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-os.20261221@sha256:033230d575c313174a749d753d0a4322546807e879dafb4ee9a46b52d33871a0
+# FROM: the patch-python result (itself on top of the copa result), pinned by digest.
+FROM registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-py.20261222@sha256:cbfa6ae4b7aeeff59be74a47e6cbdf435836ab1cb25b023f5dacd95a54a5c45c
 USER root
 RUN set -eu; \
     browser=$(chromium --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'); \
