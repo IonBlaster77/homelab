@@ -7,7 +7,7 @@ schedule, and serves the Kubernetes snapshot API.
 
 | | |
 |---|---|
-| **URL** | Longhorn UI on **10.77.20.51** (LAN LoadBalancer) and https://longhorn.jupitertech.net (via the Gateway) |
+| **URL** | https://longhorn.jupitertech.net (Authentik login, members of `authentik Admins`). Emergency: **https://10.77.20.51** (local user `breakglass`, password in Bitwarden) |
 | **Chart** | [`longhorn`](https://github.com/longhorn/charts) from `charts.longhorn.io`, version pinned in `app.yaml` |
 | **Namespace** | `longhorn-system` (PSA `privileged`, set by `managedNamespaceMetadata`) |
 | **Storage** | It *is* the storage: two disk pools per node, `ssd` (`/var/lib/longhorn`, ~200 GB) and `nvme` (`/var/lib/longhorn-nvme`, ~246 GB) |
@@ -19,7 +19,7 @@ schedule, and serves the Kubernetes snapshot API.
 | File | What it is |
 |---|---|
 | `app.yaml` | Argo CD Application with two sources: the chart, and this folder. Not Server-Side Apply; has `ignoreDifferences` |
-| `values.yaml` | 3 replicas, control-plane tolerations, node-down pod deletion, disk pools from node labels, automatic engine upgrades, the NAS backup target (`defaultBackupStore`, no credentials for NFS), UI LoadBalancer IP, metrics |
+| `values.yaml` | 3 replicas, control-plane tolerations, node-down pod deletion, disk pools from node labels, automatic engine upgrades, the NAS backup target (`defaultBackupStore`, no credentials for NFS), metrics |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `recurringjob.yaml` | one backup per hour: `hourly-backup` every hour except 16:00 UTC (kept 12), `daily-backup` at 16:00 Mon–Sat (kept 14), `weekly-backup` at 16:00 Sun (kept 8); `weekly-trim` (filesystem trim of every volume) Sun 18:30 UTC |
 | `storageclass-ssd.yaml` | `longhorn-ssd`, the **cluster default** class (SSD pool) |
@@ -28,7 +28,9 @@ schedule, and serves the Kubernetes snapshot API.
 | `storageclass-nvme-double.yaml` | `longhorn-nvme-double`: NVMe pool, **two replicas**, for data that matters but doesn't need three copies (Nextcloud's documents). Survives one node or disk failure |
 | `volumesnapshotclass.yaml` | `longhorn-backup-vsc`: CSI snapshots that become NAS backups (`type: bak`) |
 | `*-volume-labeler.yaml`, `job-enable-recurring-jobs.yaml` | PostSync hook that labels every volume into the `default` backup group, except the listed exceptions (Prometheus, Loki) |
-| `httproute.yaml`, `referencegrant.yaml` | `longhorn.jupitertech.net` → the UI (route lives in the `networking` namespace) |
+| `httproute.yaml` | `longhorn.jupitertech.net` → Authentik's proxy → the UI (route lives in the `networking` namespace; the login is set up in `security/authentik/configmap-blueprint-longhorn.yaml`) |
+| `break-glass.yaml`, `secret-break-glass.sops.yaml` | The emergency login on 10.77.20.51: a small nginx with a password, independent of Authentik, the Gateway and DNS |
+| `networkpolicy.yaml` | Only those two logins (and Homepage's status check) can reach the UI pods |
 
 ## How a volume gets backed up
 
@@ -40,6 +42,20 @@ schedule, and serves the Kubernetes snapshot API.
 So a brand-new volume isn't backed up until this app syncs once. Check
 nothing is missing:
 `kubectl get volumes.longhorn.io -n longhorn-system -L recurring-job-group.longhorn.io/default`.
+
+## Getting in when things are broken
+
+The UI has no login of its own, so something else always has to ask.
+
+1. **Authentik, the Gateway or DNS is down:** https://10.77.20.51, user
+   `breakglass`. The certificate is self-signed, so the browser warns.
+2. **That doesn't work either** (Cilium down): with cluster admin access,
+   `kubectl -n longhorn-system port-forward svc/longhorn-frontend 8080:80`,
+   then http://localhost:8080.
+
+To change the emergency password: put a new one in Bitwarden, replace the hash
+in `secret-break-glass.sops.yaml` (`htpasswd -nB -C 8 breakglass`), merge. nginx
+reads it on the next request, about a minute after the sync.
 
 ## Gotchas
 
