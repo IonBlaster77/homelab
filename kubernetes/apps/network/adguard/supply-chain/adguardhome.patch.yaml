@@ -1,0 +1,22 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable OS packages updated by Copacetic. How it works, how to re-patch and
+# the rules: docs/projects/image-patching.md. Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/adguardhome, same digest).
+# Rollback: set the image back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; scan it first, and go back to
+# upstream's image if its OS packages are clean. Otherwise re-run patch-image
+# and update `patched` and the image in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: adguard/adguardhome:v1.0.3
+sourceProxy: registry.jupitertech.net/dockerhub
+upstreamDigest: sha256:3b4649c9b1488ba0f4aca57c9a054bf70af1d712d34accd061c7d6fb7e450eb5
+patched: registry.jupitertech.net/homelab/patched/adguardhome:v1.0.3-patched.20261222@sha256:c4441a845749c6ff80bcf414c8cb4de7d38f35898cded339c4113731cf74558e
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+results:
+  # Critical/High fixable findings, Trivy 0.77.0.
+  before: {fixable: 13}
+  after: {fixable: 0}
+  remaining: "none"
+check: "dig @10.77.20.53 answers from both pods; the UI loads. Roll the replica first"

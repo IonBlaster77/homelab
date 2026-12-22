@@ -26,3 +26,9 @@ sidecarImage:
   registry: ghcr.io
   repository: cloudnative-pg/plugin-barman-cloud-sidecar
   tag: "v0.16.0@sha256:c669259e20ed1e11fad821f735c396c19d929985aa05b9544b13ecc8b5a386d0"
+
+# MS-25: both certificates are in certificates.yaml instead, with a stronger
+# key than the chart can set. The chart still makes the issuer.
+certificate:
+  createClientCertificate: false
+  createServerCertificate: false

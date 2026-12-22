@@ -1,0 +1,23 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable Ubuntu OS packages updated by Copacetic. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest.
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/playwright, same digest).
+# Rollback: set both images back to upstreamImage and sync.
+# Upstream release: Renovate bumps upstreamImage; scan it first, and go back to
+# upstream's image if its OS packages are clean. Otherwise re-run patch-image
+# and update `patched` and the deployment in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: mcr.microsoft.com/playwright:v1.66.1-jammy
+sourceProxy: registry.jupitertech.net/mcr
+upstreamDigest: sha256:5998689d6e9096a1dcf8340e960a35fe4369b933bc0746d0e1ec83348e084673
+patched: registry.jupitertech.net/homelab/patched/playwright:v1.66.1-jammy-patched.20261222@sha256:310953ae391ea98c394c2a957c7a3c2e308940a78bbe285d332a3472638b9935
+patchedOn: "2026-12-22"
+patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+results:
+  # Critical/High fixable findings, Trivy 0.77.0.
+  before: {fixable: 25}
+  after: {fixable: 22}
+  remaining: "npm's bundled tar 7.5.22 (the init container needs npm): upstream"
+check: "MCP answers on 8931; a page loads"

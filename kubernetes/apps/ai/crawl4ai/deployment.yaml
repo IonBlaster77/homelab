@@ -55,6 +55,14 @@ spec:
                 secretKeyRef:
                   name: crawl4ai-secret
                   key: CRAWL4AI_API_TOKEN
+            # MS-13 (read-only root): everything the app and Chromium keep in
+            # the home folder (crawl cache, gunicorn socket, Chrome profile
+            # bits) goes to the "home" emptyDir. The browsers are baked into
+            # the image's own home, so point Playwright back at them.
+            - name: HOME
+              value: /home/crawl4ai
+            - name: PLAYWRIGHT_BROWSERS_PATH
+              value: /home/appuser/.cache/ms-playwright
           ports:
             - containerPort: 11235
               name: http
@@ -67,6 +75,14 @@ spec:
               mountPath: /app/config.yml
               subPath: config.yml
               readOnly: true
+            - name: home
+              mountPath: /home/crawl4ai
+            - name: tmp
+              mountPath: /tmp
+            - name: redis
+              mountPath: /var/lib/redis
+            - name: outputs
+              mountPath: /var/lib/crawl4ai
           readinessProbe:
             httpGet:
               path: /health
@@ -89,6 +105,7 @@ spec:
             runAsUser: 999
             runAsGroup: 999
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
             seccompProfile:
@@ -111,3 +128,20 @@ spec:
         - name: config
           configMap:
             name: crawl4ai-config
+        # Crawl cache and logs: lost on restart, as before (it was never on a PVC).
+        - name: home
+          emptyDir:
+            sizeLimit: 2Gi
+        # Chromium profiles, one per browser.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi
+        # Snapshots of the in-container Redis (job state).
+        - name: redis
+          emptyDir:
+            sizeLimit: 256Mi
+        # Screenshots and PDFs. The app deletes them after an hour and caps
+        # the folder at 2Gi itself.
+        - name: outputs
+          emptyDir:
+            sizeLimit: 3Gi

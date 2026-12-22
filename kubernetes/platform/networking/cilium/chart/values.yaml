@@ -163,6 +163,13 @@ cilium:
       enabled: true
     # MS-03: frontend ~5 MiB, backend ~11 MiB peak, ~0 CPU.
       frontend:
+        # Our copa-patched copy of quay.io/cilium/hubble-ui (Alpine OS
+        # packages): ../supply-chain/hubble-ui.patch.yaml. On a Cilium upgrade,
+        # check the chart's own hubble-ui version and re-patch or drop this.
+        image:
+          repository: ghcr.io/ionblaster77/patched/hubble-ui
+          tag: "v0.13.7-patched.20261222"
+          digest: "sha256:68cca45c2325e222340ae6a7e15d5d9c326c6a073c9ba6502acb73c509b20466"
         resources:
           requests:
             cpu: 10m

@@ -25,6 +25,28 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # MS-13 (read-only root): FlareSolverr rewrites its chromedriver in
+        # place on first use, to hide that the browser is automated. Give it a
+        # writable copy, mounted over the original below. Same image as the
+        # main container, so the driver always matches Chromium.
+        - name: copy-chromedriver
+          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261221@sha256:a88f3fd5932938e9dec0930d51a2aca09908e5bd5b4f87b404fe3fa42ce5b5cc
+          command: ["cp", "/usr/lib/chromium/chromedriver", "/driver/chromedriver"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: driver
+              mountPath: /driver
       containers:
         - name: flaresolverr
           # Our patched copy of ghcr.io/flaresolverr/flaresolverr:v3.5.2: copa OS packages
@@ -34,8 +56,17 @@ spec:
           image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261221@sha256:a88f3fd5932938e9dec0930d51a2aca09908e5bd5b4f87b404fe3fa42ce5b5cc
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
+          volumeMounts:
+            - name: driver
+              mountPath: /usr/lib/chromium/chromedriver
+              subPath: chromedriver
+            - name: home
+              mountPath: /home/flaresolverr
+            - name: tmp
+              mountPath: /tmp
           ports:
             - containerPort: 8191
           env:
@@ -43,6 +74,9 @@ spec:
               value: Australia/Adelaide
             - name: LOG_LEVEL
               value: info
+            # Chromium's config, font cache and certificate store (was /app).
+            - name: HOME
+              value: /home/flaresolverr
           livenessProbe:
             tcpSocket:
               port: 8191
@@ -64,3 +98,14 @@ spec:
             limits:
               memory: 1Gi
               cpu: 500m
+      volumes:
+        - name: driver
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: home
+          emptyDir:
+            sizeLimit: 256Mi
+        # One Chromium profile per solve, removed afterwards.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi

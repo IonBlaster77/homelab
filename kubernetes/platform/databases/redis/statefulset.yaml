@@ -254,7 +254,9 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
-          image: oliver006/redis_exporter:v1.100.0-alpine@sha256:a6fbd5a676ba44e02261aec7796a8e3a8ac53868204133cbaf6d475bac73be77
+          # The scratch image, not -alpine: same binary and user, no OS packages
+          # to patch (0 fixable Critical/High vs 13 on 2026-12-22).
+          image: oliver006/redis_exporter:v1.100.0@sha256:726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9
           env:
             - name: REDIS_PASSWORD
               valueFrom:
