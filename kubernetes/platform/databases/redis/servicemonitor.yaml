@@ -14,3 +14,24 @@ spec:
   endpoints:
     - port: metrics
       interval: 30s
+    # Length of Langfuse's trace queue, for the LangfuseTraceQueueStalled alert.
+    # The exporter's /scrape path takes the keys to measure as parameters, so
+    # this needs no change to the pods: a Redis roll is exactly what makes
+    # langfuse-worker hang (see README.md, Gotchas).
+    - port: metrics
+      interval: 60s
+      path: /scrape
+      params:
+        target: ["redis://localhost:6379"]
+        check-single-keys:
+          - "db0=langfuse::otel-ingestion-queue:wait,db0=langfuse::otel-ingestion-queue:delayed,db0=langfuse::otel-ingestion-queue:active"
+      # Same pods and port as above: without its own endpoint label, this
+      # target's `up` series would collide with the first one's.
+      relabelings:
+        - targetLabel: endpoint
+          replacement: langfuse-queue
+      # /scrape also returns every ordinary Redis metric; keep only the lengths.
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: redis_key_size
+          action: keep
