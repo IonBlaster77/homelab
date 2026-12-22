@@ -31,7 +31,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: arr-dashboard
-          image: khak1s/arr-dashboard:2.25.4@sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
+          # Our copa-patched copy of khak1s/arr-dashboard:2.25.4 (Alpine OS
+          # packages): supply-chain/arr-dashboard.patch.yaml, tracked by Renovate.
+          image: ghcr.io/ionblaster77/patched/arr-dashboard:2.25.4-patched.20261222@sha256:a160e8614f0ec6172d42a84c34fd15be133bd5ecb87c6979365ac2bf127a3013
           securityContext:
             # MS-13: read-only root. Runtime writes outside /config: a health marker
             # in /tmp and Next.js's cache dir (empty in the image), both emptyDirs.
