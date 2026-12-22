@@ -608,7 +608,7 @@ kubectl get applications -n argocd -o wide
 
 # LoadBalancer IPs assigned
 kubectl get svc -n argocd argocd-server-lan          # → 10.77.20.50
-kubectl get svc -n longhorn-system longhorn-frontend-lan  # → 10.77.20.51
+kubectl get svc -n longhorn-system longhorn-frontend  # → 10.77.20.51
 kubectl get svc -n adguard adguard-dns                # → 10.77.20.53
 kubectl get svc -n networking cilium-gateway-homelab-gateway  # → 10.77.20.60
 
