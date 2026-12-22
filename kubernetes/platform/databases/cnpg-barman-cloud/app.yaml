@@ -20,10 +20,14 @@ spec:
         releaseName: barman-cloud
         valueFiles:
           - $values/kubernetes/platform/databases/cnpg-barman-cloud/values.yaml
-    # This repo, only to supply values.yaml to the chart above ($values).
+    # This folder: applies its own manifests and, as ref "values", supplies
+    # values.yaml to the chart above.
     - repoURL: https://github.com/IonBlaster77/homelab.git
       targetRevision: HEAD
+      path: kubernetes/platform/databases/cnpg-barman-cloud
       ref: values
+      plugin:
+        name: sops-kustomize-v1.0
   destination:
     server: https://kubernetes.default.svc
     # Must be the CNPG operator's namespace.
