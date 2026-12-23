@@ -9,7 +9,7 @@
 # upstream's image if its OS packages are clean. Otherwise re-run patch-image
 # and update `patched` and the deployment in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.3-ls377
+upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.3-ls378
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:eadd15749fabef3d6a8e4c65488bf71ee4df82e16c8bc7a030abedb0078d3fdb
 patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.3-ls377-patched.20261222@sha256:a0c85fcd0558a55749087e45867609b2f31eb5268b8a81be03ef95c949b7cbce
