@@ -10,7 +10,7 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/music-assistant/server:2.11.1
+upstreamImage: ghcr.io/music-assistant/server:2.11.2
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.11.1-patched.20261219@sha256:0cdeabb46110f218ffbb11124464a5144d176c2393b19facd16435905c9afc56
