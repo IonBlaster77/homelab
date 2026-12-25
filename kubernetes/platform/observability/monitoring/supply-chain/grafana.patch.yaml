@@ -1,0 +1,24 @@
+# We run a patched copy of this third-party image: upstream's image without 12
+# bundled data source plugins that nothing here uses (drop-plugins/Dockerfile).
+# Prometheus and Loki stay. How it works and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/grafana, same digest).
+# Rollback: set the image in ../values.yaml back to upstreamImage (digest in
+# drop-plugins/Dockerfile) and sync. Same Grafana version, so no database change.
+# Upstream release: Renovate bumps upstreamImage; rebuild drop-plugins/Dockerfile
+# FROM the new digest and update `patched` and values.yaml in the same PR, or go
+# back to upstream if its plugins are clean.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/grafana/grafana:13.4.1-distroless
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/grafana:13.4.1-distroless-patched.20261225@sha256:d6db77e0e257afaed110a51e4e26e8d8e79d384814abaac8eacf534e2fd80a5a
+patchedOn: "2026-12-25"
+patcher: "build-image supply-chain/drop-plugins/Dockerfile"
+results:
+  # Critical/High fixable findings, Trivy 0.77.0.
+  before: {fixable: 85}
+  after: {fixable: 12}
+  remaining: "Go version and x/net in the Prometheus and Loki plugins: upstream"
+check: "/api/health ok; a Prometheus panel and a Loki log panel load"
