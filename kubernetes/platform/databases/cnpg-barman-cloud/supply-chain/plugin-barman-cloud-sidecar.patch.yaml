@@ -1,0 +1,45 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# fixable Debian packages updated (os-packages/Dockerfile, built with build-image;
+# copa can't patch this distroless image), then its Go program rebuilt from source
+# with newer Go and libraries by patch-go. How it works, how to re-patch and the
+# rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/plugin-barman-cloud-sidecar,
+# same digest), so databases (Harbor's too) can start while Harbor is down.
+# Rollback: upstreamImage in ../values.yaml (rolls every CNPG cluster).
+# Upstream release: Renovate bumps upstreamImage together with the chart and plugin
+# (group "plugin-barman-cloud"); go back to upstream's image if it has the fixes,
+# or re-run both steps for the new tag in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:v0.16.0
+# Pulled for patching through Harbor's ghcr proxy cache
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/plugin-barman-cloud-sidecar:v0.16.0-patched.20261226@sha256:9b50c73c889e626bf3b78869d8519813a5c749f1a3997a3a615c5921fe01d8bb
+patchedOn: "2026-12-26"
+patcher: "build-image: os-packages/Dockerfile (8 Debian packages), then patch-go: /manager rebuilt from source (Trivy 0.77.0)"
+# The patch-go run, exactly as submitted (the template's parameters).
+goRebuild:
+  base: registry.jupitertech.net/homelab/patched/plugin-barman-cloud-sidecar:v0.16.0-patched.20261226-os@sha256:cf02f60454e544f369a4156d74541ff5896ac3af74dc8fc34755f85e81d53d1a
+  upstream: registry.jupitertech.net/ghcr/cloudnative-pg/plugin-barman-cloud-sidecar:v0.16.0@sha256:c669259e20ed1e11fad821f735c396c19d929985aa05b9544b13ecc8b5a386d0
+  binary: /manager
+  repo: https://github.com/cloudnative-pg/plugin-barman-cloud.git
+  commit: "cd3b9faeb18466bc1195688589dc20db2b247f15"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.6@sha256:0d1d3a794be25f809dd2cb3160d8c73276c4056a9f8242a138e908ddeee7b6b6
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3
+  workdir: /workspace
+  build: |
+    go build -a -o manager cmd/manager/main.go
+  output: manager
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test ./...
+  sourceDateEpoch: "1794248196"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; 1 fails in both (e2e, needs a cluster)"
+results:
+  # Critical/High. No new findings introduced.
+  before: {fixable: 71}
+  after: {fixable: 0}
+check: "arr-dashboard-db (unused by any app) first: both instances Ready, a forced WAL segment archives, a base backup completes; then the other clusters one at a time with the same archive check"
