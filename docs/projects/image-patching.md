@@ -556,3 +556,4 @@ Patch again later if Trivy shows new fixable OS findings.
 | 2026-12-12 | library/nextcloud 35.0.4-fpm-alpine | Upstream has 0 fixable Critical/High (Alpine 3.25); copa found nothing to update |
 | 2026-12-19 | jetstack/cert-manager controller, webhook, cainjector v1.22.0 | Upstream has 0 fixable Critical/High; our patch-go copies of 1.21.3 retired with the 1.22.0 upgrade |
 | 2026-12-23 | linuxserver/prowlarr 3.2.1.5871-ls174 | Upstream ships .NET 10.0.16 and has no fixable OS findings; the one High left is its own YamlDotNet library |
+| 2026-12-25 | linuxserver/bazarr v1.6.3-ls378 | Upstream clean at OS level; the 7 fixable Critical/High left are Bazarr's bundled Python libraries |
