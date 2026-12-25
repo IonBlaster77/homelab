@@ -1,23 +1,52 @@
 # We run a patched copy of this third-party image in the repo-server's
 # install-sops init container (chart/values.yaml): upstream's image with its
-# fixable Alpine OS packages updated by Copacetic. How it works, how to
-# re-patch and the rules: docs/projects/image-patching.md.
+# fixable Alpine OS packages updated by Copacetic (patch-image), and its sops
+# binary rebuilt from source with newer Go and libraries (patch-go). How it
+# works, how to re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest.
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/sops, same digest).
-# Rollback: set the image back to upstreamImage and sync the argocd app.
+# Rollback: the OS-only patch, tag
+# v3.13.3-alpine-patched.20261222
+# @sha256:b1acf3efe553efb013c6db61f62c697da9250ecefa3cb208edd9ad6cdac69224,
+# or upstreamImage; then sync the argocd app.
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
-# new version and update `patched` and values.yaml in the same PR.
+# new version, then patch-go with goRebuild updated (drop it if upstream has
+# the fixes), and update `patched` and values.yaml in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/getsops/sops:v3.13.3-alpine
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:ae501277bf742f1662e0f881f43dd8fd6798b489a8058e921dbf6cda597140ea
-patched: registry.jupitertech.net/homelab/patched/sops:v3.13.3-alpine-patched.20261222@sha256:b1acf3efe553efb013c6db61f62c697da9250ecefa3cb208edd9ad6cdac69224
-patchedOn: "2026-12-22"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+patched: registry.jupitertech.net/homelab/patched/sops:v3.13.3-alpine-patched.20261225@sha256:a45bcd68e6d1c4ab626736aa11cae9db484a063955406db714483256e60e89af
+patchedOn: "2026-12-25"
+patcher: "copa v0.15.0 (OS packages, 2026-12-22), then patch-go: /usr/local/bin/sops rebuilt from source (Trivy 0.77.0)"
+# The patch-go run, exactly as submitted (the template's parameters).
+goRebuild:
+  base: registry.jupitertech.net/homelab/patched/sops:v3.13.3-alpine-patched.20261222@sha256:b1acf3efe553efb013c6db61f62c697da9250ecefa3cb208edd9ad6cdac69224
+  upstream: registry.jupitertech.net/ghcr/getsops/sops:v3.13.3-alpine@sha256:ae501277bf742f1662e0f881f43dd8fd6798b489a8058e921dbf6cda597140ea
+  binary: /usr/local/bin/sops
+  repo: https://github.com/getsops/sops.git
+  commit: "26e2f4784ca61353082c32dbd987c25eda086dc9"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.5@sha256:705e964a93a2fd2e75c7d59bb7d781b57e30f12293ffde5175c69229e18fb678
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3
+  workdir: /src
+  prepare: |
+    git init -q .
+    git fetch -q --depth 1 https://github.com/getsops/sops.git refs/tags/v3.13.3:refs/tags/v3.13.3
+    git reset -q v3.13.3
+  build: |
+    go build -trimpath -mod=readonly -ldflags "-s -w -X github.com/getsops/sops/v3/version.Version=3.13.3" -o /out/sops ./cmd/sops
+  output: /out/sops
+  cgo: "0"
+  fixes: golang.org/x/crypto@v0.60.0 golang.org/x/text@v0.44.0 golang.org/x/net@v0.64.0 github.com/go-jose/go-jose/v4@v4.1.6 google.golang.org/grpc@v1.83.2
+  test: go test -timeout 5m ./...
+  sourceDateEpoch: "1784783294"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; 3 fail in both (hcvault, kms, pgp: they need services the build sandbox doesn't have)"
 results:
   # Critical/High fixable findings, Trivy 0.77.0.
   before: {fixable: 60}
-  after: {fixable: 24}
-  remaining: "Go stdlib in the sops binary: upstream (or patch-go)"
-check: "repo-server starts; an app with SOPS secrets renders"
+  after: {fixable: 0}
+  remaining: "Medium/low only: OpenTelemetry (left for upstream)"
+check: "Before rollout: files encrypted by either build decrypt the same with both (age; YAML, JSON, env); a tampered file is refused. After: repo-server starts; an app with SOPS secrets renders"
