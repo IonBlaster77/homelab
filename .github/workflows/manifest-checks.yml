@@ -18,8 +18,10 @@ name: manifest-checks
 #             Kubernetes/Talos versions (scripts/ci/client-skew.sh).
 #             ENFORCED, not advisory: a pin outside the supported skew
 #             fails this job whatever ENFORCE says.
+#   sops-mac  SOPS files edited without sops, which then can't be opened
+#             (scripts/ci/sops-mac.sh). ENFORCED, like client-skew.
 #
-# ADVISORY for now (all but client-skew): failing steps show as warnings and in the PR comment, and
+# ADVISORY for now (all but client-skew and sops-mac): failing steps show as warnings and in the PR comment, and
 # the check stays green. Set ENFORCE to "true" to make failures fail the
 # check (then name the jobs in a ruleset to block merges; task #11).
 
@@ -272,3 +274,26 @@ jobs:
 
       - name: Client version skew (kubectl, talosctl)
         run: bash scripts/ci/client-skew.sh
+
+  # Not advisory either: a merged edit like this leaves a file nobody can
+  # open until it's re-signed (#1210). Needs no key. See the script header.
+  sops-mac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install yq
+        run: |
+          B="$RUNNER_TEMP/bin"; mkdir -p "$B"
+          curl -sSfL -o "$B/yq" "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
+          chmod +x "$B/yq"; echo "$B" >> "$GITHUB_PATH"
+
+      # A PR is checked out as its merge commit, so HEAD^1 is the base branch
+      # as it is now (base.sha can be older).
+      - name: SOPS files edited without sops
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: bash scripts/ci/sops-mac.sh "$BASE"
