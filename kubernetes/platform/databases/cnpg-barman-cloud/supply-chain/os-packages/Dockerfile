@@ -24,7 +24,7 @@ RUN apt-get download -q \
 # Same layout as distroless: control and md5sums in status.d, no maintainer
 # scripts. The upstream image has /bin, /lib and /lib64 as links into /usr,
 # so fail if a package ships anything there.
-RUN set -eu; s=/out/var/lib/dpkg/status.d; mkdir -p "$s"; \
+RUN set -eu; s=/out/var/lib/dpkg/status.d; mkdir -p "$s" /ctl; \
     for d in *.deb; do \
       p=$(dpkg-deb -f "$d" Package); \
       dpkg-deb -x "$d" /out; \
