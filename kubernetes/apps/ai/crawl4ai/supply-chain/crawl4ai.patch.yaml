@@ -9,7 +9,7 @@
 # FROM pointing at the new patch-python result), recheck whether the source
 # tree still ships sbom/, and update `patched` and the .txt files in one PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: docker.io/unclecode/crawl4ai:0.9.6
+upstreamImage: docker.io/unclecode/crawl4ai:0.9.7
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
 upstreamDigest: sha256:4603d7c4d69769673dfa1214fa9abbcac2a874d4d9af07d784782af528b65c68
