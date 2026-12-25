@@ -273,6 +273,8 @@ spec:
         - matchLabels:
             app: sonarr
         - matchLabels:
+            app: ytdl-sub
+        - matchLabels:
             io.kubernetes.pod.namespace: homepage
         - matchLabels:
             io.kubernetes.pod.namespace: streamystats
@@ -864,6 +866,36 @@ spec:
       toPorts:
         - ports:
             - port: "8989"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ytdl-sub
+  namespace: media
+spec:
+  endpointSelector:
+    matchLabels:
+      app: ytdl-sub
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app: jellyfin
+      toPorts:
+        - ports:
+            - port: "8096"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 169.254.0.0/16
+            - 127.0.0.0/8
+      toPorts:
+        - ports:
+            - port: "443"
               protocol: TCP
 ---
 apiVersion: cilium.io/v2
