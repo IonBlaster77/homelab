@@ -1,0 +1,103 @@
+# Music videos: YouTube playlists -> NAS -> Jellyfin. run.sh is the CronJob's
+# whole job: fill in the playlists, run ytdl-sub, tell Jellyfin to scan.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ytdl-sub-config
+  namespace: media
+data:
+  config.yaml: |
+    configuration:
+      working_directory: "/tmp/ytdl-sub"
+
+    presets:
+      playlist_music_videos:
+        preset:
+          - "Jellyfin Music Videos"
+
+        # H.264 + AAC in MP4: the LG C1 direct-plays it, and Jellyfin has no GPU
+        # to convert anything else. 1080p is the most YouTube offers in H.264. No
+        # fallback on purpose: when YouTube throttles, only a poor combined file is
+        # left, and failing (retried next hour) beats keeping that copy for good.
+        format: >-
+          bestvideo[vcodec^=avc1][height<=1080]+bestaudio[acodec^=mp4a]
+        ytdl_options:
+          merge_output_format: mp4
+          # The preset stops at the first video it already has. New songs are
+          # added at the END of a playlist, so that would never reach them. The
+          # download archive still skips everything already downloaded.
+          break_on_existing: False
+
+        overrides:
+          music_video_directory: "/data/library/music-videos"
+          # The preset assumes one playlist per artist. Ours are per genre/mood,
+          # so the subscription name is the folder and genre, and the artist
+          # comes from the usual "Artist - Title" video name (else the channel).
+          music_video_genre: "{subscription_name}"
+          # The check stops the whole playlist at the first 360p-or-less video,
+          # which genuinely old uploads are. The format above covers throttling.
+          enable_resolution_assert: False
+          # Clean names matter beyond looks: they are what a scrobbler would match on.
+          # Drops "(Official Video)", "[HD Remaster]" and the like,
+          # and reads a long dash as " - ".
+          clean_title: >-
+            { %regex_sub("(?i) *[([][^])]*(official|video|audio|lyric|visuali[sz]er|remaster|hd|4k)[^])]*[])]", "", %regex_sub(" [–—] ", " - ", title)) }
+          clean_channel: >-
+            { %regex_sub("(?i)( - topic|vevo)$", "", channel) }
+          has_artist_in_title: >-
+            { %contains(clean_title, " - ") }
+          music_video_artist: >-
+            { %if(has_artist_in_title, %array_at(%split(clean_title, " - ", 1), 0), clean_channel) }
+          music_video_title: >-
+            { %if(has_artist_in_title, %array_at(%split(clean_title, " - ", 1), 1), clean_title) }
+          music_video_file_name: "{subscription_name_sanitized}/{music_video_artist_sanitized} - {music_video_title_sanitized}"
+
+  run.sh: |
+    #!/bin/sh
+    # PLAYLIST_<NAME> env vars (secret.sops.yaml) become one subscription each:
+    # PLAYLIST_PARTY -> folder and genre "Party". Empty ones are skipped.
+    # VIDEOS_<NAME> does the same for a list of YouTube video IDs, one per line.
+    set -u
+    library=/data/library/music-videos
+    mkdir -p "$library" /tmp/ytdl-sub || exit 1
+
+    subs=/tmp/subscriptions.yaml
+    echo "playlist_music_videos:" > "$subs"
+    count=0
+    for var in $(env | sed -n 's/^\(PLAYLIST_[A-Z0-9_]*\)=..*/\1/p; s/^\(VIDEOS_[A-Z0-9_]*\)=..*/\1/p' | sort); do
+      name=$(echo "${var#*_}" | tr '_' ' ' |
+        awk '{for (i = 1; i <= NF; i++) $i = substr($i, 1, 1) tolower(substr($i, 2)); print}')
+      case "$var" in
+        PLAYLIST_*)
+          printf '  "%s": "%s"\n' "$name" "$(printenv "$var")" >> "$subs"
+          ;;
+        VIDEOS_*)
+          printf '  "%s":\n' "$name" >> "$subs"
+          printenv "$var" | sed -n 's#^\([A-Za-z0-9_-]\{11\}\)$#    - "https://www.youtube.com/watch?v=\1"#p' >> "$subs"
+          ;;
+      esac
+      count=$((count + 1))
+    done
+    if [ "$count" -eq 0 ]; then
+      echo "No playlists or videos set in ytdl-sub-secret, nothing to do."
+      exit 0
+    fi
+
+    touch /tmp/started
+    ytdl-sub --config /config-ro/config.yaml sub "$subs"
+    status=$?
+
+    # Scan even after a failed run: one broken playlist shouldn't hide what the
+    # others downloaded. ctime, because yt-dlp may set mtime to the upload date.
+    if [ -n "$(find "$library" -name '*.mp4' -newercm /tmp/started | head -n 1)" ]; then
+      echo "New videos: asking Jellyfin to scan."
+      if ! curl -fsS --retry 5 --retry-delay 10 --retry-all-errors --max-time 30 \
+        -X POST -H "Authorization: MediaBrowser Token=\"$JELLYFIN_API_KEY\"" \
+        "$JELLYFIN_URL/Library/Refresh"; then
+        echo "Jellyfin scan request failed; its 12-hourly scan will find them."
+        [ "$status" -ne 0 ] || status=1
+      fi
+    else
+      echo "Nothing new, no scan needed."
+    fi
+    exit "$status"

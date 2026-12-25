@@ -1,0 +1,84 @@
+# Hourly: download new videos from the YouTube playlists, then have Jellyfin
+# scan if anything arrived (run.sh in configmap.yaml).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ytdl-sub
+  namespace: media
+spec:
+  schedule: "20 * * * *"
+  timeZone: "Australia/Adelaide"
+  # A first run over a long playlist can take hours.
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # No retry: the next hour is the retry, and hammering YouTube gets the
+      # house's IP rate-limited.
+      backoffLimit: 0
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            # networkpolicy.yaml uses this.
+            app: ytdl-sub
+        spec:
+          serviceAccountName: ytdl-sub
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          enableServiceLinks: false
+          # 1032:100 owns the media share, like the other download apps.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1032
+            runAsGroup: 100
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: ytdl-sub
+              image: ghcr.io/jmbannon/ytdl-sub:2026.12.10@sha256:61ddb90290477a0999bf74918c08394148d73173d280e8320387d11f604deecd
+              # Skip the image's s6/cron entrypoint: Kubernetes does the schedule.
+              command: ["/bin/sh", "/config-ro/run.sh"]
+              workingDir: /tmp
+              env:
+                - name: TZ
+                  value: Australia/Adelaide
+                - name: HOME
+                  value: /tmp
+                - name: JELLYFIN_URL
+                  value: http://jellyfin.media.svc.cluster.local:8096
+              envFrom:
+                - secretRef:
+                    name: ytdl-sub-secret
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: config
+                  mountPath: /config-ro
+                  readOnly: true
+                - name: media
+                  mountPath: /data
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 256Mi
+                limits:
+                  memory: 1Gi
+          volumes:
+            - name: config
+              configMap:
+                name: ytdl-sub-config
+            - name: media
+              persistentVolumeClaim:
+                claimName: media-nfs
+            # Videos are downloaded and merged here, then moved to the NAS.
+            - name: tmp
+              emptyDir:
+                sizeLimit: 5Gi

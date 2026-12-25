@@ -25,4 +25,5 @@ resources:
   - qbittorrent/
   - nzbget/
   - unpackerr/
+  - ytdl-sub/
   - flaresolverr/
