@@ -199,9 +199,9 @@ argo-cd:
           requests:
             cpu: 10m
             memory: 32Mi
-        # Our copa-patched copy of ghcr.io/getsops/sops (Alpine OS packages):
+        # Our patched copy of ghcr.io/getsops/sops (Alpine OS packages, Go):
         # see ../supply-chain/sops.patch.yaml, which Renovate tracks.
-        image: ghcr.io/ionblaster77/patched/sops:v3.13.3-alpine-patched.20261222@sha256:b1acf3efe553efb013c6db61f62c697da9250ecefa3cb208edd9ad6cdac69224
+        image: ghcr.io/ionblaster77/patched/sops:v3.13.3-alpine-patched.20261225@sha256:a45bcd68e6d1c4ab626736aa11cae9db484a063955406db714483256e60e89af
         command: [cp, /usr/local/bin/sops, /custom-tools/sops]
         securityContext:
           readOnlyRootFilesystem: true
