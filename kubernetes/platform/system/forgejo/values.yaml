@@ -7,12 +7,12 @@ image:
   repository: forgejo/forgejo
   # Latest stable, not the chart's default (the 15.x LTS line): decided
   # 2026-11-12. The chart appends -rootless.
-  tag: "17.0.4"
+  tag: "17.0.5"
   rootless: true
-  # Our Copacetic-patched copy of code.forgejo.org/forgejo/forgejo:17.0.4-rootless
+  # Our Copacetic-patched copy of code.forgejo.org/forgejo/forgejo:17.0.5-rootless
   # (OS packages; fixable Critical/High 13 -> 0): supply-chain/forgejo.patch.yaml.
   # fullOverride wins over registry/repository/tag; keep tag in step with it.
-  fullOverride: ghcr.io/ionblaster77/patched/forgejo:17.0.4-rootless-patched.20261219@sha256:738de76e1978aa3371a030e54d2d82363ab9a26a5d2f426cc4cdafa35f9c5d5f
+  fullOverride: ghcr.io/ionblaster77/patched/forgejo:17.0.5-rootless-patched.20261225@sha256:b3c9175719529ccf43f337b131ba70c199bfc0907004f09a812750c6c1f891be
 
 # One replica on an RWO volume. The chart's default is Recreate, which is
 # fine for a Deployment created with it (see feedback on RWO strategies).
