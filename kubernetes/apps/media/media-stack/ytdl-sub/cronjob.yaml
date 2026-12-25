@@ -28,6 +28,16 @@ spec:
           automountServiceAccountToken: false
           restartPolicy: Never
           enableServiceLinks: false
+          # Workers only: downloads and merges are written to the node's disk
+          # first, and etcd shares that disk on the control planes. The first
+          # run (2026-12-25, talos1) tripled etcd's fsync latency there.
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: node-role.kubernetes.io/control-plane
+                        operator: DoesNotExist
           # 1032:100 owns the media share, like the other download apps.
           securityContext:
             runAsNonRoot: true
