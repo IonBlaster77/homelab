@@ -44,7 +44,10 @@ spec:
         kubernetes.io/hostname: talos4
       containers:
         - name: music-assistant
-          image: ghcr.io/music-assistant/server:2.11.2@sha256:07fb767987d2589d797416bd5616b72c6f7833776becfeb35bff03117c2effdb
+          # Our copy without the unused Spotify helper, go-librespot
+          # (supply-chain/music-assistant-server.patch.yaml). Adding a Spotify
+          # provider needs the upstream image back.
+          image: ghcr.io/ionblaster77/patched/music-assistant-server:2.11.2-patched.20261225@sha256:434cd60d01cca8d2e531eaf351dcda491de01f70dd6ea98fa6ab5eed5069d680
           # No `ports:` block — with hostNetwork these are informational only,
           # and MA opens a range of ephemeral stream ports that cannot be
           # meaningfully enumerated here. The web UI/API is on 8095.
