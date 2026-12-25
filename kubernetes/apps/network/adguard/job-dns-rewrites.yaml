@@ -12,6 +12,9 @@ spec:
   # next sync simply retries.
   activeDeadlineSeconds: 300
   template:
+    metadata:
+      labels:
+        app: adguard-dns-rewrites  # networkpolicy.yaml selects this
     spec:
       restartPolicy: OnFailure
       # Restricted Pod Security (MS-08), own ServiceAccount with no token

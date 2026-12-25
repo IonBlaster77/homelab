@@ -1,0 +1,195 @@
+# Default deny for the adguard namespace (MS-10), plus what each component
+# connects to. THIS IS THE HOUSEHOLD DNS: read "Changing networkpolicy.yaml" in
+# README.md before editing.
+#
+# Port 53 is open to everyone on purpose (LAN, pods and nodes). AdGuard can only
+# reach the internet: an upstream or private-PTR resolver on the LAN needs a rule.
+#
+# EMERGENCY UNDO, works without DNS (this app self-heals, so stop Argo CD first):
+#   kubectl -n argocd scale statefulset argocd-application-controller --replicas=0
+#   kubectl -n adguard delete cnp --all
+# then revert the commit and scale the controller back to 1.
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: adguard-replica
+  namespace: adguard
+spec:
+  endpointSelector:
+    matchLabels:
+      app: adguard-replica
+  ingress:
+    - fromEntities:
+        - all
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            app: adguard-sync
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+  egress:
+    # Upstreams: DNS over HTTPS (also the filter lists), and plain DNS to look up
+    # the upstream's own name (bootstrap_dns)
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 169.254.0.0/16
+            - 127.0.0.0/8
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: adguard-primary
+  namespace: adguard
+spec:
+  endpointSelector:
+    matchLabels:
+      app: adguard-primary
+  ingress:
+    - fromEntities:
+        - all
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    # Web UI and API
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            app: adguard-sync
+        - matchLabels:
+            app: adguard-dns-rewrites
+        - matchLabels:
+            io.kubernetes.pod.namespace: homepage
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+  egress:
+    # Upstreams: DNS over HTTPS (also the filter lists), and plain DNS to look up
+    # the upstream's own name (bootstrap_dns)
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 169.254.0.0/16
+            - 127.0.0.0/8
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    # Replies to the Gateway (native routing checks them against egress)
+    - toEntities:
+        - ingress
+    - toCIDR:
+        - 10.77.20.11/32
+        - 10.77.20.12/32
+        - 10.77.20.13/32
+        - 10.77.20.14/32
+        - 10.77.20.15/32
+        - 10.77.20.16/32
+---
+# Copies the primary's settings to the replica.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: adguard-sync
+  namespace: adguard
+spec:
+  endpointSelector:
+    matchLabels:
+      app: adguard-sync
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app: adguard-primary
+        - matchLabels:
+            app: adguard-replica
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: adguard-dns-rewrites
+  namespace: adguard
+spec:
+  endpointSelector:
+    matchLabels:
+      app: adguard-dns-rewrites
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app: adguard-primary
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+# Applied after the rest (sync wave), so nothing is cut off mid-sync.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: adguard-default-deny
+  namespace: adguard
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: adguard-allow-dns
+  namespace: adguard
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP

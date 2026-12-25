@@ -26,3 +26,4 @@ resources:
   - serviceaccount-adguard-dns-rewrites.yaml
   - job-dns-rewrites.yaml
   - httproute.yaml
+  - networkpolicy.yaml
