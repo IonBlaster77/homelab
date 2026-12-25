@@ -21,3 +21,4 @@ resources:
   - service-radius.yaml
   - httproute.yaml
   - referencegrant.yaml
+  - networkpolicy.yaml
