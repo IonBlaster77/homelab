@@ -31,7 +31,7 @@ spec:
         # makes a 1000-owned directory that the main container mounts as /run
         # (subPath).
         - name: make-run-dir
-          image: ghcr.io/ionblaster77/patched/adguardhome-sync:v0.10.3-ls186-patched.20261223@sha256:063f2cdacae43e67896e7cbf50dbb14531b72237371d77ff2f8978c8469de2c9
+          image: ghcr.io/linuxserver/adguardhome-sync:v0.10.4-ls187@sha256:1b19da483f8c01ccff05c209b207856c6d2888de25654a981ac33ea4f50af0e4
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -61,9 +61,7 @@ spec:
           # v0.9.1 still requires only v0.107.40, so it works with v0.107.52.
           # Revisit and move to :v0.9.2-lsNNN when AdGuard Home itself is
           # upgraded to >= v0.107.68.
-          # Our copa-patched copy of ghcr.io/linuxserver/adguardhome-sync:v0.10.3-ls186:
-          # supply-chain/adguardhome-sync.patch.yaml, tracked by Renovate.
-          image: ghcr.io/ionblaster77/patched/adguardhome-sync:v0.10.3-ls186-patched.20261223@sha256:063f2cdacae43e67896e7cbf50dbb14531b72237371d77ff2f8978c8469de2c9
+          image: ghcr.io/linuxserver/adguardhome-sync:v0.10.4-ls187@sha256:1b19da483f8c01ccff05c209b207856c6d2888de25654a981ac33ea4f50af0e4
           # Sized 2026-11-07: ~36 MiB typical, 59 MiB 30-day peak. Not
           # critical (DNS keeps working without it), so default priority.
           securityContext:
