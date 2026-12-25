@@ -12,7 +12,7 @@ Related: [`cnpg-barman-cloud`](../../kubernetes/platform/databases/cnpg-barman-c
 | | |
 |---|---|
 | Recovery window | Last 14 days (`retentionPolicy: 14d`), from the first base backup |
-| Granularity | Any committed transaction. WAL leaves the pod at least every 5 min (`archive_timeout`), so the newest few minutes may not be restorable yet |
+| Granularity | Any committed transaction. WAL leaves the pod at least every 15 min (`archive_timeout`), so up to the last 15 minutes may not be restorable yet |
 | Time taken | ~1 min for a small database (grafana-db: 9 s base backup, ~1 min restore) |
 
 **Always restore into a new cluster first**, in a scratch namespace, and
@@ -34,7 +34,7 @@ kubectl get backups.postgresql.cnpg.io -n $NS   # full name: "backups" alone hit
 The target time must be after `firstRecoverabilityPoint`. **WAL past the
 target must already be archived**, or recovery runs out of WAL before
 reaching it and fails. Check on the primary that `last_archived_time` in
-`pg_stat_archiver` is later than the target, or wait 5 minutes.
+`pg_stat_archiver` is later than the target, or wait 15 minutes.
 
 ## 2. Scratch namespace, credentials, network
 

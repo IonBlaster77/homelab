@@ -41,6 +41,10 @@ spec:
   # ready standbys, so a missing replica makes commits async until it returns.
   # Applied by reload, no restart.
   postgresql:
+    parameters:
+      # The 5min default writes a full 16 MB WAL file every time, mostly
+      # padding, on six disks. If both instances are lost, up to ~15 min is too.
+      archive_timeout: 15min
     synchronous:
       method: any
       number: 1
