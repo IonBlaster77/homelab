@@ -38,7 +38,7 @@ spec:
         # makes a 1032-owned directory that the main container mounts as /run
         # (subPath). Without it s6 tries to switch to user `abc` and loops.
         - name: make-run-dir
-          image: ghcr.io/ionblaster77/patched/bazarr:v1.6.3-ls377-patched.20261222@sha256:a0c85fcd0558a55749087e45867609b2f31eb5268b8a81be03ef95c949b7cbce
+          image: ghcr.io/linuxserver/bazarr:v1.6.3-ls378@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -57,9 +57,9 @@ spec:
               memory: 32Mi
       containers:
         - name: bazarr
-          # Our copa-patched copy of ghcr.io/linuxserver/bazarr (Alpine OS packages):
-          # supply-chain/bazarr.patch.yaml, which Renovate tracks.
-          image: ghcr.io/ionblaster77/patched/bazarr:v1.6.3-ls377-patched.20261222@sha256:a0c85fcd0558a55749087e45867609b2f31eb5268b8a81be03ef95c949b7cbce
+          # Upstream image again since 2026-12-25: v1.6.3-ls378 has clean OS packages
+          # (docs/projects/image-patching.md, "Back to upstream").
+          image: ghcr.io/linuxserver/bazarr:v1.6.3-ls378@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa
           ports:
             - containerPort: 6767
           env:
