@@ -43,7 +43,7 @@ spec:
         # volume, once per version (npm from the registry; egress allows it).
         # PI_VERSION is tracked by Renovate via the `# renovate:` annotation.
         - name: install-pi
-          image: ghcr.io/paperclipai/paperclip:2026.1214.0@sha256:c02c4afdcd7557abb4c710fad5c0a8dd0c2d03fe5780e6444ba08775b93c13fc
+          image: ghcr.io/paperclipai/paperclip:2026.1221.0@sha256:44a97d91f39f463c365e251a331a5a0f31e69c098ecebaeda621f3494bb52470
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -96,7 +96,7 @@ spec:
               readOnly: true
       containers:
         - name: paperclip
-          image: ghcr.io/paperclipai/paperclip:2026.1214.0@sha256:c02c4afdcd7557abb4c710fad5c0a8dd0c2d03fe5780e6444ba08775b93c13fc
+          image: ghcr.io/paperclipai/paperclip:2026.1221.0@sha256:44a97d91f39f463c365e251a331a5a0f31e69c098ecebaeda621f3494bb52470
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
