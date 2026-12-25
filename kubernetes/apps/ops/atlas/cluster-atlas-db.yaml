@@ -40,6 +40,9 @@ spec:
     # 15 min checkpoints cut how many get written. Both reload without a
     # restart. Crash recovery replays at most ~15 min of WAL instead of 5.
     parameters:
+      # The 5min default writes a full 16 MB WAL file every time, mostly
+      # padding, on six disks. If both instances are lost, up to ~15 min is too.
+      archive_timeout: 15min
       wal_compression: lz4
       checkpoint_timeout: 15min
     synchronous:
