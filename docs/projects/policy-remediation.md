@@ -330,7 +330,9 @@ Found along the way:
   traffic (only during a challenge) and Kea's DHCP (not live yet) never
   appeared, so those rules come from config. Homepage's flows are bursty:
   it calls widgets only while someone has the page open.
-- **Probes left without chart values:** Alloy's config-reloader, Grafana's
+- **Probes left without chart values** (fixed since: Grafana's got
+  their own ports; the rest on 2026-12-26, by kustomize `patches`, and
+  Alloy's sidecar was removed): Alloy's config-reloader, Grafana's
   sc-* sidecars (both try to bind health port 8080, and only the first
   succeeds), cert-manager and argo-workflows controller readiness, and
   Kyverno's reports-controller.

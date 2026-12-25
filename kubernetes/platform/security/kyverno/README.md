@@ -11,7 +11,7 @@ Kyverno answers "is what we deploy configured the way we said it would be?".
 | | |
 |---|---|
 | **URL** | None. Homepage → Patch Ops → Compliance (via the Atlas collector, which keeps the history in atlas-db); detail with `kubectl get policyreports -A` (below) |
-| **Charts** | [`kyverno`](https://github.com/kyverno/kyverno) and `kyverno-policies` from `kyverno.github.io/kyverno`, both pinned to the same release in `app.yaml` |
+| **Charts** | [`kyverno`](https://github.com/kyverno/kyverno) and `kyverno-policies` from `kyverno.github.io/kyverno`, pinned to the same release: the engine in `kustomization.yaml`, the policies in `app.yaml` |
 | **Namespace** | `kyverno` (PSA restricted) |
 | **Storage** | None (reports are API objects) |
 | **Depends on** | API server only; images through Harbor's GHCR proxy |
@@ -67,7 +67,7 @@ Hardening Guide describe. Trivy Operator's `ClusterComplianceReport`
 
 | File | What it is |
 |---|---|
-| `app.yaml` | Argo CD Application, three sources: engine chart, policies chart, this folder. Server-Side Apply |
+| `app.yaml` | Argo CD Application, two sources: the policies chart, and this folder (which renders the engine chart). Server-Side Apply |
 | `values.yaml` | Engine: GHCR images, fail-open webhooks, admission reports off, exceptions only from this namespace, background/cleanup controllers off, 2 admission replicas, reports controller on workers only, sizing |
 | `values-policies.yaml` | Pod Security Standards set to `restricted`, Audit |
 | `policies/` | Our own CEL `ValidatingPolicy` rules (MS-xx) |
