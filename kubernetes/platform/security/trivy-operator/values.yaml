@@ -152,6 +152,7 @@ trivy:
       "lscr.io": registry.jupitertech.net/lscr
       "mcr.microsoft.com": registry.jupitertech.net/mcr
       "public.ecr.aws": registry.jupitertech.net/ecr-public
+      "gcr.io": registry.jupitertech.net/gcr
   # Trivy's own --timeout per scan (chart default 5m0s). Throttled scans of
   # big images hit 5m and failed: on 2026-11-11 only 7 VulnerabilityReports
   # existed across 3 of 34 namespaces.

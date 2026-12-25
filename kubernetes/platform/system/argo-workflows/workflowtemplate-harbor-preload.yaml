@@ -112,6 +112,7 @@ spec:
                 mcr.microsoft.com) p=mcr ;;
                 public.ecr.aws) p=ecr-public ;;
                 factory.talos.dev) p=talos-factory ;;
+                gcr.io) p=gcr ;;
                 *) echo "NO PROJECT  $ref"; skipped=$((skipped+1)); continue ;;
               esac
               case "$skip" in *" $reg "*) echo "SKIP        $ref"; skipped=$((skipped+1)); continue ;; esac

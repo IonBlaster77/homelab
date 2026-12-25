@@ -81,6 +81,8 @@ spec:
       - name: push
         value: "false"
   volumes:
+    - name: tmp
+      emptyDir: {}
     - name: work
       emptyDir: {sizeLimit: 6Gi}
     - name: buildkit-state
@@ -122,8 +124,19 @@ spec:
             - {name: DOCKER_CONFIG, value: /docker}
             - {name: SOURCE, value: "{{workflow.parameters.source}}"}
             - {name: FIXES, value: "{{workflow.parameters.fixes}}"}
-          securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
           volumeMounts:
+            - {name: tmp, mountPath: /tmp}
             - {name: work, mountPath: /work}
             - {name: scripts, mountPath: /scripts, readOnly: true}
             - {name: registry-push, mountPath: /docker, readOnly: true}
@@ -171,19 +184,24 @@ spec:
               if [ $rc -ne 0 ]; then echo "BUILD FAILED:"; grep -v -E 'sha256:|extracting|resolve ' $log | tail -40; exit 1; fi
           env:
             - {name: XDG_RUNTIME_DIR, value: /home/user/.local/tmp}
+            # BuildKit creates this folder; its default is on the read-only root.
+            - {name: DOCKER_CONFIG, value: /home/user/.local/tmp/docker}
             - {name: BUILDKITD_FLAGS, value: --oci-worker-no-process-sandbox}
             - {name: SOURCE, value: "{{workflow.parameters.source}}"}
             - {name: TARGET, value: "{{workflow.parameters.target}}"}
             - {name: PYTHON, value: "{{workflow.parameters.python}}"}
             - {name: ALLOW_MAJOR, value: "{{workflow.parameters.allowMajor}}"}
           securityContext:
+            runAsNonRoot: true
             runAsUser: 1000
             runAsGroup: 1000
             seccompProfile: {type: Unconfined}
+            readOnlyRootFilesystem: true
           resources:
             requests: {cpu: 500m, memory: 1Gi}
             limits: {cpu: "2", memory: 3Gi}
           volumeMounts:
+            - {name: tmp, mountPath: /tmp}
             - {name: work, mountPath: /work}
             - {name: buildkit-state, mountPath: /home/user/.local/share/buildkit}
             - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
@@ -212,11 +230,19 @@ spec:
             - {name: HOME, value: /work}
             - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}
             - {name: SOURCE, value: "{{workflow.parameters.source}}"}
-          securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
           resources:
             requests: {cpu: 100m, memory: 512Mi}
             limits: {memory: 2Gi}
           volumeMounts:
+            - {name: tmp, mountPath: /tmp}
             - {name: work, mountPath: /work}
             - {name: tpl, mountPath: /tpl, readOnly: true}
 
@@ -233,10 +259,18 @@ spec:
           - {name: DOCKER_CONFIG, value: /docker}
           - {name: PUSH, value: "{{workflow.parameters.push}}"}
           - {name: TARGET, value: "{{workflow.parameters.target}}"}
-        securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+          seccompProfile: {type: RuntimeDefault}
         resources:
           requests: {cpu: 50m, memory: 128Mi}
           limits: {memory: 512Mi}
         volumeMounts:
+          - {name: tmp, mountPath: /tmp}
           - {name: work, mountPath: /work}
           - {name: registry-push, mountPath: /docker, readOnly: true}

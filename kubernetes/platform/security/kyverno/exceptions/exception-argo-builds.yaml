@@ -1,0 +1,35 @@
+# Image build pods (argo-builds). Only what BuildKit can't meet;
+# every other container in these pods meets the policies.
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: argo-builds-rootless-buildkit
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Rootless BuildKit creates a user namespace. The RuntimeDefault seccomp
+      profile blocks that, and the setuid newuidmap/newgidmap helpers it uses
+      need privilege escalation and their capabilities. The container still
+      runs as uid 1000, not privileged, with no host access. The alternative,
+      rootful BuildKit, needs a privileged container. Applies only to pods
+      whose other containers all forbid privilege escalation.
+    homelab/expires: "2027-12-25"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-12-25T00:00:00Z"
+  policyRefs:
+    - name: disallow-capabilities-strict
+      kind: ValidatingPolicy
+    - name: disallow-privilege-escalation
+      kind: ValidatingPolicy
+    - name: restrict-seccomp
+      kind: ValidatingPolicy
+    - name: restrict-seccomp-strict
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: buildkit-pods
+      expression: >-
+        object.metadata.namespace == 'argo-builds' &&
+        (object.spec.containers + object.spec.?initContainers.orValue([])).exists(c, c.image.startsWith('moby/buildkit:')) &&
+        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c, c.image.startsWith('moby/buildkit:') || c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false)
