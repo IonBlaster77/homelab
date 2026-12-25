@@ -31,9 +31,7 @@ alloy:
   # MS-07. The chart already sets readiness (/-/ready). Liveness uses the
   # same endpoint, not /-/healthy: /-/healthy fails whenever any component is
   # unhealthy (e.g. loki.write while Loki is down), and a restart can't fix
-  # that. Lenient: restarts only after ~3 min of no answer. The
-  # config-reloader sidecar has no probe setting in the chart; it's covered
-  # by the alloy-config-reloader Kyverno exception.
+  # that. Lenient: restarts only after ~3 min of no answer.
   livenessProbe:
     httpGet:
       path: /-/ready
@@ -128,8 +126,7 @@ alloy:
         }
       }
 
-# MS-17: alloy's image pinned by digest (the config-reloader is already pinned
-# by the chart). renovate.json groups it with the chart.
+# MS-17: alloy's image pinned by digest. renovate.json groups it with the chart.
 image:
   registry: docker.io
   repository: grafana/alloy
@@ -139,15 +136,11 @@ image:
   # then pulls repository@digest).
   digest: "sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74"
 
-# The chart (1.17.0) still pins config-reloader v0.94.2, which has 6 fixable
-# High findings; v0.96.0 has none and is what the monitoring stack runs.
-# Drop this block once the chart ships v0.96.0 or newer.
+# Off (2026-12-26): the chart can't give the sidecar probes (MS-07), and it
+# isn't needed. With it off, the chart puts a hash of the config on the pods,
+# so a config change restarts Alloy one node at a time instead.
 configReloader:
-  image:
-    registry: quay.io
-    repository: prometheus-operator/prometheus-config-reloader
-    tag: v0.96.0
-    digest: "sha256:02d6d5a3370df886addab82bc6c117c7b103899964e886d919a12bdd3a775a2d"
+  enabled: false
 
 # MS-22: only the rules for the components config.alloy uses
 # (discovery.kubernetes, loki.source.file, loki.source.kubernetes_events).
