@@ -99,9 +99,10 @@ tag somewhere a digest cannot go, which showed up only after pushing:
   subchart's `image.digest`. Before any chart pin: render, read the *full*
   image strings, grep labels and version fields for `sha256`, and
   server-side dry-run the render.
-- **Prometheus and Alertmanager** stay unpinned: the chart copies their tag
-  into the CR `version`, which must be a plain version, and a separate `sha`
-  field risks Renovate bumping the tag and leaving an old digest.
+- **Prometheus and Alertmanager** were left unpinned here because the chart
+  copies their tag into the CR `version`, which must be a plain version.
+  Pinned 2026-12-26: `tag@sha256` in the image, plus the chart's separate
+  `version` value, both bumped by Renovate in one group.
 
 Harbor (MS-15): one ServiceAccount per component (`serviceaccounts.yaml`),
 no token.
@@ -352,7 +353,7 @@ Starting point: Atlas 94.76% (4,813 pass / 266 fail) at 2:14am ACDT. Merged
 | music-assistant (#1103) | Default-deny CNP. The pod is `hostNetwork` and the Cilium host firewall is off, so the policy doesn't reach it; it clears MS-10 for the namespace | 1 |
 | MS-14 exceptions (#1104, #1108) | `cnpg-instance-api-token`: CNPG instance pods, matched by a controller ownerReference to a `postgresql.cnpg.io` Cluster (pods with only CNPG labels don't match). `api-users-no-chart-setting`: argo-workflows server and controller, the CNPG operator and barman plugin, metrics-server, alloy | ~29 |
 | Longhorn (#1105) | MS-03/07/13/14/17 where neither the chart nor a Longhorn setting can change them (6-month expiry, re-check on each Longhorn upgrade) | ~85 |
-| Prometheus, Alertmanager (#1106) | MS-17: the operator renders tag-only images | 2 |
+| Prometheus, Alertmanager (#1106) | MS-17: the operator renders tag-only images (exception removed 2026-12-26: both pinned) | 2 |
 
 Found along the way:
 - **The repo's `.gitignore` has `*token*`.** `exception-api-token.yaml` was

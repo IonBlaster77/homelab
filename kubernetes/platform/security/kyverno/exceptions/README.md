@@ -55,7 +55,6 @@ stop honouring it on that date).
 | `exception-longhorn-hardening.yaml` | longhorn-hardening-no-setting | all 15 Longhorn components (manager, CSI, engine image, instance managers, recurring jobs, UI, driver deployer, global manager) | MS-13, MS-14, MS-17 | ~63 | **2027-06-21** |
 | | longhorn-requests-no-setting | instance managers, engine image, 4 recurring jobs, longhorn-manager (pre-pull init), UI, driver deployer | MS-03 | 14 | **2027-06-21** |
 | | longhorn-probes-no-setting | 4 CSI sidecars, CSI plugin, driver deployer, longhorn-manager, UI | MS-07 | 8 | **2027-06-21** |
-| `exception-prometheus-digest.yaml` | prometheus-alertmanager-tag-only | Prometheus, Alertmanager (StatefulSets) | MS-17 | 2 | 2027-12-21 |
 | `exception-research-worker.yaml` | research-worker-sandbox | research-worker (Hermes' SSH sandbox: apk installs + sshd need root) | capabilities, privilege escalation, run as non-root, MS-13 | 4 | **2027-06-21** |
 | `exception-argo-builds.yaml` | argo-builds-rootless-buildkit | Image build pods, only while a build exists (rootless BuildKit) | capabilities, privilege escalation, seccomp | varies | 2027-12-25 |
 | `exception-netpol-system-namespaces.yaml` | longhorn-no-default-deny | Namespace longhorn-system | MS-10 | 1 | 2027-12-23 |
