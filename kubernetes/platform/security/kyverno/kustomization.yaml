@@ -41,3 +41,4 @@ resources:
   - exceptions/exception-prometheus-digest.yaml
   - exceptions/exception-research-worker.yaml
   - exceptions/exception-netpol-system-namespaces.yaml
+  - exceptions/exception-argo-builds.yaml

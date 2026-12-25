@@ -311,8 +311,10 @@
       "matchPackageNames": [
         "argo-workflows",
         "quay.io/argoproj/argocli",
+        "quay.io/argoproj/argoexec",
         "quay.io/argoproj/workflow-controller",
         "argoproj/argocli",
+        "argoproj/argoexec",
         "argoproj/workflow-controller"
       ],
       "groupName": "argo-workflows"

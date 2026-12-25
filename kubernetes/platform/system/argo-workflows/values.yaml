@@ -12,7 +12,43 @@ workflow:
   rbac:
     create: true
 
+# Argo adds an init and a wait container to every build pod. These settings are
+# theirs, so that build pods meet the pod policies (MS-03, MS-13, MS-17).
+executor:
+  # MS-17: pinned by digest; keep on the controller's version.
+  image:
+    registry: quay.io
+    repository: argoproj/argoexec
+    tag: "v4.1.8@sha256:b041871f5110d3233f95ccb5e69b3226e19cfad99f7e7d8745285a331efc29ee"
+  # 14-day peak: 95 MiB
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 8737
+    runAsGroup: 8737
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+
 controller:
+  # Every workflow starts from these. MS-14: the wait container reports results
+  # through the Kubernetes API, so the token stays mounted (the ServiceAccount
+  # can only create and patch workflowtaskresults).
+  workflowDefaults:
+    spec:
+      automountServiceAccountToken: true
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
   # MS-17: pinned by digest; renovate.json groups it with the chart.
   image:
     registry: quay.io

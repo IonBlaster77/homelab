@@ -117,6 +117,7 @@ spec:
             value: /home/user/.local/tmp
         securityContext:
           # Still non-root. The relaxations below are narrow and specific.
+          runAsNonRoot: true
           runAsUser: 1000
           runAsGroup: 1000
           # RootlessKit needs CLONE_NEWUSER to build its user namespace, and
@@ -126,6 +127,7 @@ spec:
           # namespace has to be PSA `privileged`; see namespace-argo-builds.yaml.
           seccompProfile:
             type: Unconfined
+          readOnlyRootFilesystem: true
           # NOTE: allowPrivilegeEscalation is deliberately left unset (i.e.
           # true). RootlessKit relies on the setuid newuidmap/newgidmap helpers
           # to set up its user namespace, and setting this false blocks setuid
@@ -142,6 +144,7 @@ spec:
             cpu: "2"
             memory: 3Gi
         volumeMounts:
+          - {name: tmp, mountPath: /tmp}
           - name: buildkit-state
             mountPath: /home/user/.local/share/buildkit
           - name: buildkit-tmp
@@ -150,6 +153,8 @@ spec:
             mountPath: /home/user/.docker
             readOnly: true
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: buildkit-state
           emptyDir: {}
         - name: buildkit-tmp

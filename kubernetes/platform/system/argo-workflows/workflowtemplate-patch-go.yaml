@@ -136,6 +136,8 @@ spec:
       - name: push
         value: "true"
   volumes:
+    - name: tmp
+      emptyDir: {}
     - name: work
       emptyDir: {sizeLimit: 4Gi}
     - name: buildkit-state
@@ -346,13 +348,16 @@ spec:
           - {name: REQUIRE_IDENTICAL, value: "{{workflow.parameters.requireIdentical}}"}
           - {name: PUSH, value: "{{workflow.parameters.push}}"}
         securityContext:
+          runAsNonRoot: true
           runAsUser: 1000
           runAsGroup: 1000
           seccompProfile: {type: Unconfined}
+          readOnlyRootFilesystem: true
         resources:
           requests: {cpu: "1", memory: 2Gi}
           limits: {cpu: "3", memory: 5Gi}
         volumeMounts:
+          - {name: tmp, mountPath: /tmp}
           - {name: work, mountPath: /work}
           - {name: buildkit-state, mountPath: /home/user/.local/share/buildkit}
           - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
@@ -386,10 +391,18 @@ spec:
           - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}
           - {name: BASE, value: "{{workflow.parameters.base}}"}
           - {name: TARGET, value: "{{workflow.parameters.target}}"}
-        securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+          seccompProfile: {type: RuntimeDefault}
         resources:
           requests: {cpu: 100m, memory: 512Mi}
           limits: {memory: 2Gi}
         volumeMounts:
+          - {name: tmp, mountPath: /tmp}
           - {name: work, mountPath: /work}
           - {name: tpl, mountPath: /tpl, readOnly: true}
