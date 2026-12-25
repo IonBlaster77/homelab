@@ -8,7 +8,7 @@ this runs jobs.
 | | |
 |---|---|
 | **URL** | None yet. The UI is reachable only by `kubectl port-forward` (see Gotchas) |
-| **Chart** | [`argo-workflows`](https://github.com/argoproj/argo-helm/tree/main/charts/argo-workflows) from `argoproj.github.io/argo-helm`, version pinned in `app.yaml` |
+| **Chart** | [`argo-workflows`](https://github.com/argoproj/argo-helm/tree/main/charts/argo-workflows) from `argoproj.github.io/argo-helm`, version pinned in `kustomization.yaml` |
 | **Namespaces** | `argo-workflows` (controller + UI, PSA `restricted`), `argo-builds` (build pods, PSA `privileged`; see below) |
 | **Storage** | None |
 | **Depends on** | Kubernetes API; github.com for sources; Harbor (`registry.jupitertech.net/homelab`) for pushes |
@@ -17,7 +17,7 @@ this runs jobs.
 
 | File | What it is |
 |---|---|
-| `app.yaml` | Argo CD Application with two sources: the chart, and this folder. Uses Server-Side Apply |
+| `app.yaml` | Argo CD Application: this folder, which also renders the chart (`helmCharts` in `kustomization.yaml`). Uses Server-Side Apply |
 | `values.yaml` | Chart values: workflow pods go to `argo-builds`, parallelism 2, seccomp for restricted PSA, `server` auth mode |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `namespace-argo-builds.yaml` | The build sandbox namespace; its header explains the `privileged` label |
