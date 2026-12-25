@@ -56,6 +56,7 @@ data:
     #!/bin/sh
     # PLAYLIST_<NAME> env vars (secret.sops.yaml) become one subscription each:
     # PLAYLIST_PARTY -> folder and genre "Party". Empty ones are skipped.
+    # VIDEOS_<NAME> does the same for a list of YouTube video IDs, one per line.
     set -u
     library=/data/library/music-videos
     mkdir -p "$library" /tmp/ytdl-sub || exit 1
@@ -63,15 +64,22 @@ data:
     subs=/tmp/subscriptions.yaml
     echo "playlist_music_videos:" > "$subs"
     count=0
-    for var in $(env | sed -n 's/^\(PLAYLIST_[A-Z0-9_]*\)=..*/\1/p' | sort); do
-      url=$(printenv "$var")
-      name=$(echo "${var#PLAYLIST_}" | tr '_' ' ' |
+    for var in $(env | sed -n 's/^\(PLAYLIST_[A-Z0-9_]*\)=..*/\1/p; s/^\(VIDEOS_[A-Z0-9_]*\)=..*/\1/p' | sort); do
+      name=$(echo "${var#*_}" | tr '_' ' ' |
         awk '{for (i = 1; i <= NF; i++) $i = substr($i, 1, 1) tolower(substr($i, 2)); print}')
-      printf '  "%s": "%s"\n' "$name" "$url" >> "$subs"
+      case "$var" in
+        PLAYLIST_*)
+          printf '  "%s": "%s"\n' "$name" "$(printenv "$var")" >> "$subs"
+          ;;
+        VIDEOS_*)
+          printf '  "%s":\n' "$name" >> "$subs"
+          printenv "$var" | sed -n 's#^\([A-Za-z0-9_-]\{11\}\)$#    - "https://www.youtube.com/watch?v=\1"#p' >> "$subs"
+          ;;
+      esac
       count=$((count + 1))
     done
     if [ "$count" -eq 0 ]; then
-      echo "No playlists set in ytdl-sub-secret, nothing to do."
+      echo "No playlists or videos set in ytdl-sub-secret, nothing to do."
       exit 0
     fi
 

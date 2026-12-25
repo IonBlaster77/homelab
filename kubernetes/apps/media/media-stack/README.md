@@ -58,6 +58,8 @@ the playlist and it is on the TV within about an hour.
 - **Playlists** are `PLAYLIST_<NAME>` entries in `ytdl-sub/secret.sops.yaml`
   (secret because this repo is public). `PLAYLIST_PARTY` becomes the folder and
   genre "Party". They must be *unlisted* or *public* on YouTube.
+- **Hand-picked videos** are `VIDEOS_<NAME>` entries in the same file: YouTube
+  video IDs, one per line. Don't reuse a playlist's name for one.
 - **Removing** a video from the playlist does not delete the file.
 - **Downloads suddenly failing** usually means YouTube changed something: merge
   the latest ytdl-sub image from Renovate.
