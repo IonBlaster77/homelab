@@ -42,10 +42,13 @@ executor:
 controller:
   # Every workflow starts from these. MS-14: the wait container reports results
   # through the Kubernetes API, so the token stays mounted (the ServiceAccount
-  # can only create and patch workflowtaskresults).
+  # can only create and patch workflowtaskresults). It is set with a pod patch
+  # because Argo ignores its own automountServiceAccountToken field when true,
+  # and per template so that a workflow's own podSpecPatch doesn't replace it.
   workflowDefaults:
     spec:
-      automountServiceAccountToken: true
+      templateDefaults:
+        podSpecPatch: '{"automountServiceAccountToken": true}'
       securityContext:
         seccompProfile:
           type: RuntimeDefault

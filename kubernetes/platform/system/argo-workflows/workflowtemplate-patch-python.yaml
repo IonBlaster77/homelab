@@ -184,6 +184,8 @@ spec:
               if [ $rc -ne 0 ]; then echo "BUILD FAILED:"; grep -v -E 'sha256:|extracting|resolve ' $log | tail -40; exit 1; fi
           env:
             - {name: XDG_RUNTIME_DIR, value: /home/user/.local/tmp}
+            # BuildKit creates this folder; its default is on the read-only root.
+            - {name: DOCKER_CONFIG, value: /home/user/.local/tmp/docker}
             - {name: BUILDKITD_FLAGS, value: --oci-worker-no-process-sandbox}
             - {name: SOURCE, value: "{{workflow.parameters.source}}"}
             - {name: TARGET, value: "{{workflow.parameters.target}}"}
