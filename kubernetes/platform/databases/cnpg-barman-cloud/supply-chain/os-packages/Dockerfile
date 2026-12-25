@@ -11,7 +11,7 @@ WORKDIR /debs
 # bundle, so borrow upstream's.
 COPY --from=upstream /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 RUN sed -i 's|http://|https://|' /etc/apt/sources.list.d/debian.sources
-RUN echo 'APT::Update::Error-Mode "any";' > /etc/apt/apt.conf.d/99strict && apt-get update -q
+RUN printf '%s\n' 'APT::Update::Error-Mode "any";' 'Acquire::https::CaInfo "/etc/ssl/certs/ca-certificates.crt";' > /etc/apt/apt.conf.d/99strict && apt-get update -q
 RUN apt-get download -q \
       libc-bin=2.41-12+deb13u6 \
       libc6=2.41-12+deb13u6 \
