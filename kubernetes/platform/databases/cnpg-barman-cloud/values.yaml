@@ -18,14 +18,17 @@ image:
   registry: ghcr.io
   repository: cloudnative-pg/plugin-barman-cloud
   tag: "v0.16.0@sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882"
-# MS-17 (2026-12-21): the sidecar the plugin injects into every Postgres pod,
-# pinned too (same content as the v0.16.0 tag it ran before). Any change here
-# rolls every CNPG cluster (replica restart + switchover each), so bump it
-# with the plugin image and chart (same Renovate group) and plan the roll.
+# The sidecar the plugin injects into every Postgres pod: our patched copy of
+# v0.16.0 (supply-chain/plugin-barman-cloud-sidecar.patch.yaml), from GHCR so
+# databases can start while Harbor is down. Any change here rolls every CNPG
+# cluster (replica restart + switchover each): bump it with the plugin image and
+# chart, and plan the roll.
+# Rollback: ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar
+# v0.16.0@sha256:c669259e20ed1e11fad821f735c396c19d929985aa05b9544b13ecc8b5a386d0
 sidecarImage:
   registry: ghcr.io
-  repository: cloudnative-pg/plugin-barman-cloud-sidecar
-  tag: "v0.16.0@sha256:c669259e20ed1e11fad821f735c396c19d929985aa05b9544b13ecc8b5a386d0"
+  repository: ionblaster77/patched/plugin-barman-cloud-sidecar
+  tag: "v0.16.0-patched.20261226@sha256:9b50c73c889e626bf3b78869d8519813a5c749f1a3997a3a615c5921fe01d8bb"
 
 # MS-25: both certificates are in certificates.yaml instead, with a stronger
 # key than the chart can set. The chart still makes the issuer.
