@@ -24,6 +24,8 @@
 +ffmpeg-libavutil 8.1.4-r0
 +ffmpeg-libswresample 8.1.4-r0
 +ffmpeg-libswscale 8.1.4-r0
+-glib 2.88.1-r1
++glib 2.88.4-r1
 -git 2.54.0-r0
 -git-init-template 2.54.0-r0
 +git 2.54.1-r0
