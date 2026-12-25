@@ -9,7 +9,7 @@
 # new version (or drop the patch if upstream is clean) and update `patched` and
 # the manifest in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/adguardhome-sync:v0.10.3-ls186
+upstreamImage: ghcr.io/linuxserver/adguardhome-sync:v0.10.4-ls187
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:7c752beab4b75a3bbbc7a6e8dbc193e9bf129f7914896433209462cc936fb344
 patched: registry.jupitertech.net/homelab/patched/adguardhome-sync:v0.10.3-ls186-patched.20261223@sha256:063f2cdacae43e67896e7cbf50dbb14531b72237371d77ff2f8978c8469de2c9
