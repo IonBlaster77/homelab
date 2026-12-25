@@ -10,18 +10,18 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/radarr:7.0.3.10918-ls331
+upstreamImage: ghcr.io/linuxserver/radarr:7.1.2.11103-ls332
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/radarr:7.0.3.10918-ls331-patched.20261222@sha256:b091dbdd037577a6b1c8eaf26d0f8db4f36f7c199a0fed0c3571a21b29b1e980
-patchedOn: "2026-12-22"
-patcher: "copa v0.15.0 OS packages (2026-12-19), then patch-dotnet runtime=10.0.16 SixLabors.ImageSharp==3.2.1 Microsoft.Bcl.Cryptography==10.0.16 (Trivy 0.77.0)"
+patched: registry.jupitertech.net/homelab/patched/radarr:7.1.2.11103-ls332-patched.20261225@sha256:11e8d064c574185263d4932a6733aac27334cf4f5b9f1c297db423cfdc1c4ae3
+patchedOn: "2026-12-25"
+patcher: "patch-dotnet SixLabors.ImageSharp==3.2.1 (Trivy 0.77.0); upstream OS packages are clean, no copa run"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 13}
+  before: {fixable: 24}
   after: {fixable: 0}
-  remaining: "none fixable (unique CVEs, verify step)"
+  remaining: "none"
 check: "UI loads; /ping ok; library and indexers listed"
 files:
   packages: radarr.packages.txt   # every OS package in the patched image
-  changes: radarr.changes.txt     # what the patch changed (- upstream, + ours)
+  changes: radarr.changes.txt     # empty: no OS package changed
