@@ -10,7 +10,7 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/radarr:7.0.3.10918-ls331
+upstreamImage: ghcr.io/linuxserver/radarr:7.1.2.11103-ls332
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 patched: registry.jupitertech.net/homelab/patched/radarr:7.0.3.10918-ls331-patched.20261222@sha256:b091dbdd037577a6b1c8eaf26d0f8db4f36f7c199a0fed0c3571a21b29b1e980
