@@ -38,6 +38,10 @@ spec:
   # Synchronous replication, same as every other cluster (see
   # paperclip-db): "preferred", never "required" with two instances.
   postgresql:
+    parameters:
+      # The 5min default writes a full 16 MB WAL file every time, mostly
+      # padding, on six disks. If both instances are lost, up to ~15 min is too.
+      archive_timeout: 15min
     synchronous:
       method: any
       number: 1
