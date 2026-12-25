@@ -1,28 +1,62 @@
 # We run a patched copy of this third-party image: upstream's image with its
 # fixable Photon OS packages updated by patch-photon (copa has no Photon
-# support). How it works, how to re-patch and the rules:
-# docs/projects/image-patching.md, "Photon OS images".
+# support), and its Go program rebuilt from source with newer libraries by
+# patch-go. How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md, "Photon OS images" and "Go programs".
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/harbor-registry-photon, same digest),
 # so Harbor can start when it can't pull from itself.
-# Rollback: set the image in ../values.yaml back to upstreamImage and sync.
+# Rollback: the OS-only patch in ../values.yaml, tag
+# v2.16.0-patched.20261214@sha256:45e5959571ba09b1c2e6f6c5be9ffed76456df8f28e93f27d689fa4f2d705807,
+# or upstreamImage. Same Harbor version, so no database changes either way.
 # Upstream release: Renovate bumps upstreamImage together with the chart
-# (group "harbor"); re-run patch-photon for the new tag and update `patched`
-# (and the .changes.txt) in the same PR.
+# (group "harbor"); re-run patch-photon for the new tag, then patch-go
+# with goRebuild updated (drop it if upstream has the fixes), and update
+# `patched` and the changes files in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/goharbor/registry-photon:v2.16.0
 # Pulled for patching through Harbor's Docker Hub proxy cache
 sourceProxy: registry.jupitertech.net/dockerhub
 source: registry.jupitertech.net/dockerhub/goharbor/registry-photon:v2.16.0@sha256:e345b0283d520a567c2fdaf91497d8928e0453f2880c14541e13330e6ba16c9a
-patched: registry.jupitertech.net/homelab/patched/harbor-registry-photon:v2.16.0-patched.20261214@sha256:45e5959571ba09b1c2e6f6c5be9ffed76456df8f28e93f27d689fa4f2d705807
-patchedOn: "2026-12-14"
-patcher: "patch-photon: tdnf update of the packages with fixable OS findings (Trivy 0.77.0)"
+patched: registry.jupitertech.net/homelab/patched/harbor-registry-photon:v2.16.0-patched.20261225@sha256:f4dce04c1ddf9e29b3df3dee60271cccffccc2a88cd3df92661a08adcd49f11d
+patchedOn: "2026-12-25"
+patcher: "patch-photon: tdnf update of the packages with fixable OS findings, then patch-go: /usr/bin/registry_DO_NOT_USE_GC rebuilt from source (Trivy 0.77.0)"
+# The patch-go run, exactly as submitted (the template's parameters).
+goRebuild:
+  base: registry.jupitertech.net/homelab/patched/harbor-registry-photon:v2.16.0-patched.20261225-os@sha256:7894badaec34cb9e4bc950b9ee1e4b895cf2521fa5fae1f41b1293408bd3e7b2
+  upstream: registry.jupitertech.net/dockerhub/goharbor/registry-photon:v2.16.0@sha256:e345b0283d520a567c2fdaf91497d8928e0453f2880c14541e13330e6ba16c9a
+  binary: /usr/bin/registry_DO_NOT_USE_GC
+  repo: https://github.com/goharbor/distribution.git
+  commit: "72e8fdc1ff9021b77e618568a967e4b53689ce32"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.3@sha256:e519d3b0a5b285e5aa53ab9eef02bc6bbb9cb04608389b743a136a9ce75f0d1e
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /go/src/github.com/docker/distribution
+  prepare: |
+    git init -q .
+    git fetch -q --tags https://github.com/goharbor/distribution.git 72e8fdc1ff9021b77e618568a967e4b53689ce32
+    git reset -q 72e8fdc1ff9021b77e618568a967e4b53689ce32
+    touch Dockerfile.binary
+  build: |
+    go build -o bin/registry -ldflags '-s -w -X github.com/docker/distribution/version.Version=v2.8.3-59-g72e8fdc1 -X github.com/docker/distribution/version.Revision=72e8fdc1ff9021b77e618568a967e4b53689ce32 -X github.com/docker/distribution/version.Package=github.com/docker/distribution ' -tags "include_oss include_gcs" ./cmd/registry
+  output: bin/registry
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: |
+    # in GOFLAGS so that the template's retries use them too
+    GOFLAGS="-short -tags=include_oss,include_gcs"; export GOFLAGS
+    go env -w GOFLAGS="$GOFLAGS"
+    go test -timeout 4m ./...
+  sourceDateEpoch: "1794303928"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; 1 fail in both (they need services the build sandbox doesn't have)"
 results:
-  # From patch-photon's verify step. No new findings introduced.
-  before: {fixable: 85, unfixed: 0, fixableAnySeverity: 112}
-  after: {fixable: 1, unfixed: 0, fixableAnySeverity: 13}
-  remaining: "Go libraries in Harbor's own binaries (left for upstream): golang.org/x/net"
-check: "Pulls through the proxy cache and pushes to homelab/ work"
+  # From the verify steps. No new findings introduced.
+  before: {fixable: 92, unfixed: 0, fixableAnySeverity: 114}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 1}
+  remaining: "Medium/low only (left for upstream)"
+check: "Before rollout: in a throwaway Harbor (own database, Redis and storage) all four images together gave the same answers as the previous ones: login, push, pull, resumed upload, wrong digest refused, replication, delete, garbage collection that really deletes a blob, audit purge, metrics. After: pulls through the proxy cache and pushes to homelab/ work"
 files:
-  changes: harbor-registry-photon.changes.txt   # what the patch changed (- upstream, + ours)
+  changes: harbor-registry-photon.changes.txt        # what patch-photon changed (- upstream, + ours)
+  goChanges: harbor-registry-photon.go-changes.txt   # what the Go rebuild changed (- upstream, + ours)

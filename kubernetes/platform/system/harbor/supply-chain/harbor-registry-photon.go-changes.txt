@@ -1,0 +1,13 @@
+# What the Go rebuild changed (- upstream, + ours), from patch-go's build
+# step (the binaries' build info). go = the Go version.
+# /usr/bin/registry_DO_NOT_USE_GC
+-go go1.27.3
+-golang.org/x/crypto v0.57.0
+-golang.org/x/net v0.60.0
++go go1.27.5
++golang.org/x/crypto v0.60.0
++golang.org/x/net v0.64.0
+-golang.org/x/sys v0.48.0
+-golang.org/x/text v0.42.0
++golang.org/x/sys v0.50.0
++golang.org/x/text v0.44.0
