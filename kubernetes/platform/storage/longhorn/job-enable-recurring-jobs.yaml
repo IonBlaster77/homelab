@@ -33,7 +33,7 @@
 # backup of a running database is only crash-consistent, and these were 1,531
 # of the 4,260 Backup objects every longhorn-manager and API server holds in
 # memory. Unlike the exceptions above they're found by PVC label
-# (cnpg.io/cluster), so the step needs a shell: alpine/k8s.
+# (cnpg.io/cluster), so the step needs a shell.
 #   policy=cnpg   no backups:         every PVC labelled cnpg.io/cluster
 # A new CNPG volume gets the default backups until this app's next sync.
 #
@@ -65,18 +65,17 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
-      # rancher/kubectl is FROM scratch (only /bin/kubectl, no shell), so each
-      # step is one kubectl call. bitnami/* public tags were sunset (Aug 2025).
+      # Our own small image, kubectl on Alpine (supply-chain/kubectl-sh.patch.yaml):
+      # its entrypoint is kubectl, so most steps are one kubectl call; the last
+      # init step uses its shell.
       initContainers:
         # monitoring/prometheus-...-prometheus-0
         - name: daily-prometheus-0
-          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             runAsNonRoot: true
-            # rancher/kubectl declares its user by name (USER kubectl), which
-            # kubelet can't verify against runAsNonRoot; pin the numeric UID.
             runAsUser: 1000
             capabilities:
               drop: ["ALL"]
@@ -109,7 +108,7 @@ spec:
             - recurring-job-group.longhorn.io/default-
         # monitoring/prometheus-...-prometheus-0: 2 replicas (see header).
         - name: replicas-prometheus-0
-          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -142,7 +141,7 @@ spec:
             - '{"spec":{"numberOfReplicas":2}}'
         # logging/storage-loki-0
         - name: daily-loki
-          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -181,7 +180,7 @@ spec:
         # group no backup job uses (only weekly-trim); it keeps Longhorn from
         # treating the volume as `default`.
         - name: none-prometheus-1
-          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -216,7 +215,7 @@ spec:
             - recurring-job-group.longhorn.io/default-
         # CNPG volumes: no Longhorn backups (barman covers them, see above).
         - name: none-cnpg
-          image: alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -255,7 +254,7 @@ spec:
       containers:
         # Everything without a policy label: the default hourly + daily group.
         - name: labeler
-          image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

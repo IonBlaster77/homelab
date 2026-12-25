@@ -1,0 +1,25 @@
+# kubectl with a shell, for the Longhorn PostSync hook
+# (../job-enable-recurring-jobs.yaml): upstream's kubectl binary copied onto
+# Alpine (kubectl-sh/Dockerfile). Replaced rancher/kubectl (no release since
+# v1.36.2) and alpine/k8s (a toolbox of Go tools the hook never runs) on
+# 2026-12-25. The rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/kubectl-sh, same digest).
+# Rollback: git revert (back to the two upstream images).
+# New kubectl version: update both FROM digests in kubectl-sh/Dockerfile, run
+# build-image, and update `patched` and the hook in the same PR. Keep kubectl
+# within one minor of the cluster's Kubernetes (scripts/ci/client-skew.sh).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: registry.k8s.io/kubectl:v1.36.8
+sourceProxy: registry.jupitertech.net/k8s
+patched: registry.jupitertech.net/homelab/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
+patchedOn: "2026-12-25"
+patcher: "build-image supply-chain/kubectl-sh/Dockerfile (Alpine 3.25.1, apk upgrade)"
+results:
+  # Critical/High fixable findings, Trivy 0.77.0. Before: alpine/k8s 1.37.4
+  # (165) plus rancher/kubectl v1.36.2 (27).
+  before: {fixable: 192}
+  after: {fixable: 5}
+  remaining: "kubectl's own Go version and x/net: upstream"
+check: "The hook job enable-recurring-jobs completes on the next longhorn sync"
