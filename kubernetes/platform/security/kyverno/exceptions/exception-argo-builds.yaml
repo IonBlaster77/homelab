@@ -1,4 +1,4 @@
-# Image build pods (argo-builds). Only what BuildKit and crane can't meet;
+# Image build pods (argo-builds). Only what BuildKit can't meet;
 # every other container in these pods meets the policies.
 ---
 apiVersion: policies.kyverno.io/v1beta1
@@ -33,26 +33,3 @@ spec:
         object.metadata.namespace == 'argo-builds' &&
         (object.spec.containers + object.spec.?initContainers.orValue([])).exists(c, c.image.startsWith('moby/buildkit:')) &&
         (object.spec.containers + object.spec.?initContainers.orValue([])).all(c, c.image.startsWith('moby/buildkit:') || c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false)
----
-apiVersion: policies.kyverno.io/v1beta1
-kind: PolicyException
-metadata:
-  name: argo-builds-crane-registry
-  namespace: kyverno
-  annotations:
-    homelab/reason: >-
-      crane is only published on gcr.io, which Harbor does not mirror. It is
-      pinned by digest. Drop this if Harbor gets a gcr.io proxy project.
-    homelab/expires: "2027-12-25"
-    homelab/tracking: "policy-remediation.md: Exceptions"
-spec:
-  expiresAt: "2027-12-25T00:00:00Z"
-  policyRefs:
-    - name: ms-16-image-registry
-      kind: ValidatingPolicy
-  matchConditions:
-    - name: crane-only
-      expression: >-
-        object.metadata.namespace == 'argo-builds' &&
-        (object.spec.containers + object.spec.?initContainers.orValue([])).exists(c, c.image.startsWith('gcr.io/go-containerregistry/crane/debug:')) &&
-        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c, !c.image.startsWith('gcr.io/') || c.image.startsWith('gcr.io/go-containerregistry/crane/debug:'))
