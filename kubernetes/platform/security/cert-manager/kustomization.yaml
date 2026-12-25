@@ -1,11 +1,70 @@
-# Lists the manifests this folder adds next to the chart. app.yaml and
-# values.yaml are deliberately NOT listed: app.yaml is picked up by the root
-# app, and values.yaml is input to the chart, not a manifest.
+# Renders the cert-manager chart (helmCharts, needs the plugin's --enable-helm) plus
+# this folder's own manifests. app.yaml is deliberately NOT listed: it is
+# picked up by the root app.
 # *.sops.yaml files are decrypted by the sops-kustomize plugin before this runs.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+helmCharts:
+  - name: cert-manager
+    repo: https://charts.jetstack.io
+    version: v1.22.0
+    releaseName: cert-manager
+    namespace: cert-manager
+    valuesFile: values.yaml
+    includeCRDs: true
 resources:
   - secret-cloudflare.sops.yaml
   - clusterissuer-staging.yaml
   - clusterissuer-prod.yaml
   - networkpolicy.yaml
+# MS-07: probes the chart has no values for.
+# - controller: readiness on the endpoint its liveness probe already uses.
+# - cainjector: it has no health endpoint, only metrics (checked live: 200).
+#   Lenient liveness: restarted only after ~3 min without an answer.
+patches:
+  - target:
+      kind: Deployment
+      name: cert-manager
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: cert-manager
+      spec:
+        template:
+          spec:
+            containers:
+              - name: cert-manager-controller
+                readinessProbe:
+                  httpGet:
+                    path: /livez
+                    port: http-healthz
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+  - target:
+      kind: Deployment
+      name: cert-manager-cainjector
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: cert-manager-cainjector
+      spec:
+        template:
+          spec:
+            containers:
+              - name: cert-manager-cainjector
+                readinessProbe:
+                  httpGet:
+                    path: /metrics
+                    port: http-metrics
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                livenessProbe:
+                  httpGet:
+                    path: /metrics
+                    port: http-metrics
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 6

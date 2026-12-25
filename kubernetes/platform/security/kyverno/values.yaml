@@ -1,6 +1,6 @@
 # Kyverno values. Only the settings we change from the chart defaults; see
 # README.md and docs/projects/manifest-standards.md for why. Chart:
-# kyverno/kyverno, version pinned in app.yaml.
+# kyverno/kyverno, version pinned in kustomization.yaml.
 #
 # Phase 0 of the manifest-standards ratchet: AUDIT ONLY. Nothing here can
 # block an API request: every webhook fails open, and every policy in this

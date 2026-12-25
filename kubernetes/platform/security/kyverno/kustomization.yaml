@@ -1,8 +1,16 @@
-# Lists the manifests this folder adds next to the two charts. app.yaml and
-# the values files are deliberately NOT listed: app.yaml is picked up by the
-# root app, and the values files are input to the charts, not manifests.
+# Renders the Kyverno engine chart (helmCharts, needs the plugin's
+# --enable-helm) plus this folder's own manifests. app.yaml is deliberately NOT
+# listed: it is picked up by the root app. The kyverno-policies chart is still its own source in app.yaml (nothing in it needs a patch).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+helmCharts:
+  - name: kyverno
+    repo: https://kyverno.github.io/kyverno/
+    version: 3.10.0
+    releaseName: kyverno
+    namespace: kyverno
+    valuesFile: values.yaml
+    includeCRDs: true
 resources:
   - networkpolicy.yaml
   - rbac.yaml
@@ -41,3 +49,33 @@ resources:
   - exceptions/exception-research-worker.yaml
   - exceptions/exception-netpol-system-namespaces.yaml
   - exceptions/exception-argo-builds.yaml
+# MS-07: the chart has no probe values for the reports controller, and it has
+# no health endpoint (checked live: 404). Its metrics page is ~3 MB, too heavy
+# to fetch every few seconds, so these only check that the port accepts
+# connections: that catches a dead server, not a stuck scan.
+patches:
+  - target:
+      kind: Deployment
+      name: kyverno-reports-controller
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: kyverno-reports-controller
+      spec:
+        template:
+          spec:
+            containers:
+              - name: controller
+                readinessProbe:
+                  tcpSocket:
+                    port: metrics
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                livenessProbe:
+                  tcpSocket:
+                    port: metrics
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 6

@@ -45,7 +45,7 @@ stop honouring it on that date).
 | `exception-talos-control-plane.yaml` | talos-control-plane | kube-apiserver, kube-controller-manager, kube-scheduler mirror pods on talos1-3 | host namespaces, host path, host probes, volume types | 33 | 2027-12-13 |
 | `exception-music-assistant.yaml` | music-assistant-hostnetwork | music-assistant | host namespaces, non-root (2026-12-21, PTP ports) | 2 | 2027-11-29 |
 | `exception-gluetun.yaml` | gluetun-vpn | qbittorrent (gluetun) | capabilities, host path, volume types, non-root, MS-13 (2026-12-21) | 5 | 2027-11-29 |
-| `exception-probes.yaml` | probes-no-chart-setting | cert-manager controller + cainjector, kyverno-reports-controller, argo-workflows-workflow-controller, hubble-ui (backend), alloy (config-reloader) | MS-07 | 6 | **2027-06-15** |
+| `exception-probes.yaml` | probes-no-chart-setting | hubble-ui (backend) | MS-07 | 1 | **2027-06-15** |
 | | probes-nothing-to-probe | node-uncordon (pause), unpackerr (web server off) | MS-07 | 2 | 2027-12-15 |
 | `exception-rbac.yaml` | longhorn-support-bundle-admin | ClusterRoleBinding longhorn-support-bundle | MS-19 | 1 | 2027-11-29 |
 | | rbac-wildcards-by-design | argocd-application-controller, argocd-server, longhorn-role, Role longhorn | MS-20 | 4 | 2027-11-29 |
@@ -79,8 +79,9 @@ stop honouring it on that date).
    probe value (6-month expiry, re-check on chart upgrades) or nothing can be
    probed. Everything with a usable endpoint got a real probe instead:
    Argo CD, Grafana's sidecars, Hermes' agent and Alloy's own container.
-   Alloy is excepted per workload for its config-reloader, so a future
-   regression on the alloy container itself wouldn't show. Tested with
+   On 2026-12-26 cert-manager, Kyverno's reports controller and the Argo
+   Workflows controller got real probes too (kustomize patches), and Alloy's
+   config-reloader was removed, which leaves only hubble-ui. Tested with
    `kyverno apply --cluster -n <ns> -e exception-probes.yaml`: exactly the
    8 intended results moved Fail -> Skip; monitoring, argocd and hermes were
    unchanged.
