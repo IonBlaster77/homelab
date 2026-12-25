@@ -27,23 +27,22 @@ spec:
       # service-link injection is disabled (same bug hit searxng — see its
       # deployment.yaml).
       enableServiceLinks: false
-      # Chromium is memory-heavy; prefer nodes with more headroom (avoid talos1).
+      # Workers only: the image is over 2 GB, and pulling it onto a control
+      # plane's SATA disk stalls etcd. Chromium is also memory-heavy.
       affinity:
         nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values: ["talos3", "talos4"]
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
 
       containers:
         - name: crawl4ai
-          # Our patched copy of unclecode/crawl4ai:0.9.6: copa OS packages, PyJWT 2.15.0,
-          # and a stale source-tree SBOM removed (fixable Critical/High 448 -> 1).
+          # Our patched copy of unclecode/crawl4ai:0.9.7: PyJWT 2.15.0, and a stale
+          # source-tree SBOM removed (fixable Critical/High 316 -> 1).
           # Upstream, steps, results, rollback: supply-chain/crawl4ai.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/crawl4ai:0.9.6-patched.20261221@sha256:9906feba4c1759b0a3cb12776b7e51d6acd3c0a4e6eb970336e571a8503bf6c8
+          image: ghcr.io/ionblaster77/patched/crawl4ai:0.9.7-patched.20261225@sha256:16c26279b66270ab306d502442f3ed05e0075aa858018190dbe123f3c52d1d0c
           imagePullPolicy: IfNotPresent
           env:
             # Setting this both enables the server's bearer-token auth gate
