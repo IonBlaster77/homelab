@@ -1,0 +1,25 @@
+# We run a patched copy of this third-party image: upstream's image without
+# go-librespot, the Spotify helper program, which nothing here uses
+# (drop-librespot/Dockerfile). How it works and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Runs from the GHCR copy (ghcr.io/ionblaster77/patched/music-assistant-server,
+# same digest).
+# Rollback: set the image back to upstreamImage (digest in
+# drop-librespot/Dockerfile) and sync. Same version, so no database change.
+# Upstream release: Renovate bumps upstreamImage; rebuild
+# drop-librespot/Dockerfile FROM the new digest and update `patched` and
+# deployment.yaml in the same PR.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/music-assistant/server:2.11.2
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.11.2-patched.20261225@sha256:434cd60d01cca8d2e531eaf351dcda491de01f70dd6ea98fa6ab5eed5069d680
+patchedOn: "2026-12-25"
+patcher: "build-image supply-chain/drop-librespot/Dockerfile"
+results:
+  # Critical/High fixable findings, Trivy 0.77.0.
+  before: {fixable: 50}
+  after: {fixable: 1}
+  remaining: "one Python library (setuptools): upstream"
+check: "http://10.77.20.14:8095/info answers; all providers load; players appear"

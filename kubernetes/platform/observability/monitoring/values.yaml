@@ -274,10 +274,12 @@ grafana:
     useExistingClusterRole: grafana-sidecar-configmaps
   # MS-17: Grafana, its sidecars and the dashboard downloader pinned by digest
   # (tag@digest, so Renovate updates both).
+  # Grafana itself is our copy without the bundled data source plugins we don't
+  # use (supply-chain/grafana.patch.yaml): only Prometheus and Loki are left.
   image:
-    registry: docker.io
-    repository: grafana/grafana
-    tag: "13.4.1-distroless@sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c"
+    registry: ghcr.io
+    repository: ionblaster77/patched/grafana
+    tag: "13.4.1-distroless-patched.20261225@sha256:d6db77e0e257afaed110a51e4e26e8d8e79d384814abaac8eacf534e2fd80a5a"
   downloadDashboardsImage:
     registry: docker.io
     repository: curlimages/curl

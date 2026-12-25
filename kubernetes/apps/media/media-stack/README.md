@@ -25,6 +25,7 @@ Seerr (requests) → Sonarr / Radarr → Prowlarr (indexers, via FlareSolverr)
 | qBittorrent + Gluetun | `qbittorrent/` | `linuxserver/qbittorrent`, `qmcgaw/gluetun` | qbittorrent.jupitertech.net | 2Gi |
 | NZBGet | `nzbget/` | `linuxserver/nzbget` | nzbget.jupitertech.net | 2Gi |
 | Unpackerr | `unpackerr/` | `golift/unpackerr` | none | none |
+| ytdl-sub (music videos) | `ytdl-sub/` | `ghcr.io/jmbannon/ytdl-sub` | none (CronJob, hourly) | none |
 | FlareSolverr | `flaresolverr/` | `ghcr.io/flaresolverr/flaresolverr` | none (used by Prowlarr) | none |
 
 Config volumes are Longhorn (`longhorn-ssd`) RWO, covered by the hourly NAS
@@ -44,6 +45,24 @@ backups. Every component also mounts the shared library.
 Inside each component folder: `deployment.yaml` (or `cronjob.yaml`),
 `service.yaml`, `pvc.yaml`, `httproute.yaml`, any `secret*.sops.yaml`, and a
 `kustomization.yaml` listing them.
+
+## Music videos
+
+`ytdl-sub/` downloads YouTube playlists into `library/music-videos/<Playlist>/`
+every hour, then asks Jellyfin to scan if anything new arrived. Save a video to
+the playlist and it is on the TV within about an hour.
+
+- **First-time setup:** in Jellyfin, create an API key (Dashboard > API Keys) and
+  a *Music Videos* library on `/data/library/music-videos`. Untick its online
+  metadata sources: the NFO files next to the videos have the details.
+- **Playlists** are `PLAYLIST_<NAME>` entries in `ytdl-sub/secret.sops.yaml`
+  (secret because this repo is public). `PLAYLIST_PARTY` becomes the folder and
+  genre "Party". They must be *unlisted* or *public* on YouTube.
+- **Hand-picked videos** are `VIDEOS_<NAME>` entries in the same file: YouTube
+  video IDs, one per line. Don't reuse a playlist's name for one.
+- **Removing** a video from the playlist does not delete the file.
+- **Downloads suddenly failing** usually means YouTube changed something: merge
+  the latest ytdl-sub image from Renovate.
 
 ## Gotchas
 
