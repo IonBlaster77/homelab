@@ -65,10 +65,10 @@ existingSecretSecretKey: harbor-secrets
 core:
   serviceAccountName: harbor-core  # MS-15: own account (serviceaccounts.yaml)
   image:
-    # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-core.patch.yaml.
+    # Patched (Photon OS packages + Go rebuild), from the GHCR copy: supply-chain/harbor-core.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-core with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-core
-    tag: "v2.16.0-patched.20261214@sha256:dfb1200ed0221d06cf378fc837f0666a01d67097fec49f174891a0e012068774"
+    tag: "v2.16.0-patched.20261223@sha256:e81cfd16572d72a8aae30e7e8e012989e233c3fcf87e9cd1193386f9f9a25bbd"
   existingSecret: harbor-secrets
   secretName: harbor-token
   existingXsrfSecret: harbor-secrets
