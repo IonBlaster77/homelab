@@ -60,12 +60,28 @@ param() {
   printf '%s' "$v"
 }
 
+# tool_image <image>: the build tools the cluster runs (BuildKit, Trivy) are our
+# own patched copies, private on GHCR. A runner can't pull those, so it uses the
+# upstream image each one was made from: same version, pinned in its recipe.
+tool_image() {
+  local n f
+  case $1 in
+    ghcr.io/ionblaster77/patched/*)
+      n=${1#ghcr.io/ionblaster77/patched/}; n=${n%%:*}
+      f=$(find "$repo/kubernetes" -path "*/supply-chain/$n.patch.yaml")
+      [ -f "$f" ] || { echo "no recipe for $1" >&2; exit 1; }
+      yq -r '.goRebuild.upstream // .source' "$f" | public ;;
+    *) echo "$1" ;;
+  esac
+}
+
 # step <template name> <docker args...>: run that template's container script
 step() {
   local t=$1 img script name ref args=()
   shift
   export t
   img=$(yq -r '.spec.templates[] | select(.name == strenv(t)) | .container.image' "$tpl")
+  img=$(tool_image "$img")
   script=$(yq -r '.spec.templates[] | select(.name == strenv(t)) | .container.args[0]' "$tpl")
   while IFS=$'\t' read -r name ref; do
     if [[ $ref =~ ^\{\{workflow\.parameters\.([A-Za-z]+)\}\}$ ]]; then ref=$(param "${BASH_REMATCH[1]}"); fi
@@ -108,6 +124,7 @@ os_step() {
   local c=$1 img script name value args=() p
   shift
   img=$(yq -r "select(.kind == \"WorkflowTemplate\") | $c | .image" "$os_tpl")
+  img=$(tool_image "$img")
   script=$(yq -r "select(.kind == \"WorkflowTemplate\") | $c | .args[0]" "$os_tpl")
   while [[ $script =~ \{\{workflow\.parameters\.([A-Za-z]+)\}\} ]]; do
     p=${BASH_REMATCH[1]}; value=$(os_param "$p")
