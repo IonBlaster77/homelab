@@ -2,17 +2,5 @@
 -busybox-binsh 1.38.0-r9
 +busybox 1.38.0-r13
 +busybox-binsh 1.38.0-r13
--curl 8.23.0-r0
-+curl 8.24.0-r0
--libcurl 8.23.0-r0
-+libcurl 8.24.0-r0
--openexr-libiex 3.4.15-r0
--openexr-libilmthread 3.4.15-r0
--openexr-libopenexr 3.4.15-r0
--openexr-libopenexrcore 3.4.15-r0
-+openexr-libiex 3.4.19-r0
-+openexr-libilmthread 3.4.19-r0
-+openexr-libopenexr 3.4.19-r0
-+openexr-libopenexrcore 3.4.19-r0
 -ssl_client 1.38.0-r9
 +ssl_client 1.38.0-r13
