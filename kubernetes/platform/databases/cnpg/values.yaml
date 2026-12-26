@@ -18,6 +18,9 @@ resources:
 # fixable Critical/High 12 -> 2. 1.31.0 (chart 0.30.0) stays on hold. It is also the bootstrap-controller init
 # container in every Postgres pod (OPERATOR_IMAGE_NAME), so changing it rolls
 # every CNPG cluster. Bump the tag and digest together with the chart.
+# Our patched copy (supply-chain/cloudnative-pg.patch.yaml). Rollback:
+# ghcr.io/cloudnative-pg/cloudnative-pg
+# 1.30.3@sha256:9f17767e19b273220953f92a5554da7ed6b4aef8c99eae64340c3f8215136357
 image:
-  repository: ghcr.io/cloudnative-pg/cloudnative-pg
-  tag: "1.30.3@sha256:9f17767e19b273220953f92a5554da7ed6b4aef8c99eae64340c3f8215136357"
+  repository: ghcr.io/ionblaster77/patched/cloudnative-pg
+  tag: "1.30.3-patched.20261226@sha256:59bc2647690c6fee384d0777e49610dbc3ea39de0fd3da8647aabf1f786cb4b6"

@@ -1,0 +1,40 @@
+# We run a patched copy of this third-party image: its Go program(s) rebuilt from
+# source with newer Go and libraries (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/cloudnative-pg/cloudnative-pg:1.30.3
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/cloudnative-pg:1.30.3-patched.20261226@sha256:59bc2647690c6fee384d0777e49610dbc3ea39de0fd3da8647aabf1f786cb4b6
+patchedOn: "2026-12-26"
+patcher: "patch-go: /operator/manager_amd64 /operator/manager_arm64 (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/ghcr/cloudnative-pg/cloudnative-pg:1.30.3@sha256:9f17767e19b273220953f92a5554da7ed6b4aef8c99eae64340c3f8215136357
+  upstream: registry.jupitertech.net/ghcr/cloudnative-pg/cloudnative-pg:1.30.3@sha256:9f17767e19b273220953f92a5554da7ed6b4aef8c99eae64340c3f8215136357
+  binary: /operator/manager_amd64 /operator/manager_arm64
+  repo: https://github.com/cloudnative-pg/cloudnative-pg.git
+  commit: "791a94109131d2ee44a13fb25a23a2ad9707545c"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /home/runner/work/cloudnative-pg/cloudnative-pg
+  prepare: |
+    # Same folders as upstream's GitHub runner.
+    v=$(go env GOVERSION); d=/opt/hostedtoolcache/go/${v#go}/x64; mkdir -p "$(dirname "$d")"
+    mv /usr/local/go "$d"; ln -s "$d" /usr/local/go
+    go env -w GOMODCACHE=/home/runner/go/pkg/mod
+  build: |
+    export GOROOT=$(readlink -f /usr/local/go) GOPATH=/home/runner/go
+    GOARCH=amd64 go build '-gcflags=all=-trimpath=/home/runner/go;/home/runner/work/cloudnative-pg/cloudnative-pg' -ldflags '-s -w -X github.com/cloudnative-pg/cloudnative-pg/pkg/versions.buildVersion=1.30.3 -X github.com/cloudnative-pg/cloudnative-pg/pkg/versions.buildCommit=791a94109 -X github.com/cloudnative-pg/cloudnative-pg/pkg/versions.buildDate=2026-12-10' -o /tmp/manager_amd64 cmd/manager/main.go
+    GOARCH=arm64 go build '-gcflags=all=-trimpath=/home/runner/go;/home/runner/work/cloudnative-pg/cloudnative-pg' -ldflags '-s -w -X github.com/cloudnative-pg/cloudnative-pg/pkg/versions.buildVersion=1.30.3 -X github.com/cloudnative-pg/cloudnative-pg/pkg/versions.buildCommit=791a94109 -X github.com/cloudnative-pg/cloudnative-pg/pkg/versions.buildDate=2026-12-10' -o /tmp/manager_arm64 cmd/manager/main.go
+  output: /tmp/manager_amd64 /tmp/manager_arm64
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test -short -timeout 15m ./api/... ./internal/... ./pkg/...
+  sourceDateEpoch: "1796899931"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; failing in both: internal/cmd/plugin, pkg/management/postgres"
+    builtOn: GitHub
+results:
+  # Critical/High. No new findings introduced.
+  before: {fixable: 1}
+  after: {fixable: 0}
