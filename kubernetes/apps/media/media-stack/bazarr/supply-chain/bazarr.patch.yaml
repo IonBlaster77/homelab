@@ -1,0 +1,19 @@
+# We run a patched copy of this third-party image: three of
+# its bundled Python libraries updated.
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/bazarr, same digest).
+# Rollback: set the image back to `source`'s upstream (same version) and sync.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.3-ls378
+source: registry.jupitertech.net/ghcr/linuxserver/bazarr:v1.6.3-ls378@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa
+patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.3-ls378-patched.20261227@sha256:f32ea2f22d2e9f70d183551b77fc1b4d1589ee45378117c68c4a27dd88a30c7c
+patchedOn: "2026-12-27"
+patcher: "docker build of the folder below, on GitHub"
+build:
+  context: python-libs
+results:
+  # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 7}
+  after: {fixable: 3}
+check: "Bazarr loads; Sonarr and Radarr connected"
