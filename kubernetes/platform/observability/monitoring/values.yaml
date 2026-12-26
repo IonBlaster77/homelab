@@ -30,14 +30,17 @@ kubeControllerManager:
 
 # node-exporter must run on control-plane nodes too
 prometheus-node-exporter:
-  # MS-17: pinned by digest. The parent chart sets image.distroless, which
-  # appends "-distroless" to the tag, so the tag stays plain and the digest
-  # goes in the subchart's own digest field.
+  # Our patched copy (supply-chain/node-exporter.patch.yaml), pinned by digest
+  # (MS-17). distroless: false only stops the chart appending "-distroless" to
+  # the tag, which already has it. Rollback: quay.io prometheus/node-exporter
+  # v1.13.1 (distroless: true), digest
+  # sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3
   image:
-    registry: quay.io
-    repository: prometheus/node-exporter
-    tag: v1.13.1
-    digest: "sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3"
+    registry: ghcr.io
+    repository: ionblaster77/patched/node-exporter
+    tag: v1.13.1-distroless-patched.20261226
+    distroless: false
+    digest: "sha256:e6fb56dc70ed5a91e835c84d39c4df1040ee4ec3281dd98ee6128fd5bb652653"
   tolerations:
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
@@ -458,10 +461,13 @@ alertmanager:
     # MS-17: pinned by digest. The operator needs a plain version, and the
     # chart copies the tag into it unless `version` is set, so keep `version`
     # equal to the tag without the digest (renovate.json bumps both together).
+    # Our patched copy (supply-chain/alertmanager.patch.yaml). Rollback: quay.io
+    # prometheus/alertmanager v0.35.1-distroless@sha256:
+    # 5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983
     image:
-      registry: quay.io
-      repository: prometheus/alertmanager
-      tag: "v0.35.1-distroless@sha256:5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983"
+      registry: ghcr.io
+      repository: ionblaster77/patched/alertmanager
+      tag: "v0.35.1-distroless-patched.20261226@sha256:4d35df487d78fe54fdfcf9c3f2475cdafcb59027cfaa29cfb785c0e54b43eefe"
     # renovate: datasource=github-releases depName=prometheus/alertmanager
     version: v0.35.1-distroless
     # MS-07: the operator adds the config-reloader sidecar with no probes. It
