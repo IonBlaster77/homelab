@@ -15,8 +15,8 @@ upstreamImage: docker.io/goharbor/harbor-portal:v2.16.0
 # Pulled for patching through Harbor's Docker Hub proxy cache
 sourceProxy: registry.jupitertech.net/dockerhub
 source: registry.jupitertech.net/dockerhub/goharbor/harbor-portal:v2.16.0@sha256:58f6b3f0e2a1ba17c1305e76a817421647fba10671030b8b5aa1cf7819d5eecd
-patched: registry.jupitertech.net/homelab/patched/harbor-portal:v2.16.0-patched.20261214@sha256:9783dbcc9edc71a837fec79bb5c7169ca60087df5f3c785db804e343881bd426
-patchedOn: "2026-12-14"
+patched: registry.jupitertech.net/homelab/patched/harbor-portal:v2.16.0-patched.20261227@sha256:7d43c7c4c6f3638abac903a8fcfe49eb4fd7a4bf5b9e5d66278d41cddb96af91
+patchedOn: "2026-12-27"
 patcher: "patch-photon: tdnf update of the packages with fixable OS findings (Trivy 0.77.0)"
 results:
   # From patch-photon's verify step. No new findings introduced.

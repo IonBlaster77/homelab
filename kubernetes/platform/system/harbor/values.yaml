@@ -142,7 +142,7 @@ nginx:
     # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-nginx-photon.patch.yaml.
     # Rollback: docker.io/goharbor/nginx-photon with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-nginx-photon
-    tag: "v2.16.0-patched.20261214@sha256:436b4563aa0ac839d4725a937b849ff246646dc584789e939a74160a5332732d"
+    tag: "v2.16.0-patched.20261227@sha256:39ee538c9b7024dae1db27a363b38ae4986c9bfc714072726b0ea59e4fb0943f"
   priorityClassName: homelab-critical
   # ~46 MiB typical, 153 MiB peak
   resources:
@@ -158,7 +158,7 @@ portal:
     # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-portal.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-portal with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-portal
-    tag: "v2.16.0-patched.20261214@sha256:9783dbcc9edc71a837fec79bb5c7169ca60087df5f3c785db804e343881bd426"
+    tag: "v2.16.0-patched.20261227@sha256:7d43c7c4c6f3638abac903a8fcfe49eb4fd7a4bf5b9e5d66278d41cddb96af91"
   # ~5 MiB typical, 11 MiB peak
   resources:
     requests:

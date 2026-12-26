@@ -15,11 +15,13 @@
 -gnutls (none):3.8.13-3.ph5.x86_64
 +gnutls (none):3.8.14-1.ph5.x86_64
 -krb5 (none):1.20.2-15.ph5.x86_64
-+krb5 (none):1.20.2-17.ph5.x86_64
++krb5 (none):1.20.2-19.ph5.x86_64
 -openssl (none):3.5.9-3.ph5.x86_64
 -openssl-libs (none):3.5.9-3.ph5.x86_64
 +openssl (none):3.5.10-1.ph5.x86_64
 +openssl-libs (none):3.5.10-1.ph5.x86_64
+-rpm-libs (none):6.1.0-4.ph5.x86_64
++rpm-libs (none):6.1.1-1.ph5.x86_64
 -sqlite-libs (none):3.43.2-7.ph5.x86_64
 +sqlite-libs (none):3.54.1-2.ph5.x86_64
 -zlib (none):1.3.2-1.ph5.x86_64
