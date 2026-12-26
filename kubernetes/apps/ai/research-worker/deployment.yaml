@@ -70,7 +70,8 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
-          image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+          # Patched copy: platform/system/argo-workflows/supply-chain/alpine.patch.yaml
+          image: ghcr.io/ionblaster77/patched/alpine:3.25-patched.20261227@sha256:d512da227377a5a14a7f5010d01a3f6a346d81953f65aa3e6e75db1b7e914b7d
           command:
             - /bin/sh
             - /etc/research-worker/entrypoint.sh
