@@ -182,7 +182,8 @@ when the last wave lands.
     so the waves start with apps where a failure costs little.
 - **Not in this plan:**
   - **`arr-dashboard-db`** (18.7) has had no connections since 2026-11-28:
-    it was the rollback for the move to `arr-dashboard-pg17`. Retire it
+    it was the rollback for the move to `arr-dashboard-pg17`. **Retired
+    2026-12-26**; its archive is kept for now. The plan was: retire it
     instead of upgrading it: delete the cluster, its ObjectStore and its
     files, then its archive path once the app has been fine on 17 for a
     while.
@@ -463,4 +464,5 @@ Seconds after the merge:
 RustFS: 45% after. Delete the old Postgres 18 paths: atlas-db (10.6 GiB) from
 2026-12-29, matrix-db, harbor-db and authentik-db from 2027-01-02.
 
-Only the unused `arr-dashboard-db` is still on 18.
+The unused `arr-dashboard-db` (18.7) was retired the same day, so no cluster is
+on 18 any more. `arr-dashboard-pg17` stays on 17.
