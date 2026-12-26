@@ -4,9 +4,12 @@ loki:
   # still ships 3.6.11), so chart bumps never move Loki. Pinned here so
   # Renovate raises image PRs (its helm-values manager needs repository+tag).
   image:
-    repository: grafana/loki
-    # MS-17: pinned by digest; Renovate updates tag and digest together.
-    tag: "3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e"
+    # Our patched copy (supply-chain/loki.patch.yaml, which Renovate tracks),
+    # pinned by digest (MS-17). Rollback: docker.io grafana/loki
+    # 3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    registry: ghcr.io
+    repository: ionblaster77/patched/loki
+    tag: "3.7.11-patched.20261226@sha256:e18806867cb34252a38a45cdc777dc2d9d3404cdc42e17a14f8d92a15871b387"
   # MS-07: the chart sets readiness (/ready) but no liveness. TCP on the HTTP
   # port, not /ready: /ready fails while Loki replays its WAL after a restart,
   # and a liveness restart then would only start the replay over.
