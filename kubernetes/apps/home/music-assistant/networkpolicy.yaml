@@ -1,11 +1,5 @@
-# Default deny (MS-10) for the music-assistant namespace.
-#
-# Music Assistant runs with hostNetwork (see namespace.yaml), so it is not a
-# Cilium endpoint and no CiliumNetworkPolicy applies to it: host firewall is
-# off in this cluster (cilium-config enable-host-firewall: false). Today this
-# policy therefore changes nothing for the running pod. It is here so that any
-# pod-network pod added to the namespace later starts with no network until it
-# gets its own allow rules.
+# Default deny (MS-10), then only what Music Assistant uses today. No rules for
+# speakers or Home Assistant yet: neither is connected (README.md).
 #
 # A list with one EMPTY RULE (- {}) is the canonical deny-all; an empty list
 # (ingress: []) is rejected by Cilium and leaves the namespace open.
@@ -21,3 +15,66 @@ spec:
     - {}
   egress:
     - {}
+---
+# The web page: from the Gateway, and Homepage's status check (which calls the
+# Service directly).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: music-assistant-allow-web
+  namespace: music-assistant
+spec:
+  endpointSelector:
+    matchLabels:
+      app: music-assistant
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8095"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: homepage
+            app.kubernetes.io/name: homepage
+      toPorts:
+        - ports:
+            - port: "8095"
+              protocol: TCP
+---
+# DNS, and the internet for artwork, lyrics, radio and metadata. Private
+# ranges are left out, so it can't reach the LAN.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: music-assistant-allow-egress
+  namespace: music-assistant
+spec:
+  endpointSelector:
+    matchLabels:
+      app: music-assistant
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 169.254.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP

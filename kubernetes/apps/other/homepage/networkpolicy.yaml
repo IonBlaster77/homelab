@@ -283,8 +283,7 @@ spec:
             - port: "3100"   # paperclip.jupitertech.net
               protocol: TCP
 ---
-# Music Assistant runs on the host network (talos4), so it is the host or a
-# remote node to Cilium, depending on where Homepage is scheduled.
+# Music Assistant's status check.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -295,9 +294,10 @@ spec:
     matchLabels:
       app.kubernetes.io/name: homepage
   egress:
-    - toEntities:
-        - host
-        - remote-node
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: music-assistant
+            app: music-assistant
       toPorts:
         - ports:
             - port: "8095"

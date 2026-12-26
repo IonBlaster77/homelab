@@ -704,9 +704,9 @@ operators that read Secrets. Each has a reason and expires 2027-11-29,
 except Longhorn UI/global-manager/driver-deployer (fixed 2026-12-26 by
 kustomize patches, exception removed).
 
-Reduced from 24 to 20 on 2026-12-26: explicit API tokens, Longhorn's
-non-disk pods and support-bundle binding, and hubble-ui's probes were fixed
-and their exceptions removed. Alloy (non-root now), Trivy (no global Secret
+Reduced from 24 to 19 on 2026-12-26: explicit API tokens, Longhorn's
+non-disk pods and support-bundle binding, hubble-ui's probes and Music
+Assistant (non-root, pod network) were fixed and their exceptions removed. Alloy (non-root now), Trivy (no global Secret
 access), gluetun and cilium-operator (only while hardened) were narrowed.
 The table in the exceptions README is the current list.
 

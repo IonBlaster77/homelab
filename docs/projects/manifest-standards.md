@@ -296,7 +296,6 @@ forever-waiver.
 | Cilium agent, envoy, operator | MS-08 | Host network, privileged, BPF |
 | node-exporter | MS-08 | hostNetwork, hostPID, host filesystem |
 | Alloy (logs) | MS-08 | hostPath for `/var/log/pods` |
-| music-assistant | MS-08 | hostNetwork for AirPlay/mDNS (no repeater can fix it for a pod) |
 | media-stack (gluetun) | MS-08 | `NET_ADMIN` for the VPN tunnel |
 | Talos static pods (apiserver, controller-manager, scheduler) | all | **Excluded in the policy match**, not via exceptions. They are mirror pods (annotation `kubernetes.io/config.mirror`); the kubelet runs them whatever the API says, and rejecting a mirror pod only hides it from the API. Their resources live in Talos machine config (`cluster.apiServer.resources` etc.), handled after the v1.12.12 rollout, outside this repo's Kyverno rules |
 
