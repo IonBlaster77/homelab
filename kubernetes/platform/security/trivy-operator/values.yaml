@@ -12,6 +12,10 @@ operator:
   # every scan (downloaded once, refreshed by the server). Scan jobs run in
   # ClientServer mode against it. (Harbor's own Trivy is off since 2026-12-15.)
   builtInTrivyServer: true
+  # MS-22: true would let the operator read every Secret, to find workloads'
+  # image pull secrets. No workload has any: private images come through the
+  # Harbor mirrors below. Set it back only if one ever does.
+  accessGlobalSecretsAndServiceAccount: false
   # Up to TWO scan jobs at once, never two on the same node (the pod
   # anti-affinity in trivyOperator.scanJobAffinity below). A job is one pod
   # with a Trivy container per image in the workload, all running in parallel

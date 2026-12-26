@@ -37,8 +37,7 @@ metadata:
       their custom resources live: cert-manager (certificates, ACME accounts
       and challenges), CloudNativePG and its Barman Cloud plugin (database
       credentials and backup keys), the Cilium operator (IPsec and clustermesh
-      secrets), the Trivy operator (image pull secrets for scanning), the
-      Prometheus operator (scrape credentials and generated configs) and
+      secrets), the Prometheus operator (scrape credentials and generated configs) and
       Longhorn (CSI and backup-target credentials). Each ClusterRole comes
       from its chart.
     homelab/expires: "2027-11-29"
@@ -51,7 +50,7 @@ spec:
   matchConditions:
     - name: workloads
       expression: >-
-        object.kind == 'ClusterRole' && object.metadata.name in ['cert-manager-cainjector', 'cert-manager-controller-certificates', 'cert-manager-controller-challenges', 'cert-manager-controller-clusterissuers', 'cert-manager-controller-issuers', 'cert-manager-controller-orders', 'cnpg-cloudnative-pg', 'barman-cloud-plugin-barman-cloud', 'cilium-operator', 'trivy-operator', 'monitoring-kube-prometheus-operator', 'longhorn-role', 'longhorn-csi-secret-role']
+        object.kind == 'ClusterRole' && object.metadata.name in ['cert-manager-cainjector', 'cert-manager-controller-certificates', 'cert-manager-controller-challenges', 'cert-manager-controller-clusterissuers', 'cert-manager-controller-issuers', 'cert-manager-controller-orders', 'cnpg-cloudnative-pg', 'barman-cloud-plugin-barman-cloud', 'cilium-operator', 'monitoring-kube-prometheus-operator', 'longhorn-role', 'longhorn-csi-secret-role']
 ---
 apiVersion: policies.kyverno.io/v1beta1
 kind: PolicyException

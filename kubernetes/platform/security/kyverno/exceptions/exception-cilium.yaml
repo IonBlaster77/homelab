@@ -50,6 +50,16 @@ spec:
     - name: workloads
       expression: >-
         object.metadata.namespace == 'kube-system' && ['cilium','cilium-envoy','cilium-operator'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
+    # The operator needs far less than the agent (host network, its ports and
+    # probes, root): the exception holds for it only while its containers have
+    # no capabilities, no privilege escalation and a read-only root.
+    - name: operator-stays-hardened
+      expression: >-
+        !object.metadata.name.startsWith('cilium-operator') ||
+        object.spec.?template.?spec.orValue(object.spec).containers.all(c,
+        c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false &&
+        c.?securityContext.?readOnlyRootFilesystem.orValue(false) &&
+        'ALL' in c.?securityContext.?capabilities.?drop.orValue([]))
 ---
 # MS-13 for the agent and Envoy only (2026-12-21). The operator and hubble-ui
 # run read-only since batch 16, so this one matches by exact DaemonSet name
