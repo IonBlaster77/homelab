@@ -71,7 +71,7 @@ spec:
       initContainers:
         # monitoring/prometheus-...-prometheus-0
         - name: daily-prometheus-0
-          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261226@sha256:fff34ec05ca8b6213776ad0a552715bcbb929fa7d5ded4a2551d6bbe72c9c7ce
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -108,7 +108,7 @@ spec:
             - recurring-job-group.longhorn.io/default-
         # monitoring/prometheus-...-prometheus-0: 2 replicas (see header).
         - name: replicas-prometheus-0
-          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261226@sha256:fff34ec05ca8b6213776ad0a552715bcbb929fa7d5ded4a2551d6bbe72c9c7ce
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -141,7 +141,7 @@ spec:
             - '{"spec":{"numberOfReplicas":2}}'
         # logging/storage-loki-0
         - name: daily-loki
-          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261226@sha256:fff34ec05ca8b6213776ad0a552715bcbb929fa7d5ded4a2551d6bbe72c9c7ce
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -180,7 +180,7 @@ spec:
         # group no backup job uses (only weekly-trim); it keeps Longhorn from
         # treating the volume as `default`.
         - name: none-prometheus-1
-          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261226@sha256:fff34ec05ca8b6213776ad0a552715bcbb929fa7d5ded4a2551d6bbe72c9c7ce
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -215,7 +215,7 @@ spec:
             - recurring-job-group.longhorn.io/default-
         # CNPG volumes: no Longhorn backups (barman covers them, see above).
         - name: none-cnpg
-          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261226@sha256:fff34ec05ca8b6213776ad0a552715bcbb929fa7d5ded4a2551d6bbe72c9c7ce
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -254,7 +254,7 @@ spec:
       containers:
         # Everything without a policy label: the default hourly + daily group.
         - name: labeler
-          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261226@sha256:fff34ec05ca8b6213776ad0a552715bcbb929fa7d5ded4a2551d6bbe72c9c7ce
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
