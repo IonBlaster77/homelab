@@ -1,0 +1,46 @@
+# We run a patched copy of this third-party image: upstream's image with its Go
+# program rebuilt from source with newer Go and libraries (patch-go). The image is
+# only that program on a static base, so there is no OS patch. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/kyverno/kyverno-cli:v1.20.0
+# Pulled for patching through Harbor's ghcr proxy cache
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/kyverno-cli:v1.20.0-patched.20261226@sha256:396ce336d64d15dce676850fee8a48090b4c6c79124adcc8025a61152225ca35
+patchedOn: "2026-12-26"
+patcher: "patch-go: /ko-app/kubectl-kyverno rebuilt from source (Trivy 0.77.0)"
+# The patch-go run (the template's parameters). scripts/ops/patch-go.sh runs it on
+# the cluster or on GitHub.
+goRebuild:
+  base: registry.jupitertech.net/ghcr/kyverno/kyverno-cli:v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
+  upstream: registry.jupitertech.net/ghcr/kyverno/kyverno-cli:v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
+  binary: /ko-app/kubectl-kyverno
+  repo: https://github.com/kyverno/kyverno.git
+  commit: "f666af06e9bd310c7e730f1523c0430e90371a89"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.3@sha256:e519d3b0a5b285e5aa53ab9eef02bc6bbb9cb04608389b743a136a9ce75f0d1e
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /src
+  # Go stamps the tag and commit into the binary. Upstream's tree had an untracked
+  # file (its Trivy report), so its stamp says "+dirty".
+  prepare: |
+    git init -q .
+    git fetch -q --depth 1 https://github.com/kyverno/kyverno.git refs/tags/v1.20.0:refs/tags/v1.20.0
+    test "$(git rev-parse 'v1.20.0^{commit}')" = f666af06e9bd310c7e730f1523c0430e90371a89
+    git reset -q f666af06e9bd310c7e730f1523c0430e90371a89
+    touch trivy-results.sarif
+  build: |
+    go build -trimpath -ldflags "-s -w -X github.com/kyverno/kyverno/pkg/version.BuildVersion=v1.20.0" -o /tmp/kubectl-kyverno ./cmd/cli/kubectl-kyverno
+  output: /tmp/kubectl-kyverno
+  cgo: "0"
+  fixes: github.com/go-jose/go-jose/v4@v4.1.6 golang.org/x/net@v0.64.0
+  test: go test -short -timeout 10m ./cmd/... ./pkg/...
+  sourceDateEpoch: "1794400976"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "all pass on both builds"
+    builtOn: GitHub
+results:
+  # Critical/High. No new findings introduced.
+  before: {fixable: 8}
+  after: {fixable: 0}
