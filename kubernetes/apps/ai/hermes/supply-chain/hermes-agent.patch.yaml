@@ -14,7 +14,7 @@ upstreamImage: nousresearch/hermes-agent:v0.23.6
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
 source: registry.jupitertech.net/dockerhub/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
-patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261227
+patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261227b
 patchedOn: "2026-12-27"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then npm-pip/Dockerfile"
 osPatch: {}
