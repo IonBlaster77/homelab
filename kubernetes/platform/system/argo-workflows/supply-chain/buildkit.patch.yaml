@@ -1,0 +1,16 @@
+# We run a patched copy of this third-party image: its Go
+# programs rebuilt from the release sources with current Go, plus Alpine's updates.
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/buildkit, same digest).
+# Rollback: set the image back to `source`'s upstream (same version) and sync.
+# Upstream release: update the tags, commits and FROM in buildkit/Dockerfile.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/moby/buildkit:v0.35.2-rootless
+source: registry.jupitertech.net/dockerhub/moby/buildkit:v0.35.2-rootless@sha256:0d706fe3ed5604c894881c3c2b15a15f786f90520c3e40d3954b93c03db52585
+patched: registry.jupitertech.net/homelab/patched/buildkit:v0.35.2-rootless-patched.20261227
+patchedOn: "2026-12-27"
+patcher: "docker build of the folder below, on GitHub"
+build:
+  context: buildkit
+check: "A build-image run and a patch-image run work"

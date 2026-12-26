@@ -11,6 +11,11 @@
 # patch-image) get that step here too, read from workflowtemplate-patch-image.yaml;
 # its result replaces goRebuild.base, which only the cluster can reach.
 #
+# Recipes don't have to be Go: `osPatch` alone updates the system packages, and a
+# `build.context` folder (its Dockerfile) is built on top, or from upstream when
+# there is no `osPatch`. Its `ARG BASE` gets the image from the step before.
+# Those recipes name the upstream image, pinned by digest, in `source`.
+#
 # Only the image names differ. A GitHub runner can't reach Harbor, so its proxy
 # and homelab names become the registries behind them (same digests), and the
 # result goes to a throwaway registry on the runner. A separate job, which runs
@@ -24,13 +29,14 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 wf=$repo/kubernetes/platform/system/argo-workflows
 tpl=$wf/workflowtemplate-patch-go.yaml
 os_tpl=$wf/workflowtemplate-patch-image.yaml
-os_base=
+os_base="" os_suffix=-os
 mkdir -p "$out"; out=$(cd "$out" && pwd)
 
 public() { sed -e 's#^registry\.jupitertech\.net/dockerhub/#docker.io/#' \
   -e 's#^registry\.jupitertech\.net/ghcr/#ghcr.io/#' \
   -e 's#^registry\.jupitertech\.net/quay/#quay.io/#' \
   -e 's#^registry\.jupitertech\.net/k8s/#registry.k8s.io/#' \
+  -e 's#^registry\.jupitertech\.net/gcr/#gcr.io/#' \
   -e 's#^registry\.jupitertech\.net/homelab/#ghcr.io/ionblaster77/#'; }
 
 # Recipe value, else the template's default. The target is `patched` without a digest.
@@ -78,14 +84,23 @@ step() {
 os_param() {
   local v
   case $1 in
-    source) v=$(param upstream) ;;
-    target) v=$(param target)-os ;;
+    source) v=$(yq -r '.goRebuild.upstream // .source // ""' "$recipe" | public) ;;
+    target) v=$(param target)$os_suffix ;;
     *) v=$(k=$1 yq -r '.osPatch[strenv(k)] // ""' "$recipe")
        [ -n "$v" ] || v=$(k=$1 yq -r 'select(.kind == "WorkflowTemplate") | .spec.arguments.parameters[] | select(.name == strenv(k)) | .value' "$os_tpl") ;;
   esac
   # These are pasted into the script (as Argo does), so allow plain values only.
   [[ $v =~ ^[A-Za-z0-9._:/@,-]*$ ]] || { echo "osPatch.$1: unexpected characters" >&2; exit 1; }
   printf '%s' "$v"
+}
+
+# pushed_digest <localhost:5000/name:tag>
+pushed_digest() {
+  local d
+  d=$(curl -fsSI -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.index.v1+json' \
+    "http://localhost:5000/v2/$(sed -E 's#^localhost:5000/(.*):([^:]+)$#\1/manifests/\2#' <<<"$1")" | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" {print $2}')
+  [[ $d =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "no digest for $1" >&2; exit 1; }
+  echo "$d"
 }
 
 # os_step <yq path of the container> <docker args...>
@@ -114,7 +129,9 @@ sandbox=(--security-opt seccomp=unconfined --security-opt apparmor=unconfined --
 echo "recipe: ${recipe#"$repo"/}"
 echo "target: $(param target)"
 
-if [ "$(yq '.osPatch | tag' "$recipe")" = '!!map' ]; then
+has() { [ "$(k=$1 yq '.[strenv(k)] | tag' "$recipe")" = '!!map' ]; }
+has goRebuild || has build || os_suffix=
+if has osPatch; then
   work=$(mktemp -d) tools=$(mktemp -d); chmod 0777 "$work" "$tools"
   t='.spec.templates[] | select(.name == "patch")'
   os_step "$t | .initContainers[] | select(.name == \"fetch-copa\")"
@@ -122,11 +139,31 @@ if [ "$(yq '.osPatch | tag' "$recipe")" = '!!map' ]; then
   os_step "$t | .container" "${sandbox[@]}" 2>&1 | tee "$out/os-patch.log"
   os_step '.spec.templates[] | select(.name == "verify") | .container' -v "$tpls:/tpl:ro" 2>&1 | tee "$out/os-verify.log"
   t=$(os_param target)
-  d=$(curl -fsSI -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.index.v1+json' \
-    "http://localhost:5000/v2/$(sed -E 's#^localhost:5000/(.*):([^:]+)$#\1/manifests/\2#' <<<"$t")" | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" {print $2}')
-  [[ $d =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "no digest for $t" >&2; exit 1; }
-  os_base=$t@$d
+  os_base=$t@$(pushed_digest "$t")
   echo "base with updated packages: $os_base"
+fi
+
+if has build; then
+  ctx=$(mktemp -d); src=$(dirname "$recipe")/$(yq -r '.build.context' "$recipe")
+  [ -f "$src/Dockerfile" ] || { echo "no Dockerfile in $src" >&2; exit 1; }
+  cp -r "$src/." "$ctx"
+  # The same images, from where a runner can reach them
+  sed -i -E -e 's#registry\.jupitertech\.net/dockerhub/#docker.io/#g' -e 's#registry\.jupitertech\.net/(ghcr|quay)/#\1.io/#g' \
+    -e 's#registry\.jupitertech\.net/gcr/#gcr.io/#g' -e 's#registry\.jupitertech\.net/k8s/#registry.k8s.io/#g' "$ctx/Dockerfile"
+  t=$(param target)
+  docker build --network host --provenance=false --sbom=false --progress plain --platform linux/amd64 \
+    --build-arg "BASE=${os_base:-$(os_param source)}" -t "$t" "$ctx" 2>&1 | tee "$out/build.log"
+  docker push -q "$t"
+  work=$(mktemp -d) tools=$(mktemp -d) os_suffix=; chmod 0777 "$work" "$tools"
+  os_step '.spec.templates[] | select(.name == "verify") | .container' -v "$tpls:/tpl:ro" 2>&1 | tee "$out/verify.log"
+fi
+
+if ! has goRebuild; then
+  t=$(param target)
+  echo "${t#localhost:5000/}" > "$out/name"
+  pushed_digest "$t" > "$out/digest"
+  echo "image: $t@$(cat "$out/digest")"
+  exit 0
 fi
 
 work=$(mktemp -d); chmod 0777 "$work"

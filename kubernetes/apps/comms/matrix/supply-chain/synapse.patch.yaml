@@ -13,9 +13,13 @@
 upstreamImage: ghcr.io/element-hq/synapse:v1.167.1
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550
-patched: registry.jupitertech.net/homelab/patched/synapse:v1.167.1-patched.20261223@sha256:966e6ebbe62b491d076a55843304978f592e83c4ce6d048e06ef56d8b0606c8e
-patchedOn: "2026-12-23"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0), then build-image: drop-gosu/Dockerfile"
+source: registry.jupitertech.net/ghcr/element-hq/synapse:v1.167.1@sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550
+patched: registry.jupitertech.net/homelab/patched/synapse:v1.167.1-patched.20261227
+patchedOn: "2026-12-27"
+patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then drop-gosu/Dockerfile"
+osPatch: {}
+build:
+  context: drop-gosu
 steps:
   os: registry.jupitertech.net/homelab/patched/synapse:v1.167.1-patched.20261222@sha256:c491c298783ba9a56cf2974e012c264e186a9f15da3b914854d21c2750536b34
   dropGosu: supply-chain/drop-gosu/Dockerfile

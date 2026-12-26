@@ -1,0 +1,14 @@
+# We run a patched copy of this third-party image: upstream's image with
+# its fixable OS packages updated (patch-image).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/redis, same digest).
+# Rollback: set the image back to `source`'s upstream (same version) and sync.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/library/redis:8.12.2-alpine
+source: registry.jupitertech.net/dockerhub/library/redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+patched: registry.jupitertech.net/homelab/patched/redis:8.12.2-alpine-patched.20261227
+patchedOn: "2026-12-27"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
+osPatch: {}
+check: "Sentinel sees one master and all replicas; data still there"

@@ -19,9 +19,13 @@
 upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.3
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.3-patched.20261225@sha256:b6207dec1a323058ec9498fda63e8eea3b7afe591147ccb44786472fcc10ff6a
-patchedOn: "2026-12-25"
-patcher: "copa v0.15.0 (OS packages, 2026-12-21, Trivy 0.77.0), then build-image: drop-tempio/Dockerfile"
+source: registry.jupitertech.net/ghcr/home-assistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae
+patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.3-patched.20261227
+patchedOn: "2026-12-27"
+patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then drop-tempio/Dockerfile"
+osPatch: {}
+build:
+  context: drop-tempio
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
   before: {fixable: 241}
