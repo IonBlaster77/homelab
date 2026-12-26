@@ -16,9 +16,9 @@ on:
         description: "Recipe files (*/supply-chain/*.patch.yaml), space-separated"
         required: true
       publish:
-        description: "Push the result to ghcr.io/ionblaster77/patched"
+        description: "Push straight to ghcr.io/ionblaster77/patched (a NEW name becomes public, for good)"
         type: boolean
-        default: true
+        default: false
   # Trial only, removed before merging: a workflow can't be started by hand until
   # it is on main.
   push:
@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
       - id: list
         env:
-          RECIPES: ${{ inputs.recipes || 'kubernetes/platform/security/trivy-operator/supply-chain/trivy.patch.yaml kubernetes/platform/databases/cnpg-barman-cloud/supply-chain/plugin-barman-cloud.patch.yaml' }}
+          RECIPES: ${{ inputs.recipes || 'kubernetes/platform/security/kyverno/supply-chain/kyvernopre.patch.yaml kubernetes/platform/security/kyverno/supply-chain/kyverno-cli.patch.yaml kubernetes/platform/security/kyverno/supply-chain/kyverno-reports-controller.patch.yaml' }}
         run: |
           set -euo pipefail
           read -ra list <<<"$RECIPES"
@@ -99,10 +99,13 @@ jobs:
           retention-days: 3
           compression-level: 0
 
+  # Off by default. A package this workflow creates is PUBLIC and can't be made
+  # private again (seen with patched/kyverno, 2026-12-26). The normal way in is
+  # through Harbor, which copies it to GHCR privately and keeps a local copy.
   # Runs nothing from the image: only copies it, and checks the digest on arrival.
   publish:
     needs: [plan, build]
-    if: ${{ github.event_name == 'push' || inputs.publish }}
+    if: ${{ inputs.publish }}
     strategy:
       fail-fast: false
       matrix:
