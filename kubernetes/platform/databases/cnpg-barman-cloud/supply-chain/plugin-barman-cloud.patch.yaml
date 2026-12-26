@@ -1,0 +1,42 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# system packages updated (patch-image), then its Go program rebuilt from source
+# with newer Go and libraries (patch-go). How it works, how to re-patch and the
+# rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/cloudnative-pg/plugin-barman-cloud:v0.16.0
+# Pulled for patching through Harbor's proxy cache
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/plugin-barman-cloud:v0.16.0-patched.20261226@sha256:605709a0d189f6ae778fd8257ab48a0460e87d7bbaeddff1428f23d3f4619f61
+patchedOn: "2026-12-26"
+patcher: "patch-image (glibc and libgcc), then patch-go: /manager rebuilt from source (Trivy 0.77.0)"
+# System packages first (patch-image's parameters; source is goRebuild.upstream).
+# On the cluster this is its own run and goRebuild.base is its result; on GitHub
+# both steps run together.
+osPatch:
+  pkgTypes: os
+# The patch-go run (the template's parameters). scripts/ops/patch-go.sh runs it.
+goRebuild:
+  base: registry.jupitertech.net/homelab/patched/plugin-barman-cloud:v0.16.0-patched.20261226-os@sha256:f58d4d103888e8917458a8f014f495b5a0324682c3105192776c1ba52d8a13ce
+  upstream: registry.jupitertech.net/ghcr/cloudnative-pg/plugin-barman-cloud:v0.16.0@sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882
+  binary: /manager
+  repo: https://github.com/cloudnative-pg/plugin-barman-cloud.git
+  commit: "cd3b9faeb18466bc1195688589dc20db2b247f15"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.6@sha256:0d1d3a794be25f809dd2cb3160d8c73276c4056a9f8242a138e908ddeee7b6b6
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3
+  workdir: /workspace
+  build: |
+    go build -a -o manager cmd/manager/main.go
+  output: manager
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test ./...
+  sourceDateEpoch: "1794248196"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; 1 fails in both (e2e, needs a cluster)"
+    builtOn: GitHub
+results:
+  # Critical/High. No new findings introduced.
+  before: {fixable: 16}
+  after: {fixable: 0}
