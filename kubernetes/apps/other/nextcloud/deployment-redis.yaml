@@ -38,7 +38,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: redis
-          image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+          # Patched copy: ../../../platform/databases/redis/supply-chain/redis.patch.yaml
+          image: ghcr.io/ionblaster77/patched/redis:8.12.2-alpine-patched.20261227@sha256:0f2bffd33a4b9783ac2eb602db2c87c1e45d03c8ff755634b21ea431d0f89b2b
           args:
             - --requirepass
             - $(REDIS_PASSWORD)
