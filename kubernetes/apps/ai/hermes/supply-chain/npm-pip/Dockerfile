@@ -6,7 +6,7 @@
 # explicit install treats a folder that doesn't match as damaged. So: check the
 # folders are upstream's, change them, record the new digests, then run Hermes'
 # own check.
-ARG BASE=registry.jupitertech.net/dockerhub/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+ARG BASE=registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261227@sha256:2d8da555e7e6d96cf1728f706acb9f866f9df451857e9fb521b0f45e54758631
 FROM ${BASE}
 USER root
 COPY facts.py /tmp/facts.py
