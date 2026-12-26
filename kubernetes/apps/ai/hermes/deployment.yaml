@@ -243,10 +243,10 @@ spec:
             requests:
               cpu: 50m
               memory: 128Mi
-          # Our Copacetic-patched copy of nousresearch/hermes-agent:v0.23.6 (OS packages; fixable
-          # Critical/High 218 -> 29). Upstream, results, rollback:
+          # Our patched copy of nousresearch/hermes-agent:v0.23.6 (OS packages, npm, pip; fixable
+          # Critical/High 454 -> 35). Upstream, results, rollback:
           # supply-chain/hermes-agent.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227@sha256:2d8da555e7e6d96cf1728f706acb9f866f9df451857e9fb521b0f45e54758631
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -338,7 +338,7 @@ spec:
             requests:
               cpu: 10m
               memory: 32Mi
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227@sha256:2d8da555e7e6d96cf1728f706acb9f866f9df451857e9fb521b0f45e54758631
           command:
             - sh
             - -c
@@ -363,7 +363,7 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227@sha256:2d8da555e7e6d96cf1728f706acb9f866f9df451857e9fb521b0f45e54758631
           command:
             - sh
             - -c
@@ -395,7 +395,7 @@ spec:
             requests:
               cpu: 50m
               memory: 128Mi
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227@sha256:2d8da555e7e6d96cf1728f706acb9f866f9df451857e9fb521b0f45e54758631
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -540,7 +540,7 @@ spec:
 
       containers:
         - name: hermes-agent
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261222@sha256:395a94298cf9179678079accbfd1a1613e84d4fcfc47c2f98cda6ee30a3cb985
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227@sha256:2d8da555e7e6d96cf1728f706acb9f866f9df451857e9fb521b0f45e54758631
           imagePullPolicy: IfNotPresent
           args: ["gateway", "run"]
           securityContext:
