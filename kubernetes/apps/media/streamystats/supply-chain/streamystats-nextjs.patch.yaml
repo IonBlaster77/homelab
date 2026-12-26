@@ -10,15 +10,15 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/fredrikburmester/streamystats-nextjs:v2.23.0
+upstreamImage: ghcr.io/fredrikburmester/streamystats-nextjs:v2.23.1
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.23.0-patched.20261222@sha256:c7de6f94701fe7627432b6ff6bdaa7b1c50bbfa1dcaa846eccd5b98ceaef7942
-patchedOn: "2026-12-22"
-patcher: "copa v0.15.0 OS packages (2026-12-19), then build-image supply-chain/drop-npm/Dockerfile (removes npm, unused at runtime)"
+patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.23.1-patched.20261227@sha256:4b1ed9e498b53fff92dfa4966545639acdcafcfa3c5a24fd015cda3c558c8147
+patchedOn: "2026-12-27"
+patcher: "copa v0.15.0 OS packages, then build-image supply-chain/drop-npm/Dockerfile (removes npm, unused at runtime)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 22}
+  before: {fixable: 25}
   after: {fixable: 0}
   remaining: "none"
 check: "Web UI loads and shows Jellyfin statistics"
