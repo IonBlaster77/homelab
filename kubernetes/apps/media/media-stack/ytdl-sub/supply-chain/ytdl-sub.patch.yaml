@@ -1,0 +1,18 @@
+# We run a patched copy of this third-party image: upstream's image with
+# its fixable OS packages updated (patch-image).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/ytdl-sub, same digest).
+# Rollback: set the image back to `source`'s upstream (same version) and sync.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/jmbannon/ytdl-sub:2026.12.10
+source: registry.jupitertech.net/ghcr/jmbannon/ytdl-sub:2026.12.10@sha256:61ddb90290477a0999bf74918c08394148d73173d280e8320387d11f604deecd
+patched: registry.jupitertech.net/homelab/patched/ytdl-sub:2026.12.10-patched.20261227@sha256:6dcd91cda14c29033f47e92a7eef69bc51746a173bfedb7b31b99d24c79e02c2
+patchedOn: "2026-12-27"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
+osPatch: {}
+results:
+  # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 11}
+  after: {fixable: 0}
+check: "ytdl-sub --version; the next run completes"
