@@ -31,5 +31,5 @@ spec:
     - name: buildkit-pods
       expression: >-
         object.metadata.namespace == 'argo-builds' &&
-        (object.spec.containers + object.spec.?initContainers.orValue([])).exists(c, c.image.startsWith('moby/buildkit:')) &&
-        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c, c.image.startsWith('moby/buildkit:') || c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false)
+        (object.spec.containers + object.spec.?initContainers.orValue([])).exists(c, (c.image.startsWith('moby/buildkit:') || c.image.startsWith('ghcr.io/ionblaster77/patched/buildkit:'))) &&
+        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c, (c.image.startsWith('moby/buildkit:') || c.image.startsWith('ghcr.io/ionblaster77/patched/buildkit:')) || c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false)

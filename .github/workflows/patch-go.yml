@@ -1,6 +1,6 @@
 name: patch-go
 
-# Rebuild patched Go images on GitHub's runners: the same steps and recipes as the
+# Rebuild patched images (Go programs, system packages, small Dockerfiles) on GitHub's runners: the same steps and recipes as the
 # cluster's patch-go WorkflowTemplate (scripts/ci/patch-go-github.sh reads them
 # from it), one runner per image, so many can build at once. The cluster stays the
 # other way to build, for when the internet or GitHub is down.
@@ -49,7 +49,7 @@ jobs:
           read -ra list <<<"$RECIPES"
           for f in "${list[@]}"; do
             [[ $f =~ ^kubernetes/[A-Za-z0-9._/-]+/supply-chain/[a-z0-9.-]+\.patch\.yaml$ && $f != *..* && -f $f ]] || { echo "::error::not a recipe: $f"; exit 1; }
-            [ "$(yq '.goRebuild | tag' "$f")" = '!!map' ] || { echo "::error::no goRebuild section: $f"; exit 1; }
+            [ "$(yq '[.goRebuild, .osPatch, .build] | any_c(tag == "!!map")' "$f")" = true ] || { echo "::error::no goRebuild, osPatch or build section: $f"; exit 1; }
           done
           printf '%s\n' "${list[@]}" | jq -Rnc '[inputs | {file: ., name: (split("/") | last | rtrimstr(".patch.yaml"))}]' | sed 's/^/recipes=/' >> "$GITHUB_OUTPUT"
 
