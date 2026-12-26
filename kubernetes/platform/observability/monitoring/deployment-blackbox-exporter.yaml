@@ -52,7 +52,9 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
-          image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+          # Patched copy: supply-chain/blackbox-exporter.patch.yaml. Rollback:
+          # prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+          image: ghcr.io/ionblaster77/patched/blackbox-exporter:v0.30.0-patched.20261226@sha256:fab9708cb3fa6549e9af1158db03a6ba881b8f2f08db8f55256a132f14289ac3
           args:
             - --config.file=/config/config.yml
           ports:
