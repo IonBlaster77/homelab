@@ -67,3 +67,12 @@ patches:
                     port: 6060
                   periodSeconds: 15
                   timeoutSeconds: 5
+# MS-14: both call the Kubernetes API (they watch Workflows), and the chart has
+# no value to say so in the pod spec. Same as the default, now explicit.
+  - target:
+      kind: Deployment
+      name: argo-workflows-(server|workflow-controller)
+    patch: |-
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: true

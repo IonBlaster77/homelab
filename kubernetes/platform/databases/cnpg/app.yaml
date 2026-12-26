@@ -1,7 +1,7 @@
 # CloudNativePG: the PostgreSQL operator. Runs every Postgres database in
 # the cluster (authentik, grafana, kea) from their `Cluster` objects.
-# Upstream chart; values in values.yaml, network policies via
-# kustomization.yaml. See README.md.
+# Upstream chart (rendered by kustomization.yaml, values in values.yaml) and
+# the network policies. See README.md.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -12,21 +12,14 @@ metadata:
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: homelab
-  sources:
-    - repoURL: https://cloudnative-pg.github.io/charts
-      chart: cloudnative-pg
-      targetRevision: 0.29.2
-      helm:
-        valueFiles:
-          - $values/kubernetes/platform/databases/cnpg/values.yaml
-    # This folder: the network policies via kustomization.yaml, and, as ref
-    # "values", values.yaml for the chart above.
-    - repoURL: https://github.com/IonBlaster77/homelab.git
-      targetRevision: HEAD
-      path: kubernetes/platform/databases/cnpg
-      ref: values
-      plugin:
-        name: sops-kustomize-v1.0
+  # The chart is rendered by Kustomize (helmCharts in kustomization.yaml), so
+  # settings it has no value for can be patched in.
+  source:
+    repoURL: https://github.com/IonBlaster77/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/platform/databases/cnpg
+    plugin:
+      name: sops-kustomize-v1.0
   destination:
     server: https://kubernetes.default.svc
     namespace: cnpg-system
