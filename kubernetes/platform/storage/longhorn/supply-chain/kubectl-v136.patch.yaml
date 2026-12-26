@@ -2,7 +2,7 @@
 # source with newer Go and libraries (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: registry.k8s.io/kubectl:v1.36.8
+upstreamImage: registry.k8s.io/kubectl:v1.38.0
 sourceProxy: registry.jupitertech.net/k8s
 patched: registry.jupitertech.net/homelab/patched/kubectl:v1.36.8-go-patched.20261226@sha256:f5285a419c3db646d1d846988a38a4942568955be110d26b521933683fc938fa
 patchedOn: "2026-12-26"
