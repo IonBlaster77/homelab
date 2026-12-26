@@ -96,7 +96,9 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          image: mikefarah/yq:4@sha256:fa87b3ad7c976c0bed64906caf15d7038da29b47d70259a613aa7694de6dc71b
+          # Patched copy: supply-chain/yq.patch.yaml. Rollback:
+          # mikefarah/yq:4@sha256:fa87b3ad7c976c0bed64906caf15d7038da29b47d70259a613aa7694de6dc71b
+          image: ghcr.io/ionblaster77/patched/yq:4.55.1-patched.20261226@sha256:84981c65dcabdc123714be402ee0a0a3c0f5c6ea01c43d4c518e213941e7ae33
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
