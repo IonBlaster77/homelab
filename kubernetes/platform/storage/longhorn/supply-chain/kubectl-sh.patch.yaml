@@ -11,7 +11,7 @@
 # build-image, and update `patched` and the hook in the same PR. Keep kubectl
 # within one minor of the cluster's Kubernetes (scripts/ci/client-skew.sh).
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: registry.k8s.io/kubectl:v1.36.8
+upstreamImage: registry.k8s.io/kubectl:v1.38.0
 sourceProxy: registry.jupitertech.net/k8s
 patched: registry.jupitertech.net/homelab/patched/kubectl-sh:v1.36.8-patched.20261226@sha256:fff34ec05ca8b6213776ad0a552715bcbb929fa7d5ded4a2551d6bbe72c9c7ce
 patchedOn: "2026-12-26"
