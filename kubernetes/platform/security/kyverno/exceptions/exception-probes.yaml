@@ -1,33 +1,6 @@
-# MS-07 (readiness + liveness on every container): workloads whose missing
-# probe can't be set from their chart or has nothing to probe. Two exceptions
-# so the reasons stay separate. MS-07 only evaluates Deployments,
-# StatefulSets and DaemonSets, so exact names are enough here.
----
-apiVersion: policies.kyverno.io/v1beta1
-kind: PolicyException
-metadata:
-  name: probes-no-chart-setting
-  namespace: kyverno
-  annotations:
-    homelab/reason: >-
-      Only Cilium's hubble-ui is left, for its backend container (the frontend
-      has both probes). The chart has no probe value for the backend, the
-      backend has no health endpoint, and the Cilium chart is a vendored
-      archive with no kustomize patch step; moving the CNI's chart for a
-      dashboard isn't worth the risk. If the backend dies, its container
-      restarts by itself. Re-check on each Cilium upgrade. The other five
-      workloads were fixed on 2026-12-26.
-    homelab/expires: "2027-06-15"
-    homelab/tracking: "policy-remediation.md: Exceptions"
-spec:
-  expiresAt: "2027-06-15T00:00:00Z"
-  policyRefs:
-    - name: ms-07-probes
-      kind: ValidatingPolicy
-  matchConditions:
-    - name: workloads
-      expression: >-
-        object.metadata.namespace == 'kube-system' && object.metadata.name == 'hubble-ui'
+# MS-07 (readiness + liveness on every container): workloads with nothing to
+# probe. MS-07 only evaluates Deployments, StatefulSets and DaemonSets, so
+# exact names are enough here.
 ---
 apiVersion: policies.kyverno.io/v1beta1
 kind: PolicyException

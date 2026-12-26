@@ -215,26 +215,16 @@ envoy:
 # HUBBLE  (network flow visibility)
 # =============================================================================
 # hubble.enabled (the base agent-side flow recorder) is already true by chart
-# default. relay + ui add the aggregation API and web UI on top of that.
+# default. relay adds the aggregation API on top of that.
 # metrics.serviceMonitor picks up kube-prometheus-stack's `release: monitoring`
 # selector convention (see kubernetes/platform/observability/monitoring/deployment-mikrotik-exporter.yaml).
 hubble:
   relay:
     enabled: true
+  # The UI is kubernetes/platform/networking/cilium/hubble-ui.yaml, which Argo
+  # CD applies later.
   ui:
-    enabled: true
-    frontend:
-      securityContext:
-        readOnlyRootFilesystem: true
-        allowPrivilegeEscalation: false
-        capabilities:
-          drop: [ALL]
-    backend:
-      securityContext:
-        readOnlyRootFilesystem: true
-        allowPrivilegeEscalation: false
-        capabilities:
-          drop: [ALL]
+    enabled: false
   metrics:
     enabled:
       - dns
