@@ -28,6 +28,7 @@ resources:
   # harbor-db's point-in-time-recovery backups to RustFS (Barman Cloud plugin)
   - secret-harbor-db-backup.sops.yaml
   - objectstore-harbor-db.yaml
+  - objectstore-harbor-db-pg19.yaml
   - scheduledbackup-harbor-db.yaml
   - httproute.yaml
   - referencegrant.yaml
