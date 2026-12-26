@@ -704,6 +704,12 @@ operators that read Secrets. Each has a reason and expires 2027-11-29,
 except Longhorn UI/global-manager/driver-deployer (fixed 2026-12-26 by
 kustomize patches, exception removed).
 
+Reduced from 24 to 20 on 2026-12-26: explicit API tokens, Longhorn's
+non-disk pods and support-bundle binding, and hubble-ui's probes were fixed
+and their exceptions removed. Alloy (non-root now), Trivy (no global Secret
+access), gluetun and cilium-operator (only while hardened) were narrowed.
+The table in the exceptions README is the current list.
+
 Still to fix rather than except: MS-22 for Grafana's sidecar, Loki, alloy,
 kube-state-metrics and argo-workflows-server (they need named Secrets, one
 namespace, or metadata only; kube-state-metrics could drop `secrets` from
