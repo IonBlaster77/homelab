@@ -145,12 +145,8 @@ csi:
   kubeletRootDir: /var/lib/kubelet
 service:
   ui:
-    type: LoadBalancer
-    annotations:
-      # Pins the Longhorn UI to 10.77.20.51 permanently.
-      # Reach the storage dashboard at http://10.77.20.51 from any
-      # device on VLAN 20 — stable across cluster rebuilds.
-      lbipam.cilium.io/ips: "10.77.20.51"
+    # In-cluster only. The LAN address (10.77.20.51) is break-glass.yaml.
+    type: ClusterIP
 ingress:
   enabled: false
 # Chart 1.12 renders ingress NetworkPolicies for Longhorn's own pods by

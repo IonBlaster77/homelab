@@ -19,6 +19,8 @@ resources:
   # LDAP / RADIUS outpost LoadBalancers (no outposts exist yet)
   - service-ldap.yaml
   - service-radius.yaml
+  # Logins Authentik puts in front of other apps
+  - configmap-blueprint-longhorn.yaml
   - httproute.yaml
   - referencegrant.yaml
   - networkpolicy.yaml

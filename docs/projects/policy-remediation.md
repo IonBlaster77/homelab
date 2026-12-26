@@ -592,6 +592,10 @@ without them.
 
 ### MS-24: argocd-server and longhorn-frontend on LAN IPs
 
+**Decided 2026-12-22.** Longhorn: Authentik login on the hostname, and
+10.77.20.51 becomes a password-protected emergency page. Argo CD (has its own
+login) keeps 10.77.20.50, without node ports. The background:
+
 Both admin UIs have their own LoadBalancer IP (10.77.20.50, .51) next to the
 Gateway, and the Longhorn UI has **no authentication of its own**.
 - **Decision:** route both through the Gateway behind Authentik (forward auth)
