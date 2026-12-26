@@ -13,13 +13,12 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: registry.k8s.io/kubectl:v1.36.8
 sourceProxy: registry.jupitertech.net/k8s
-patched: registry.jupitertech.net/homelab/patched/kubectl-sh:v1.36.8-patched.20261225@sha256:fd2fcd82fb61fea53fc8b7ace919a6baf9460376f5c62f16eb139b1a0bd3f308
-patchedOn: "2026-12-25"
-patcher: "build-image supply-chain/kubectl-sh/Dockerfile (Alpine 3.25.1, apk upgrade)"
+patched: registry.jupitertech.net/homelab/patched/kubectl-sh:v1.36.8-patched.20261226@sha256:fff34ec05ca8b6213776ad0a552715bcbb929fa7d5ded4a2551d6bbe72c9c7ce
+patchedOn: "2026-12-26"
+patcher: "build-image supply-chain/kubectl-sh/Dockerfile (Alpine 3.25.1, apk upgrade; kubectl rebuilt by patch-go, kubectl-v136.patch.yaml)"
 results:
   # Critical/High fixable findings, Trivy 0.77.0. Before: alpine/k8s 1.37.4
   # (165) plus rancher/kubectl v1.36.2 (27).
   before: {fixable: 192}
-  after: {fixable: 5}
-  remaining: "kubectl's own Go version and x/net: upstream"
+  after: {fixable: 0}
 check: "The hook job enable-recurring-jobs completes on the next longhorn sync"
