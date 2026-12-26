@@ -57,7 +57,8 @@ spec:
     # step filters and de-duplicates it.
     - name: inventory
       container:
-        image: registry.k8s.io/kubectl:v1.37.4@sha256:ffa73f706fa1bd37dee6b5300670334b0275a8754ac263f7623b1ff51e219c21
+        # Patched copy: ../kube-system/supply-chain/kubectl.patch.yaml
+        image: ghcr.io/ionblaster77/patched/kubectl:v1.37.4-patched.20261226@sha256:7c9c58ebb84493c2bd5ab75e41f6dc46834fd21d909cb81988913adcdceaf7f2
         command: [kubectl]
         args:
           - get
