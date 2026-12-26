@@ -8,5 +8,5 @@ FROM ${BASE}
 RUN set -eu; cd /app/api/node_modules/.pnpm; rm -rf mysql2@3.23.1_*/node_modules/mysql2 parse5@8.0.1/node_modules/parse5; ls -d mysql2@3.23.1_*
 COPY --from=libs /t/out-mysql2/ /tmp/mysql2/
 COPY --from=libs /t/out-parse5/ /app/api/node_modules/.pnpm/parse5@8.0.1/node_modules/parse5/
-RUN set -eu; cd /app/api/node_modules/.pnpm; mv /tmp/mysql2 mysql2@3.23.1_*/node_modules/mysql2; \
+RUN set -eu; cd /app/api/node_modules/.pnpm; d=$(echo mysql2@3.23.1_*); mv /tmp/mysql2 "$d/node_modules/mysql2"; \
   node -e "const d='/app/api/node_modules/.pnpm/';const m=require('fs').readdirSync(d).find(x=>x.startsWith('mysql2@'));console.log(require(d+m+'/node_modules/mysql2/package.json').version, typeof require(d+m+'/node_modules/mysql2').createPool);import(d+'parse5@8.0.1/node_modules/parse5/dist/index.js').then(p=>console.log(p.serialize(p.parse('<p>ok'))))"
