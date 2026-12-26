@@ -14,14 +14,14 @@ upstreamImage: nousresearch/hermes-agent:v0.23.6
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
 source: registry.jupitertech.net/dockerhub/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
-patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261227@sha256:2d8da555e7e6d96cf1728f706acb9f866f9df451857e9fb521b0f45e54758631
+patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20261227b@sha256:10347d7a4771c2d4c27641d18f72438a788c0c21a97814320c36a067a4844970
 patchedOn: "2026-12-27"
-patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then npm-pip/Dockerfile"
+patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then npm-pip/Dockerfile; 27b is that Dockerfile run again on the cluster on top of 27"
 osPatch: {}
 build:
   context: npm-pip
 results:
   # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 454}
-  after: {fixable: 35}
+  after: {fixable: 27}
 check: "Pod 2/2; Matrix sync and a DM reply; Langfuse traces arrive"

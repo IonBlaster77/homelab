@@ -607,7 +607,7 @@ Built on GitHub except Harbor's two Photon images. Fixable Critical/High in
 upstream's image against ours: BuildKit 42 -> 0, crane 16 -> 0, ytdl-sub 11 -> 0,
 Redis 9 -> 0, arr-dashboard 8 -> 0, curl 7 -> 0, Bazarr 7 -> 3, Alloy 3 -> 1,
 Nextcloud 3 -> 0, Alpine 3 -> 0, Synapse 48 -> 2, Home Assistant 242 -> 4, Hermes
-454 -> 35. The rest needs a major version of a library, which is upstream's call.
+454 -> 27. The rest needs a major version of a library, which is upstream's call.
 
 - **Look at where a finding lives before blaming the app.** `msgpack` and
   `urllib3` in several Python images were pip's own bundled copies: update pip, or
@@ -616,6 +616,8 @@ Nextcloud 3 -> 0, Alpine 3 -> 0, Synapse 48 -> 2, Home Assistant 242 -> 4, Herme
 - **Hermes records a digest of each tool folder** (`tools/facts.json`). Changing a
   folder means recording the new digest; `npm-pip/facts.py` does that and runs
   Hermes' own check before and after.
+- **Delete a folder and put a link in its place in two `RUN` steps.** In one step the
+  layer has no deletion marker, and Trivy keeps reporting the old files.
 - **pnpm apps** (arr-dashboard): put the new package in place of the old one with its
   own dependencies in a nested `node_modules`, so nothing else moves.
 - **ClickHouse was not patched:** its 11 findings were re-rated Medium by Ubuntu.

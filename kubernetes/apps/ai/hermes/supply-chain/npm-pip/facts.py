@@ -1,5 +1,5 @@
 """check: node, npm and python pass Hermes' own check (pm/install.py).
-record: store the digests of the changed node and python folders."""
+record: store the digests of the changed folders."""
 import json
 import sys
 from pathlib import Path
@@ -14,7 +14,7 @@ facts = root / "facts.json"
 assert paths.store_root() == root, paths.store_root()
 data = json.loads(facts.read_text())
 if sys.argv[1] == "record":
-    for name in ("node", "python"):
+    for name in ("node", "npm", "python"):
         fact = data["packages"][name]
         fact["digest"] = tree_digest(root / fact["entry"])
     facts.write_text(json.dumps(data, indent=2) + "\n")
