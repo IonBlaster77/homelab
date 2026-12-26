@@ -1,0 +1,27 @@
+# We run a patched copy of this third-party image: its Go program(s) rebuilt from source with newer Go and libraries
+# (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+# No tag upstream: the chart pins matrix-tools by digest (goRebuild.upstream).
+sourceProxy: registry.jupitertech.net/ghcr
+patched: registry.jupitertech.net/homelab/patched/matrix-tools:ess-c2b5157a-patched.20261226
+patchedOn: "2026-12-26"
+patcher: "patch-go: /matrix-tools (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/ghcr/element-hq/ess-helm/matrix-tools@sha256:df9d410d1ab1d5eb7518e953e4210d384ea20dba9e5238596a143f4a8336abdb
+  upstream: registry.jupitertech.net/ghcr/element-hq/ess-helm/matrix-tools@sha256:df9d410d1ab1d5eb7518e953e4210d384ea20dba9e5238596a143f4a8336abdb
+  binary: /matrix-tools
+  repo: https://github.com/element-hq/ess-helm.git
+  commit: "c2b5157a733da0275a8fdb83dec5cfb1264f3a4a:matrix-tools"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /app
+  prepare: |
+    go env -w GOMODCACHE=/gomod-cache
+  build: |
+    go build -o /app/matrix-tools cmd/main.go
+  output: /app/matrix-tools
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test ./...
+  sourceDateEpoch: "1797586402"

@@ -1,0 +1,29 @@
+# We run a patched copy of this third-party image: system packages updated (patch-image),
+# then its Go program(s) rebuilt from source with newer Go and libraries
+# (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/metio/matrix-alertmanager-receiver:2026.12.23
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/matrix-alertmanager-receiver:2026.12.23-patched.20261226
+patchedOn: "2026-12-26"
+patcher: "patch-image, then patch-go: /matrix-alertmanager-receiver (Trivy 0.77.0)"
+# System packages first (patch-image's parameters). On GitHub both steps run
+# together and the result replaces goRebuild.base.
+osPatch:
+  pkgTypes: os
+goRebuild:
+  base: registry.jupitertech.net/dockerhub/metio/matrix-alertmanager-receiver:2026.12.23@sha256:8ca08f02afd39973b841e01a24876da8a2f63f9cd7c5176c9378d4e973e94f8c
+  upstream: registry.jupitertech.net/dockerhub/metio/matrix-alertmanager-receiver:2026.12.23@sha256:8ca08f02afd39973b841e01a24876da8a2f63f9cd7c5176c9378d4e973e94f8c
+  binary: /matrix-alertmanager-receiver
+  repo: https://github.com/metio/matrix-alertmanager-receiver.git
+  commit: "c4a8ea22643de5c53762578c47621bd865b54819"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa
+  workdir: /app
+  build: |
+    go build -o matrix-alertmanager-receiver
+  output: matrix-alertmanager-receiver
+  cgo: "0"
+  test: go test ./...
+  sourceDateEpoch: "1798029580"

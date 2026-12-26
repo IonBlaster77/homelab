@@ -1,0 +1,35 @@
+# We run a patched copy of this third-party image: its Go program(s) rebuilt from source with newer Go and libraries
+# (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/prometheus/alertmanager:v0.35.1-distroless
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/alertmanager:v0.35.1-distroless-patched.20261226
+patchedOn: "2026-12-26"
+patcher: "patch-go: /usr/bin/alertmanager /usr/bin/amtool (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/quay/prometheus/alertmanager:v0.35.1-distroless@sha256:5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983
+  upstream: registry.jupitertech.net/quay/prometheus/alertmanager:v0.35.1-distroless@sha256:5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983
+  binary: /usr/bin/alertmanager /usr/bin/amtool
+  repo: https://github.com/prometheus/alertmanager.git
+  commit: "cc2a702d3833dcdb115465827b2820cdef8a0a38"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /app
+  prepare: |
+    git init -q .
+    git fetch -q --depth 1 https://github.com/prometheus/alertmanager.git refs/tags/v0.35.1:refs/tags/v0.35.1
+    test "$(git rev-parse 'v0.35.1^{commit}')" = cc2a702d3833dcdb115465827b2820cdef8a0a38
+    git reset -q cc2a702d3833dcdb115465827b2820cdef8a0a38
+    # Upstream's own web pages for this release, embedded in the program.
+    curl -fsSL -o /tmp/ui.tgz https://github.com/prometheus/alertmanager/releases/download/v0.35.1/alertmanager-web-ui-0.35.1.tar.gz
+    echo "c1d5fc13bcfe8acac52993ce77378f60507c04a933182feb99524f948d6b1dd4  /tmp/ui.tgz" | sha256sum -c -
+    tar -xzf /tmp/ui.tgz -C ui/app
+  build: |
+    go build -o /tmp/alertmanager -ldflags "-X github.com/prometheus/common/version.Version=0.35.1 -X github.com/prometheus/common/version.Revision=cc2a702d3833dcdb115465827b2820cdef8a0a38 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@a532a49d9959 -X github.com/prometheus/common/version.BuildDate=20261124-22:24:56  -extldflags '-static'" -tags netgo ./cmd/alertmanager
+    go build -o /tmp/amtool -ldflags "-X github.com/prometheus/common/version.Version=0.35.1 -X github.com/prometheus/common/version.Revision=cc2a702d3833dcdb115465827b2820cdef8a0a38 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@a532a49d9959 -X github.com/prometheus/common/version.BuildDate=20261124-22:24:56  -extldflags '-static'" -tags netgo ./cmd/amtool
+  output: /tmp/alertmanager /tmp/amtool
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test -short -timeout 15m ./...
+  sourceDateEpoch: "1795559522"

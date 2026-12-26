@@ -1,0 +1,30 @@
+# We run a patched copy of this third-party image: its Go program(s) rebuilt from source with newer Go and libraries
+# (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/prom/blackbox-exporter:v0.30.0
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/blackbox-exporter:v0.30.0-patched.20261226
+patchedOn: "2026-12-26"
+patcher: "patch-go: /bin/blackbox_exporter (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/dockerhub/prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+  upstream: registry.jupitertech.net/dockerhub/prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+  binary: /bin/blackbox_exporter
+  repo: https://github.com/prometheus/blackbox_exporter.git
+  commit: "7e14eb2dbd65c994e7246622061ff61a33f942d2"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /app
+  prepare: |
+    git init -q .
+    git fetch -q --depth 1 https://github.com/prometheus/blackbox_exporter.git refs/tags/v0.30.0:refs/tags/v0.30.0
+    test "$(git rev-parse 'v0.30.0^{commit}')" = 7e14eb2dbd65c994e7246622061ff61a33f942d2
+    git reset -q 7e14eb2dbd65c994e7246622061ff61a33f942d2
+  build: |
+    go build -o /tmp/blackbox_exporter -ldflags "-X github.com/prometheus/common/version.Version=0.30.0 -X github.com/prometheus/common/version.Revision=7e14eb2dbd65c994e7246622061ff61a33f942d2 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@648c18f3c9ac -X github.com/prometheus/common/version.BuildDate=20261205-19:31:08  -extldflags '-static'" .
+  output: /tmp/blackbox_exporter
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test -short ./...
+  sourceDateEpoch: "1796499572"

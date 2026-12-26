@@ -1,0 +1,36 @@
+# We run a patched copy of this third-party image: its Go program(s) rebuilt from source with newer Go and libraries
+# (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/prometheus/prometheus:v3.17.0-distroless
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/prometheus:v3.17.0-distroless-patched.20261226
+patchedOn: "2026-12-26"
+patcher: "patch-go: /usr/bin/prometheus /usr/bin/promtool (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/quay/prometheus/prometheus:v3.17.0-distroless@sha256:733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7
+  upstream: registry.jupitertech.net/quay/prometheus/prometheus:v3.17.0-distroless@sha256:733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7
+  binary: /usr/bin/prometheus /usr/bin/promtool
+  repo: https://github.com/prometheus/prometheus.git
+  commit: "09044a3c117f4690a75518ae0ef591a9c7181939"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /app
+  prepare: |
+    git init -q .
+    git fetch -q --depth 1 https://github.com/prometheus/prometheus.git refs/tags/v3.17.0:refs/tags/v3.17.0
+    test "$(git rev-parse 'v3.17.0^{commit}')" = 09044a3c117f4690a75518ae0ef591a9c7181939
+    git reset -q 09044a3c117f4690a75518ae0ef591a9c7181939
+    # Upstream's own web pages for this release, embedded in the program.
+    curl -fsSL -o /tmp/ui.tgz https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-web-ui-3.17.0.tar.gz
+    echo "7ccce00ce1179e1b9efb28c82b63b6bed11b6503be9a371cb364f6be9cb84d01  /tmp/ui.tgz" | sha256sum -c -
+    tar -xzf /tmp/ui.tgz -C web/ui
+    bash scripts/compress_assets.sh
+  build: |
+    go build -o /tmp/prometheus -ldflags "-X github.com/prometheus/common/version.Version=3.17.0 -X github.com/prometheus/common/version.Revision=09044a3c117f4690a75518ae0ef591a9c7181939 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@3af7b7cf674a -X github.com/prometheus/common/version.BuildDate=20261211-08:25:24  -extldflags '-static'" -tags netgo,builtinassets ./cmd/prometheus
+    go build -o /tmp/promtool -ldflags "-X github.com/prometheus/common/version.Version=3.17.0 -X github.com/prometheus/common/version.Revision=09044a3c117f4690a75518ae0ef591a9c7181939 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@3af7b7cf674a -X github.com/prometheus/common/version.BuildDate=20261211-08:25:24  -extldflags '-static'" -tags netgo,builtinassets ./cmd/promtool
+  output: /tmp/prometheus /tmp/promtool
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test -short -timeout 25m ./...
+  sourceDateEpoch: "1796979329"

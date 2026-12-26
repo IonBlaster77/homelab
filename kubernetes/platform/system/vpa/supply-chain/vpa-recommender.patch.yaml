@@ -1,0 +1,25 @@
+# We run a patched copy of this third-party image: its Go program(s) rebuilt from source with newer Go and libraries
+# (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: registry.k8s.io/autoscaling/vpa-recommender:1.8.1
+sourceProxy: registry.jupitertech.net/k8s
+patched: registry.jupitertech.net/homelab/patched/vpa-recommender:1.8.1-patched.20261226
+patchedOn: "2026-12-26"
+patcher: "patch-go: /recommender (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/k8s/autoscaling/vpa-recommender:1.8.1@sha256:edf874b830984d1df9d60f839874eba42de3465051922b929754edc42ea0f69b
+  upstream: registry.jupitertech.net/k8s/autoscaling/vpa-recommender:1.8.1@sha256:edf874b830984d1df9d60f839874eba42de3465051922b929754edc42ea0f69b
+  binary: /recommender
+  repo: https://github.com/kubernetes/autoscaler.git
+  commit: "de59752fd24e25cca63e8e779561b97c9240623a:vertical-pod-autoscaler"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.10@sha256:cfa27959837144bf4649802ba38e59daffd0dd2a7994aa83daaf113285b0f551
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3
+  workdir: /workspace
+  build: |
+    go build -C pkg/recommender -ldflags="-s" -o /tmp/recommender
+  output: /tmp/recommender
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test ./pkg/recommender/... ./common/...
+  sourceDateEpoch: "1792566876"

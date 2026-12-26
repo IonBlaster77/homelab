@@ -1,0 +1,34 @@
+# We run a patched copy of this third-party image: system packages updated (patch-image),
+# then its Go program(s) rebuilt from source with newer Go and libraries
+# (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/mikefarah/yq:4.55.1
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/yq:4.55.1-patched.20261226
+patchedOn: "2026-12-26"
+patcher: "patch-image, then patch-go: /usr/bin/yq (Trivy 0.77.0)"
+# System packages first (patch-image's parameters). On GitHub both steps run
+# together and the result replaces goRebuild.base.
+osPatch:
+  pkgTypes: os
+goRebuild:
+  base: registry.jupitertech.net/dockerhub/mikefarah/yq:4.55.1@sha256:fa87b3ad7c976c0bed64906caf15d7038da29b47d70259a613aa7694de6dc71b
+  upstream: registry.jupitertech.net/dockerhub/mikefarah/yq:4.55.1@sha256:fa87b3ad7c976c0bed64906caf15d7038da29b47d70259a613aa7694de6dc71b
+  binary: /usr/bin/yq
+  repo: https://github.com/mikefarah/yq.git
+  commit: "c445872bc57a912fb752f753abb620fd249f8f09"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /go/src/mikefarah/yq
+  prepare: |
+    git init -q .
+    git fetch -q --depth 1 https://github.com/mikefarah/yq.git refs/tags/v4.55.1:refs/tags/v4.55.1
+    test "$(git rev-parse 'v4.55.1^{commit}')" = c445872bc57a912fb752f753abb620fd249f8f09
+    git reset -q c445872bc57a912fb752f753abb620fd249f8f09
+  build: |
+    go build -ldflags "-s -w" -o /tmp/yq .
+  output: /tmp/yq
+  cgo: "0"
+  test: go test ./...
+  sourceDateEpoch: "1797135999"
