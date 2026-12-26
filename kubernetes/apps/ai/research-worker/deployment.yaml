@@ -29,13 +29,14 @@ spec:
       restartPolicy: Always
       affinity:
         nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values: ["talos3", "talos4"]
+          # Workers only. Installs and downloads land on the node's system
+          # disk, which etcd shares on the control planes: unpacking a 2 GB
+          # scanner database here stalled etcd on talos3 (2026-12-26).
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       containers:
         # Single container, not a sidecar pair: the installed tools (apt-get
         # equivalent) and the sshd that exposes them to Hermes have to live
