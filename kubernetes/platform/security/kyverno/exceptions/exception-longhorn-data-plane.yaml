@@ -1,4 +1,5 @@
-# Longhorn data plane: block devices and iSCSI need privileged access (MS-08).
+# Longhorn data plane: block devices and iSCSI need privileged access (MS-08),
+# and longhorn-manager builds most of these pods itself (MS-13, MS-14).
 ---
 apiVersion: policies.kyverno.io/v1beta1
 kind: PolicyException
@@ -16,7 +17,11 @@ metadata:
       The instance managers, one per node, run every volume's engine and
       replica processes: privileged, as root, with the host's / mounted.
       longhorn-manager creates them (owner: InstanceManager), not the chart.
-      The Longhorn chart (1.13.0) has no setting to change any of it.
+      The Longhorn chart (1.13.1) has no setting to change any of it. MS-13:
+      they write to their root filesystems (sockets, iSCSI and engine binaries
+      copied at start). MS-14: they call the Kubernetes API (Longhorn CRDs,
+      volume attachments), so the token is needed; only the explicit field is
+      missing. Patching longhorn-manager itself would restart it on every node.
     homelab/expires: "2027-11-29"
     homelab/tracking: "policy-remediation.md: Exceptions"
 spec:
@@ -37,6 +42,10 @@ spec:
     - name: restrict-seccomp-strict
       kind: ValidatingPolicy
     - name: restrict-volume-types
+      kind: ValidatingPolicy
+    - name: ms-13-readonly-rootfs
+      kind: ValidatingPolicy
+    - name: ms-14-sa-automount
       kind: ValidatingPolicy
   matchConditions:
     - name: workloads

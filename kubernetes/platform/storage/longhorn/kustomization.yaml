@@ -1,8 +1,19 @@
-# Lists the manifests this folder adds next to the chart. app.yaml and
-# values.yaml are deliberately NOT listed: app.yaml is picked up by the root
-# app, and values.yaml is input to the chart, not a manifest.
+# Renders the Longhorn chart (helmCharts, needs the plugin's --enable-helm) plus
+# this folder's own manifests. app.yaml is deliberately NOT listed: it is
+# picked up by the root app.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+helmCharts:
+  - name: longhorn
+    repo: https://charts.longhorn.io
+    version: 1.13.1
+    releaseName: longhorn
+    namespace: longhorn-system
+    valuesFile: values.yaml
+    includeCRDs: true
+    # The chart only renders its ServiceMonitor when it is told the API exists.
+    apiVersions:
+      - monitoring.coreos.com/v1
 resources:
   # Where backups go, and when
   - setting-orphans-and-balance.yaml
@@ -20,3 +31,142 @@ resources:
   - job-enable-recurring-jobs.yaml
   - httproute.yaml
   - referencegrant.yaml
+# Restricted settings the chart has no values for, on the three Deployments that
+# don't touch disks. Never patch longhorn-manager here without planning it: a
+# change to that DaemonSet restarts the storage manager on every node.
+patches:
+  # UI: nginx already runs as uid 499 and never calls the Kubernetes API. The
+  # two extra emptyDirs are where nginx keeps logs and temp files. TCP probes,
+  # so they don't fill its access log.
+  - target:
+      kind: Deployment
+      name: longhorn-ui
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: longhorn-ui
+      spec:
+        template:
+          spec:
+            automountServiceAccountToken: false
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 499
+              runAsGroup: 486
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+              - name: longhorn-ui
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: [ALL]
+                # Sized 2026-12-26: 7-day peak 14Mi, CPU ~0.
+                resources:
+                  requests:
+                    cpu: 5m
+                    memory: 24Mi
+                readinessProbe:
+                  tcpSocket:
+                    port: http
+                  periodSeconds: 10
+                livenessProbe:
+                  tcpSocket:
+                    port: http
+                  initialDelaySeconds: 15
+                  periodSeconds: 30
+                  failureThreshold: 6
+                volumeMounts:
+                  - name: nginx-log
+                    mountPath: /var/log/nginx
+                  - name: nginx-lib
+                    mountPath: /var/lib/nginx
+            volumes:
+              - name: nginx-log
+                emptyDir: {}
+              - name: nginx-lib
+                emptyDir: {}
+  # Driver deployer: only talks to the API server and longhorn-backend, writes
+  # nothing. No port or health endpoint, so no probes (MS-07 exception).
+  - target:
+      kind: Deployment
+      name: longhorn-driver-deployer
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: longhorn-driver-deployer
+      spec:
+        template:
+          spec:
+            automountServiceAccountToken: true
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65534
+              runAsGroup: 65534
+              seccompProfile:
+                type: RuntimeDefault
+            initContainers:
+              - name: wait-longhorn-manager
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: [ALL]
+                resources:
+                  requests:
+                    cpu: 5m
+                    memory: 24Mi
+            containers:
+              - name: longhorn-driver-deployer
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: [ALL]
+                # Sized 2026-12-26: 7-day peak 12Mi, CPU 1m.
+                resources:
+                  requests:
+                    cpu: 5m
+                    memory: 24Mi
+  # Global manager: talks to the API server and serves health on 9505, writes
+  # nothing.
+  - target:
+      kind: Deployment
+      name: longhorn-global-manager
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: longhorn-global-manager
+      spec:
+        template:
+          spec:
+            automountServiceAccountToken: true
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65534
+              runAsGroup: 65534
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+              - name: longhorn-global-manager
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: [ALL]
+  # MS-19: the chart gives a support-bundle ServiceAccount cluster-admin all
+  # year for a feature used on the rare day a bundle is sent upstream. See
+  # README.md "Support bundles" for how to bring it back for an hour.
+  - target:
+      kind: ClusterRoleBinding
+      name: longhorn-support-bundle
+    patch: |-
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: longhorn-support-bundle
