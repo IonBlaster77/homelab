@@ -1,0 +1,44 @@
+# We run a patched copy of this third-party image: upstream's image with its
+# system packages updated (patch-image), then its Go program rebuilt from source
+# with newer Go and libraries (patch-go). How it works, how to re-patch and the
+# rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/aquasec/trivy:0.77.0
+# Pulled for patching through Harbor's proxy cache
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/trivy:0.77.0-patched.20261226
+patchedOn: "2026-12-26"
+patcher: "patch-image (5 Alpine packages), then patch-go: /usr/local/bin/trivy rebuilt from source (Trivy 0.77.0)"
+# System packages first (patch-image's parameters; source is goRebuild.upstream).
+# On the cluster this is its own run and goRebuild.base is its result; on GitHub
+# both steps run together.
+osPatch:
+  pkgTypes: os
+# The patch-go run (the template's parameters). scripts/ops/patch-go.sh runs it.
+goRebuild:
+  base: registry.jupitertech.net/homelab/patched/trivy:0.77.0-patched.20261226-os@sha256:b6f453b76d34e41f782a1ee102ab268bfe3702cdf569870ae3172ec1201d24a8
+  upstream: registry.jupitertech.net/dockerhub/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  binary: /usr/local/bin/trivy
+  repo: https://github.com/aquasecurity/trivy.git
+  commit: "4443afacf0ed5869ea54462418ba06d9aaecdc0d"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /home/runner/work/trivy/trivy
+  prepare: |
+    # Same paths as upstream's GitHub runner: they end up inside the binary.
+    v=$(go env GOVERSION); d=/opt/hostedtoolcache/go/${v#go}; mkdir -p "$d"
+    mv /usr/local/go "$d/x64"; ln -s "$d/x64" /usr/local/go
+    go env -w GOMODCACHE=/home/runner/go/pkg/mod
+    git init -q .
+    git fetch -q --depth 1 https://github.com/aquasecurity/trivy.git refs/tags/v0.77.0:refs/tags/v0.77.0
+    test "$(git rev-parse 'v0.77.0^{commit}')" = 4443afacf0ed5869ea54462418ba06d9aaecdc0d
+    git reset -q 4443afacf0ed5869ea54462418ba06d9aaecdc0d
+  build: |
+    export GOROOT=$(readlink -f /usr/local/go)
+    go build -ldflags "-s -w -extldflags '-static' -X github.com/aquasecurity/trivy/pkg/version/app.ver=0.77.0" -o /tmp/trivy ./cmd/trivy/
+  output: /tmp/trivy
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test -short -timeout 8m ./pkg/... ./internal/...
+  sourceDateEpoch: "1796119258"

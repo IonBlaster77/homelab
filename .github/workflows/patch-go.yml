@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
       - id: list
         env:
-          RECIPES: ${{ inputs.recipes || 'kubernetes/platform/security/kyverno/supply-chain/kyverno.patch.yaml' }}
+          RECIPES: ${{ inputs.recipes || 'kubernetes/platform/security/trivy-operator/supply-chain/trivy.patch.yaml kubernetes/platform/databases/cnpg-barman-cloud/supply-chain/plugin-barman-cloud.patch.yaml' }}
         run: |
           set -euo pipefail
           read -ra list <<<"$RECIPES"
@@ -67,7 +67,7 @@ jobs:
         recipe: ${{ fromJSON(needs.plan.outputs.recipes) }}
     name: build ${{ matrix.recipe.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
     services:

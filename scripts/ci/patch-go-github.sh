@@ -7,6 +7,10 @@
 # BuildKit/Trivy image and env), so both places build the same way and one
 # recipe gives the same image digest in both.
 #
+# Recipes with an `osPatch` section (system packages updated first, the cluster's
+# patch-image) get that step here too, read from workflowtemplate-patch-image.yaml;
+# its result replaces goRebuild.base, which only the cluster can reach.
+#
 # Only the image names differ. A GitHub runner can't reach Harbor, so its proxy
 # and homelab names become the registries behind them (same digests), and the
 # result goes to a throwaway registry on the runner. A separate job, which runs
@@ -19,6 +23,8 @@ recipe=$1 out=$2
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 wf=$repo/kubernetes/platform/system/argo-workflows
 tpl=$wf/workflowtemplate-patch-go.yaml
+os_tpl=$wf/workflowtemplate-patch-image.yaml
+os_base=
 mkdir -p "$out"; out=$(cd "$out" && pwd)
 
 public() { sed -e 's#^registry\.jupitertech\.net/dockerhub/#docker.io/#' \
@@ -32,6 +38,7 @@ param() {
   case $1 in
     target) v=$(yq -r '.patched' "$recipe"); v=${v%@*}; echo "localhost:5000/${v#registry.jupitertech.net/homelab/}"; return ;;
     push) echo true; return ;;
+    base) if [ -n "$os_base" ]; then echo "$os_base"; return; fi ;;
   esac
   v=$(k=$1 yq -r '.goRebuild[strenv(k)] // ""' "$recipe")
   if [ -z "$v" ]; then
@@ -66,17 +73,63 @@ step() {
   for name in $(compgen -v S_); do unset "$name"; done
 }
 
-work=$(mktemp -d); chmod 0777 "$work"
-echo "recipe: ${recipe#"$repo"/}"
-echo "target: $(param target)"
-step build --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
-  --security-opt systempaths=unconfined 2>&1 | tee "$out/build.log"
+# os_param <name>: patch-image parameter: recipe's osPatch, else the template's default
+os_param() {
+  local v
+  case $1 in
+    source) v=$(param upstream) ;;
+    target) v=$(param target)-os ;;
+    *) v=$(k=$1 yq -r '.osPatch[strenv(k)] // ""' "$recipe")
+       [ -n "$v" ] || v=$(k=$1 yq -r 'select(.kind == "WorkflowTemplate") | .spec.arguments.parameters[] | select(.name == strenv(k)) | .value' "$os_tpl") ;;
+  esac
+  # These are pasted into the script (as Argo does), so allow plain values only.
+  [[ $v =~ ^[A-Za-z0-9._:/@,-]*$ ]] || { echo "osPatch.$1: unexpected characters" >&2; exit 1; }
+  printf '%s' "$v"
+}
+
+# os_step <yq path of the container> <docker args...>
+os_step() {
+  local c=$1 img script name value args=() p
+  shift
+  img=$(yq -r "select(.kind == \"WorkflowTemplate\") | $c | .image" "$os_tpl")
+  script=$(yq -r "select(.kind == \"WorkflowTemplate\") | $c | .args[0]" "$os_tpl")
+  while [[ $script =~ \{\{workflow\.parameters\.([A-Za-z]+)\}\} ]]; do
+    p=${BASH_REMATCH[1]}; value=$(os_param "$p")
+    script=${script//"{{workflow.parameters.$p}}"/$value}
+  done
+  while IFS=$'\t' read -r name value; do [ -z "$name" ] || args+=(-e "$name=$value"); done \
+    < <(yq -r "select(.kind == \"WorkflowTemplate\") | $c | .env // [] | .[] | [.name, .value] | @tsv" "$os_tpl")
+  docker run --rm --network host --user 1000:1000 -v "$work:/work" -v "$tools:/tools" "${args[@]}" "$@" \
+    --entrypoint sh "$img" -euc "$script"
+}
 
 tpls=$(mktemp -d); chmod 0755 "$tpls"
-f=$(grep -l 'name: patch-image-templates' "$wf"/*.yaml | xargs grep -l 'kind: ConfigMap' | head -1)
 for k in findings.tpl packages.tpl; do
-  k=$k yq -r 'select(.kind == "ConfigMap" and .metadata.name == "patch-image-templates") | .data[strenv(k)]' "$f" > "$tpls/$k"
+  k=$k yq -r 'select(.kind == "ConfigMap" and .metadata.name == "patch-image-templates") | .data[strenv(k)]' "$os_tpl" > "$tpls/$k"
+  [ -s "$tpls/$k" ] || { echo "no $k in $os_tpl" >&2; exit 1; }
 done
+sandbox=(--security-opt seccomp=unconfined --security-opt apparmor=unconfined --security-opt systempaths=unconfined)
+
+echo "recipe: ${recipe#"$repo"/}"
+echo "target: $(param target)"
+
+if [ "$(yq '.osPatch | tag' "$recipe")" = '!!map' ]; then
+  work=$(mktemp -d) tools=$(mktemp -d); chmod 0777 "$work" "$tools"
+  t='.spec.templates[] | select(.name == "patch")'
+  os_step "$t | .initContainers[] | select(.name == \"fetch-copa\")"
+  os_step "$t | .initContainers[] | select(.name == \"report\")"
+  os_step "$t | .container" "${sandbox[@]}" 2>&1 | tee "$out/os-patch.log"
+  os_step '.spec.templates[] | select(.name == "verify") | .container' -v "$tpls:/tpl:ro" 2>&1 | tee "$out/os-verify.log"
+  t=$(os_param target)
+  d=$(curl -fsSI -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.index.v1+json' \
+    "http://localhost:5000/v2/$(sed -E 's#^localhost:5000/(.*):([^:]+)$#\1/manifests/\2#' <<<"$t")" | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" {print $2}')
+  [[ $d =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "no digest for $t" >&2; exit 1; }
+  os_base=$t@$d
+  echo "base with updated packages: $os_base"
+fi
+
+work=$(mktemp -d); chmod 0777 "$work"
+step build "${sandbox[@]}" 2>&1 | tee "$out/build.log"
 step verify -v "$tpls:/tpl:ro" 2>&1 | tee "$out/verify.log"
 
 t=$(param target)
