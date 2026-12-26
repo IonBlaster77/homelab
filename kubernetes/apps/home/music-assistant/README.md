@@ -44,17 +44,37 @@ it by service name.
 
 ## Before the first speakers
 
-What each kind needs that the pod doesn't have today:
+The goal (2026-12-27): iPhones and other devices AirPlay to every zone.
+Upstream only supports the server, players and phones on **one VLAN**, so the
+plan is to give this pod its own address on the house VLAN (110) and put the
+speakers there too.
 
-- **Sendspin (the ESP32 zones) and Chromecast:** a LoadBalancer IP for ports
-  8095, 8097 (audio streams) and 8927 (Sendspin), that IP set as the stream
-  server's published address, and network rules both ways for the speakers'
-  VLAN. Finding them automatically needs mDNS repeated between VLANs, which
-  host networking on VLAN 20 never gave either; otherwise add them by address.
-- **AirPlay:** speakers send timing traffic back to the server's own address,
-  so expect to need a real LAN address. Either set `hostNetwork: true` again
-  (keep it non-root: only the PTP clock is lost, and it falls back to NTP), or
-  give the pod its own LAN interface. Test with one speaker first. Both need
-  the policy exception back, or a new one.
-- **Home Assistant:** an egress rule in its namespace and an ingress rule here,
-  both for port 8095.
+**`hostNetwork` is not the way back.** The nodes are only on VLAN 20, so phones
+on VLAN 110 never saw it. Giving a node a VLAN 110 address instead could send
+its replies to house devices, DNS included, around the router.
+
+How each kind of speaker gets AirPlay:
+
+- **Native AirPlay (WiiM, HomePod, Apple TV):** phones play to it directly.
+  Music Assistant only needs to reach it for grouping.
+- **ESP32 zones (Sendspin):** they can't receive AirPlay. The AirPlay Receiver
+  plugin (alpha) announces each chosen player or group to phones and passes
+  the audio on. Expect about 5 seconds of delay: fine for music, not for video.
+
+What has to be built (nothing here is tested yet):
+
+1. VLAN 110 tagged on the workers' switch ports, and a VLAN interface with no
+   address on each worker (Talos config).
+2. A second pod interface on that VLAN (macvlan through Multus, which isn't
+   installed). Cilium must allow a second CNI (`cni.exclusive: false`), and
+   Multus itself is privileged, so it needs its own policy exception.
+3. A fixed address outside the router's DHCP range, set in Music Assistant as
+   the published address.
+4. Test one speaker and one iPhone before building more zones.
+
+Cilium network policies don't cover that second interface: anything on VLAN 110
+can reach every port the pod listens on, including the web page on 8095
+without Cloudflare Access. Finish first-time setup and set a login first.
+
+**Home Assistant** also needs an egress rule in its namespace and an ingress
+rule here, both for port 8095.
