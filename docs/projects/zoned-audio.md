@@ -233,6 +233,9 @@ speaker-agnostic.
 
 ## Networking / Infrastructure — unresolved
 
+- **Music Assistant has no LAN access since 2026-12-26** (it had no speakers).
+  Read "Before the first speakers" in its
+  [README](../../kubernetes/apps/home/music-assistant/README.md) before zone 1.
 - **mDNS across IoT/server VLANs** — Sendspin discovery needs it, or fall back to manual IP
   + DHCP reservations per endpoint. **Decide before scaling past zone 1–2.** This interacts
   with the open question about MikroTik likely being the real DHCP server rather than Kea

@@ -22,4 +22,4 @@ results:
   before: {fixable: 50}
   after: {fixable: 1}
   remaining: "one Python library (setuptools): upstream"
-check: "http://10.77.20.14:8095/info answers; all providers load; players appear"
+check: "https://music.jupitertech.net loads; all providers load in the pod log"
