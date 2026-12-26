@@ -9,7 +9,7 @@
 # new version (or drop the patch if upstream is clean) and update `patched` and
 # the manifest in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/nzbget:v26.3-ls277
+upstreamImage: ghcr.io/linuxserver/nzbget:v26.3-ls278
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:e9e77ee1f651ed67d1b05dac6dbbac0e07ef59d0fde0a18b82f11ca5475bcd47
 patched: registry.jupitertech.net/homelab/patched/nzbget:v26.3-ls277-patched.20261223@sha256:ecfd4ef9e375c87f4b5b7c9dea74469d22ec4acfb708b47b20900e6f5154fb33
