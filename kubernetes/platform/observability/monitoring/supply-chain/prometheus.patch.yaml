@@ -18,7 +18,7 @@ goRebuild:
   workdir: /app
   prepare: |
     git init -q .
-    git fetch -q --depth 1 https://github.com/prometheus/prometheus.git refs/tags/v3.17.0:refs/tags/v3.17.0
+    git fetch -q --no-tags --depth 1 https://github.com/prometheus/prometheus.git refs/tags/v3.17.0:refs/tags/v3.17.0
     test "$(git rev-parse 'v3.17.0^{commit}')" = 09044a3c117f4690a75518ae0ef591a9c7181939
     git reset -q 09044a3c117f4690a75518ae0ef591a9c7181939
     # Upstream's own web pages for this release, embedded in the program.
@@ -26,6 +26,9 @@ goRebuild:
     echo "7ccce00ce1179e1b9efb28c82b63b6bed11b6503be9a371cb364f6be9cb84d01  /tmp/ui.tgz" | sha256sum -c -
     tar -xzf /tmp/ui.tgz -C web/ui
     bash scripts/compress_assets.sh
+    # Upstream's build folder held untracked files (its web page download), so Go
+    # stamped it "+dirty"; and only the v3 tag, not v0.317.0 on the same commit.
+    touch untracked-as-upstream
   build: |
     go build -o /tmp/prometheus -ldflags "-X github.com/prometheus/common/version.Version=3.17.0 -X github.com/prometheus/common/version.Revision=09044a3c117f4690a75518ae0ef591a9c7181939 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@3af7b7cf674a -X github.com/prometheus/common/version.BuildDate=20261211-08:25:24  -extldflags '-static'" -tags netgo,builtinassets ./cmd/prometheus
     go build -o /tmp/promtool -ldflags "-X github.com/prometheus/common/version.Version=3.17.0 -X github.com/prometheus/common/version.Revision=09044a3c117f4690a75518ae0ef591a9c7181939 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@3af7b7cf674a -X github.com/prometheus/common/version.BuildDate=20261211-08:25:24  -extldflags '-static'" -tags netgo,builtinassets ./cmd/promtool
