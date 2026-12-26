@@ -390,10 +390,17 @@ scripts/ops/patch-go.sh local <recipe.patch.yaml>...    # on the cluster instead
 - **One set of steps.** `scripts/ci/patch-go-github.sh` holds no build steps: it
   reads the scripts, images and settings from the cluster's WorkflowTemplates and
   only changes the image names (GitHub can't reach Harbor).
-- **System packages.** A recipe with an `osPatch` section gets the patch-image step
-  too. On the cluster that is its own run, and `goRebuild.base` is its result.
 - **What isn't there:** patch-photon, patch-python and patch-dotnet, and recipes
   whose base is one of our own private images.
+- **System packages and Dockerfiles too** (since 2026-12-27). Besides `goRebuild`,
+  a recipe can have `osPatch: {}` (the patch-image steps; on the cluster that is its
+  own run, and `goRebuild.base` is its result) and/or `build: {context:
+  <folder beside the recipe>}` (a Dockerfile starting `ARG BASE`, which gets the
+  previous step's result). `source:` is then the upstream image, pinned by digest.
+  Photon images (Harbor's own) still build on the cluster only.
+- **Our patched build tools.** The templates run our private copies of BuildKit and
+  Trivy, which a runner can't pull. The script swaps in the upstream image from
+  that tool's recipe.
 - **Getting images in.** Builds stay on GitHub for 3 days. `import` checks each
   digest and pushes to Harbor from a short-lived pod that has the build pods' login;
   Harbor then copies it to GHCR, private, as for cluster builds.
