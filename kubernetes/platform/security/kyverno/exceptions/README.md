@@ -39,7 +39,7 @@ stop honouring it on that date).
 | `exception-cilium.yaml` | cilium-privileged | cilium, cilium-envoy, cilium-operator | 14 Pod Security rules | 30 | 2027-11-29 |
 | | cilium-writable-root | cilium, cilium-envoy | MS-13 | 2 | 2027-06-21 |
 | `exception-longhorn-data-plane.yaml` | longhorn-data-plane | longhorn-manager, CSI plugin, engine image, 4 CSI sidecars, daily/hourly/weekly backup, instance managers (one per node) | 8 Pod Security rules, MS-13, MS-14 | ~160 | 2027-11-29 |
-| `exception-alloy.yaml` | alloy-node-logs | alloy | 6 rules (host path, root) | 6 | 2027-11-29 |
+| `exception-alloy.yaml` | alloy-node-logs | alloy | host path, volume types (non-root since 2026-12-26) | 2 | 2027-11-29 |
 | `exception-node-exporter.yaml` | node-exporter-host | node-exporter | host namespaces, host path, host ports, volume types | 4 | 2027-11-29 |
 | `exception-talos-control-plane.yaml` | talos-control-plane | kube-apiserver, kube-controller-manager, kube-scheduler mirror pods on talos1-3 | host namespaces, host path, host probes, volume types | 33 | 2027-12-13 |
 | `exception-music-assistant.yaml` | music-assistant-hostnetwork | music-assistant | host namespaces, non-root (2026-12-21, PTP ports) | 2 | 2027-11-29 |
@@ -47,7 +47,7 @@ stop honouring it on that date).
 | `exception-probes.yaml` | probes-no-chart-setting | hubble-ui (backend) | MS-07 | 1 | **2027-06-15** |
 | | probes-nothing-to-probe | node-uncordon (pause), unpackerr (web server off) | MS-07 | 2 | 2027-12-15 |
 | `exception-rbac.yaml` | rbac-wildcards-by-design | argocd-application-controller, argocd-server, longhorn-role, Role longhorn | MS-20 | 4 | 2027-11-29 |
-| | operators-read-secrets | cert-manager ×6, CNPG, Barman Cloud, cilium-operator, trivy-operator, Prometheus operator, longhorn-role, longhorn-csi-secret-role | MS-22 | 13 | 2027-11-29 |
+| | operators-read-secrets | cert-manager ×6, CNPG, Barman Cloud, cilium-operator, Prometheus operator, longhorn-role, longhorn-csi-secret-role | MS-22 | 12 | 2027-11-29 |
 | `exception-api-users.yaml` | cnpg-instance-api-token | every CNPG Postgres pod (matched by its controller owner, a postgresql.cnpg.io Cluster) | MS-14 | 40 pods / 20 clusters | 2027-12-21 |
 | `exception-longhorn-hardening.yaml` | longhorn-image-digest | everything on Longhorn's own images (all components except the UI) | MS-17 | ~30 | **2027-06-21** |
 | | longhorn-requests-no-setting | instance managers, engine image, 4 recurring jobs, longhorn-manager (pre-pull init) | MS-03 | 12 | **2027-06-21** |
@@ -82,8 +82,10 @@ stop honouring it on that date).
    `kyverno apply --cluster -n <ns> -e exception-probes.yaml`: exactly the
    8 intended results moved Fail -> Skip; monitoring, argocd and hermes were
    unchanged.
-3. **gluetun** is excepted per workload, so the qbittorrent container is
-   also covered for the same four rules (it doesn't need them today).
+3. **gluetun** is excepted per workload, but only while every other container
+   in the pod is non-root, read-only and without capabilities (a match
+   condition since 2026-12-26). `cilium-privileged` has the same kind of guard
+   for cilium-operator.
    MS-13 was added on 2026-12-21: gluetun edits `/etc/passwd` and
    `/etc/resolv.conf` at startup. The qbittorrent container runs read-only.
    `cilium-writable-root` (MS-13, agent and Envoy) matches by exact

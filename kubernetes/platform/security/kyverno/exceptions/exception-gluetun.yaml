@@ -1,7 +1,7 @@
 # qbittorrent's gluetun sidecar: NET_ADMIN and /dev/net/tun for the VPN tunnel,
-# and root to use them (MS-08), and a writable root (MS-13, 2026-12-21). Note: per-workload, so it also covers the
-# qbittorrent container for these rules; that container itself runs non-root
-# with no capabilities.
+# and root to use them (MS-08), and a writable root (MS-13, 2026-12-21).
+# The exception stops applying if any container but gluetun loses its own
+# hardening (matchConditions).
 ---
 apiVersion: policies.kyverno.io/v1beta1
 kind: PolicyException
@@ -42,3 +42,11 @@ spec:
     - name: workloads
       expression: >-
         object.metadata.namespace == 'media' && ['qbittorrent'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
+    # Every container except gluetun must meet the rules by itself.
+    - name: only-gluetun-is-privileged
+      expression: >-
+        object.spec.?template.?spec.orValue(object.spec).containers.all(c, c.name == 'gluetun' ||
+        (c.?securityContext.?runAsNonRoot.orValue(false) &&
+        c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false &&
+        c.?securityContext.?readOnlyRootFilesystem.orValue(false) &&
+        'ALL' in c.?securityContext.?capabilities.?drop.orValue([])))
