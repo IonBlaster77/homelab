@@ -204,10 +204,13 @@ prometheus:
     # MS-17: pinned by digest. The operator needs a plain version, and the
     # chart copies the tag into it unless `version` is set, so keep `version`
     # equal to the tag without the digest (renovate.json bumps both together).
+    # Our patched copy (supply-chain/prometheus.patch.yaml). Rollback: quay.io
+    # prometheus/prometheus v3.17.0-distroless@sha256:
+    # 733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7
     image:
-      registry: quay.io
-      repository: prometheus/prometheus
-      tag: "v3.17.0-distroless@sha256:733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7"
+      registry: ghcr.io
+      repository: ionblaster77/patched/prometheus
+      tag: "v3.17.0-distroless-patched.20261226@sha256:667997c6b9559db215326a60dabe94e7098d5d7222c0f999e026bac6cb6105c8"
     # renovate: datasource=github-releases depName=prometheus/prometheus
     version: v3.17.0-distroless
     # MS-07: the operator adds the config-reloader sidecar with no probes. It
