@@ -28,7 +28,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: searxng
-          image: searxng/searxng:2026.12.20-a2522c85b@sha256:28f72cb4c9b3c6d3e9cf597c76ffb73dbb29d17af5bf666a99d8dae41fe06774
+          image: searxng/searxng:2026.12.25-f37dc91c1@sha256:9efabcf4302db415ea9fcd42450ac1e1d670356f07a879b45769f816bdd2fa60
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

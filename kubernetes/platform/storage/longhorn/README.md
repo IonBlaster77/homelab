@@ -8,7 +8,7 @@ schedule, and serves the Kubernetes snapshot API.
 | | |
 |---|---|
 | **URL** | https://longhorn.jupitertech.net (Authentik login, members of `authentik Admins`). Emergency: **https://10.77.20.51** (local user `breakglass`, password in Bitwarden) |
-| **Chart** | [`longhorn`](https://github.com/longhorn/charts) from `charts.longhorn.io`, version pinned in `app.yaml` |
+| **Chart** | [`longhorn`](https://github.com/longhorn/charts) from `charts.longhorn.io`, version pinned in `kustomization.yaml` |
 | **Namespace** | `longhorn-system` (PSA `privileged`, set by `managedNamespaceMetadata`) |
 | **Storage** | It *is* the storage: two disk pools per node, `ssd` (`/var/lib/longhorn`, ~200 GB) and `nvme` (`/var/lib/longhorn-nvme`, ~246 GB) |
 | **Backups** | NAS `nfs://10.77.20.20:/volume1/longhorn-backups`: hourly (keep 24) and daily at 02:00 Adelaide (keep 30) |
@@ -18,9 +18,9 @@ schedule, and serves the Kubernetes snapshot API.
 
 | File | What it is |
 |---|---|
-| `app.yaml` | Argo CD Application with two sources: the chart, and this folder. Not Server-Side Apply; has `ignoreDifferences` |
+| `app.yaml` | Argo CD Application: this folder, which also renders the chart (`helmCharts` in `kustomization.yaml`). Not Server-Side Apply; has `ignoreDifferences` |
 | `values.yaml` | 3 replicas, control-plane tolerations, node-down pod deletion, disk pools from node labels, automatic engine upgrades, the NAS backup target (`defaultBackupStore`, no credentials for NFS), metrics |
-| `kustomization.yaml` | Lists this folder's own manifests |
+| `kustomization.yaml` | Renders the chart, lists this folder's own manifests, and patches what the chart has no values for (UI, driver deployer, global manager) |
 | `recurringjob.yaml` | one backup per hour: `hourly-backup` every hour except 16:00 UTC (kept 12), `daily-backup` at 16:00 Mon–Sat (kept 14), `weekly-backup` at 16:00 Sun (kept 8); `weekly-trim` (filesystem trim of every volume) Sun 18:30 UTC |
 | `storageclass-ssd.yaml` | `longhorn-ssd`, the **cluster default** class (SSD pool) |
 | `storageclass-nvme.yaml` | `longhorn-nvme`, opt-in fast class (NVMe pool) for databases |
@@ -78,6 +78,12 @@ reads it on the next request, about a minute after the sync.
   uninstall Job refuses to remove Longhorn. It is the only thing standing
   between an accidental Application deletion and every volume in the
   cluster. Never set it to `true` unless you really mean to uninstall.
+- **Support bundles need cluster-admin back first.** The chart binds the
+  `longhorn-support-bundle` ServiceAccount to cluster-admin permanently; we
+  drop that binding (MS-19). To make a bundle, run
+  `kubectl create clusterrolebinding longhorn-support-bundle --clusterrole=cluster-admin --serviceaccount=longhorn-system:longhorn-support-bundle`,
+  generate and download it, then
+  `kubectl delete clusterrolebinding longhorn-support-bundle`.
 - **Orphans are deleted automatically** (`setting-orphans-and-balance.yaml`).
   Before that, 30 leftover replica folders filled talos4's SSD to Longhorn's
   90% disk-pressure line, and v1.7 then retried an impossible same-node

@@ -132,14 +132,15 @@ image:
   # Longhorn UI: our Copacetic-patched copy (OS packages), pilot 2026-11-29,
   # run from its GHCR copy so it starts while Harbor is down. Upstream,
   # results and rollback: supply-chain/longhorn-ui.patch.yaml.
-  # The chart builds <registry>/<repository>:<tag> (no digest). Re-patch
+  # The chart builds <registry>/<repository>:<tag>, so the digest goes in the
+  # tag (MS-17). Re-patch
   # with each upstream UI release; the UI runs ahead of the chart (v1.13.1
   # UI on the 1.13.0 chart only adds build-dependency fixes).
   longhorn:
     ui:
       registry: ghcr.io
       repository: ionblaster77/patched/longhorn-ui
-      tag: v1.13.1-patched.20261219
+      tag: "v1.13.1-patched.20261219@sha256:47f48f3cd05ab4c1081c47fae62bab74c5e39d3f43456dcbbc1a3c3ab124f961"
 csi:
   kubeletRootDir: /var/lib/kubelet
 service:

@@ -1,0 +1,53 @@
+# MS-10 for the two namespaces the rest of the cluster stands on (decided
+# 2026-12-23). Only the "has a default deny" check is excepted: narrower
+# policies for single pods there are still welcome.
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: longhorn-no-default-deny
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Every volume in the cluster runs through longhorn-system. Its engines and
+      replicas talk to each other across all nodes on ports Longhorn assigns
+      as volumes attach (about 2,000 different connections seen in two weeks),
+      so a default deny would have to allow nearly everything between them. One
+      missed port could stop volumes attaching or replicas rebuilding, for
+      every app at once, including during a node failure. The UI is the part
+      people reach, and it gets its own policy (PR 1200).
+    homelab/expires: "2027-12-23"
+    homelab/tracking: "policy-remediation.md: MS-10"
+spec:
+  expiresAt: "2027-12-23T00:00:00Z"
+  policyRefs:
+    - name: ms-10-netpol
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: namespace
+      expression: >-
+        object.kind == 'Namespace' && object.metadata.name == 'longhorn-system'
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: kube-system-no-default-deny
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      kube-system holds cluster DNS (CoreDNS), Cilium and the Talos control
+      plane. Cilium, its Envoy and the control-plane pods use the host network,
+      which these policies don't reach (the host firewall is off), so a default
+      deny would mostly affect CoreDNS, metrics-server and Hubble. A mistake
+      there stops DNS for every pod, including the tools used to undo it.
+    homelab/expires: "2027-12-23"
+    homelab/tracking: "policy-remediation.md: MS-10"
+spec:
+  expiresAt: "2027-12-23T00:00:00Z"
+  policyRefs:
+    - name: ms-10-netpol
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: namespace
+      expression: >-
+        object.kind == 'Namespace' && object.metadata.name == 'kube-system'

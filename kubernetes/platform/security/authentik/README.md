@@ -28,8 +28,15 @@ Gateway, so Authentik is only involved for apps that use it themselves.
 | `httproute.yaml`, `referencegrant.yaml` | `auth.jupitertech.net` via the Gateway, for LAN access (remote access arrives through cloudflared directly) |
 | `configmap-blueprint-longhorn.yaml` | Blueprint: the Longhorn login (proxy provider, application, admins only, embedded outpost). It lists every proxy provider on the outpost, so add new ones there |
 | `service-ldap.yaml`, `service-radius.yaml` | LoadBalancers on 10.77.20.61 (LDAP) and .62 (RADIUS), for outposts that don't exist yet |
+| `networkpolicy.yaml` | Default deny, plus what each part connects to. Its header has the emergency undo |
 
 ## Gotchas
+
+- **A new app that signs in through Authentik needs two rules:** its own
+  egress to the Authentik server pods on 9000, and an entry in
+  `networkpolicy.yaml` here. Without the first, the Gateway answers 403 when
+  the app calls `auth.jupitertech.net`. A new outpost or an SMTP server needs
+  a rule here too.
 
 - **Remote access depends on this, by design.** Every remote login must be
   Authentik username + password + 2FA. There is deliberately **no fallback

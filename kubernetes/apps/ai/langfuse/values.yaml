@@ -8,7 +8,7 @@ langfuse:
   web:
     image:
       repository: docker.io/langfuse/langfuse
-      tag: "4.101.0@sha256:2ef659faba46c8ed4c1851ccd492ecc50023a75c6dafbc0de7445735422a403a"
+      tag: "4.105.0@sha256:14eefe28e9c080dc89a85e696b01f7916896b6923081a2f74f2d609a71820e87"
     resources:
       requests:
         cpu: 150m
@@ -50,7 +50,7 @@ langfuse:
   worker:
     image:
       repository: docker.io/langfuse/langfuse-worker
-      tag: "4.101.0@sha256:b41f4057dcb135b8bacfe71991d8a8ccbb92641e018c1f7d17f494c4effafc98"
+      tag: "4.105.0@sha256:fe46d6eee9927af6434782fd02cb42a75cce64c317abb2fe270575051d7c3ea6"
     resources:
       requests:
         cpu: 150m

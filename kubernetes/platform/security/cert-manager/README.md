@@ -9,7 +9,7 @@ Cloudflare API, Let's Encrypt checks it, and the record is removed.
 | | |
 |---|---|
 | **URL** | None |
-| **Chart** | [`cert-manager`](https://cert-manager.io/docs/installation/helm/) from `charts.jetstack.io`, version pinned in `app.yaml` |
+| **Chart** | [`cert-manager`](https://cert-manager.io/docs/installation/helm/) from `charts.jetstack.io`, version pinned in `kustomization.yaml` |
 | **Namespace** | `cert-manager` |
 | **Storage** | None (certificates are stored as Secrets) |
 | **Depends on** | Cloudflare API, Let's Encrypt, public DNS (1.1.1.1 / 8.8.8.8) |
@@ -18,7 +18,7 @@ Cloudflare API, Let's Encrypt checks it, and the record is removed.
 
 | File | What it is |
 |---|---|
-| `app.yaml` | Argo CD Application with two sources: the chart, and this folder. Server-Side Apply |
+| `app.yaml` | Argo CD Application: this folder, which also renders the chart (`helmCharts` in `kustomization.yaml`). Server-Side Apply |
 | `values.yaml` | Installs the CRDs, uses public resolvers for DNS-01, control-plane tolerations, Prometheus ServiceMonitor |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `secret-cloudflare.sops.yaml` | `cloudflare-api-token`: a Cloudflare token scoped to DNS edits (SOPS/age encrypted) |

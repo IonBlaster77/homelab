@@ -13,13 +13,13 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.13",
+    "@hono/node-server": "2.2.0",
     "drizzle-orm": "0.45.4",
-    "hono": "5.0.4",
+    "hono": "5.0.5",
     "pg": "8.23.1"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite": "0.6.4",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "drizzle-kit": "0.31.11",

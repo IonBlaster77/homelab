@@ -1,8 +1,8 @@
 # Kyverno: policy engine for the manifest standards (MS-xx rules in
 # docs/projects/manifest-standards.md). Phase 0, AUDIT ONLY: it reports what
-# breaks the standards as PolicyReports and never blocks anything. Three
-# sources: the engine chart, the upstream Pod Security Standards policies,
-# and this folder (our own policies, network policies). See README.md.
+# breaks the standards as PolicyReports and never blocks anything. Two
+# sources: the upstream Pod Security Standards policies, and this folder (the
+# engine chart, our own policies, network policies). See README.md.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -14,17 +14,9 @@ metadata:
 spec:
   project: homelab
   sources:
-    # Chart 3.10.0 = Kyverno v1.20.0. 1.20 no longer runs the legacy
-    # ClusterPolicy kind; every policy here is a CEL ValidatingPolicy.
-    - repoURL: https://kyverno.github.io/kyverno/
-      chart: kyverno
-      targetRevision: 3.10.0
-      helm:
-        releaseName: kyverno
-        valueFiles:
-          - $values/kubernetes/platform/security/kyverno/values.yaml
     # Pod Security Standards (baseline + restricted) as ValidatingPolicies.
-    # Same release line as the engine: bump both together.
+    # Same release line as the engine (helmCharts in kustomization.yaml):
+    # bump both together.
     - repoURL: https://kyverno.github.io/kyverno/
       chart: kyverno-policies
       targetRevision: 3.10.0
@@ -32,8 +24,11 @@ spec:
         releaseName: kyverno-policies
         valueFiles:
           - $values/kubernetes/platform/security/kyverno/values-policies.yaml
-    # This folder: our policies and network policies via kustomization.yaml,
-    # and, as ref "values", the values files for the charts above.
+    # This folder: the engine chart (3.10.0 = Kyverno v1.20.0, which no longer
+    # runs the legacy ClusterPolicy kind; every policy here is a CEL
+    # ValidatingPolicy), our policies and network policies via
+    # kustomization.yaml, and, as ref "values", the values file for the chart
+    # above.
     - repoURL: https://github.com/IonBlaster77/homelab.git
       targetRevision: HEAD
       path: kubernetes/platform/security/kyverno

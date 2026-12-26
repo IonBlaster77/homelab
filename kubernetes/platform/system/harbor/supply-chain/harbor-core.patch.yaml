@@ -1,28 +1,77 @@
 # We run a patched copy of this third-party image: upstream's image with its
 # fixable Photon OS packages updated by patch-photon (copa has no Photon
-# support). How it works, how to re-patch and the rules:
-# docs/projects/image-patching.md, "Photon OS images".
+# support), and its Go program (/harbor/harbor_core) rebuilt from source with
+# newer libraries by patch-go. How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md, "Photon OS images" and "Go programs".
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/harbor-core, same digest),
 # so Harbor can start when it can't pull from itself.
-# Rollback: set the image in ../values.yaml back to upstreamImage and sync.
+# Rollback: the OS-only patch in ../values.yaml, tag
+# v2.16.0-patched.20261214@sha256:dfb1200ed0221d06cf378fc837f0666a01d67097fec49f174891a0e012068774,
+# or upstreamImage. Same Harbor version, so no database changes either way.
 # Upstream release: Renovate bumps upstreamImage together with the chart
-# (group "harbor"); re-run patch-photon for the new tag and update `patched`
-# (and the .changes.txt) in the same PR.
+# (group "harbor"); re-run patch-photon for the new tag, then patch-go with
+# goRebuild updated (commit, -X strings, swagger version, fixes still needed;
+# drop it if upstream has them), and update `patched` and the changes files in
+# the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/goharbor/harbor-core:v2.16.0
 # Pulled for patching through Harbor's Docker Hub proxy cache
 sourceProxy: registry.jupitertech.net/dockerhub
 source: registry.jupitertech.net/dockerhub/goharbor/harbor-core:v2.16.0@sha256:0cf4b2269955cb88b0617518573426383705cc9ed54af2801a0a26afc95a3a71
-patched: registry.jupitertech.net/homelab/patched/harbor-core:v2.16.0-patched.20261214@sha256:dfb1200ed0221d06cf378fc837f0666a01d67097fec49f174891a0e012068774
-patchedOn: "2026-12-14"
-patcher: "patch-photon: tdnf update of the packages with fixable OS findings (Trivy 0.77.0)"
+patched: registry.jupitertech.net/homelab/patched/harbor-core:v2.16.0-patched.20261223@sha256:e81cfd16572d72a8aae30e7e8e012989e233c3fcf87e9cd1193386f9f9a25bbd
+patchedOn: "2026-12-23"
+patcher: "patch-photon: tdnf update of the packages with fixable OS findings, then patch-go: /harbor/harbor_core rebuilt from source (Trivy 0.77.0)"
+# The patch-go run, exactly as submitted (the template's parameters).
+goRebuild:
+  # patch-photon's output for this run
+  base: registry.jupitertech.net/homelab/patched/harbor-core:v2.16.0-patched.20261223-os@sha256:8e414fe8ef1bc1128e2c1bfe4bc17c98000759372c509380763e89f77f15fcc7
+  upstream: registry.jupitertech.net/dockerhub/goharbor/harbor-core:v2.16.0@sha256:0cf4b2269955cb88b0617518573426383705cc9ed54af2801a0a26afc95a3a71
+  binary: /harbor/harbor_core
+  repo: https://github.com/goharbor/harbor.git
+  # Tag v2.16.0; the binary carries its short form (version.GitCommit).
+  # ":src" checks out only that directory, where Harbor's go.mod is.
+  commit: "e69b1bfab9c945cdbddf74d04d19200011108af0:src"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.3@sha256:e519d3b0a5b285e5aa53ab9eef02bc6bbb9cb04608389b743a136a9ce75f0d1e
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  # Upstream's Makefile builds in /harbor/src/core without -trimpath, so
+  # these paths must match for the as-is rebuild to be identical.
+  workdir: /harbor/src
+  # Makefile target gen_apis: the API server code is generated at build time
+  # and isn't in git.
+  prepare: |
+    git init -q /tmp/up
+    git -C /tmp/up fetch -q --depth 1 https://github.com/goharbor/harbor.git e69b1bfab9c945cdbddf74d04d19200011108af0
+    git -C /tmp/up checkout -q FETCH_HEAD
+    cp -r /tmp/up/api /tmp/up/tools /harbor/
+    GOBIN=/tmp/bin go install github.com/go-swagger/go-swagger/cmd/swagger@v0.33.1
+    cd /harbor
+    /tmp/bin/swagger generate server --template-dir=tools/swagger/templates --exclude-main --additional-initialism=CVE --additional-initialism=GC --additional-initialism=OIDC -f api/v2.0/swagger.yaml -A harbor --target src/server/v2.0
+  # Makefile target compile_core, with the tags and -ldflags recorded in
+  # upstream's binary.
+  build: |
+    cd /harbor/src/core
+    go build -buildvcs=false -tags "include_oss include_gcs" --ldflags "-w -s -X github.com/goharbor/harbor/src/pkg/version.GitCommit=e69b1bfa -X github.com/goharbor/harbor/src/pkg/version.ReleaseVersion=v2.16.0" -o /harbor/make/photon/core/harbor_core
+  output: /harbor/make/photon/core/harbor_core
+  cgo: "1"
+  # Only the libraries with Critical/High findings.
+  fixes: github.com/klauspost/compress@v1.20.2 golang.org/x/net@v0.64.0 google.golang.org/grpc@v1.83.2 github.com/grpc-ecosystem/grpc-gateway/v2@v2.29.0
+  # Packages that mostly don't need a database (most of Harbor's tests do).
+  test: go test -p 3 -timeout 4m ./lib/... ./server/middleware/... ./server/registry/... ./pkg/registry/... ./pkg/token/... ./core/auth/... ./common/http/...
+  # The upstream image's created time (2026-11-10T09:44:49Z)
+  sourceDateEpoch: "1794303889"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary (sha256 1058c73f...)"
+    goModules: "go.mod's go line unchanged (1.27.3): same default behaviour as upstream"
+    tests: "no package fails only in the patched build; 13 fail in both (they need services the build sandbox doesn't have, mostly a database)"
+    note: "CVE-2026-37236 (grpc-gateway, Critical) isn't reachable here: Harbor only links the library through its OpenTelemetry exporter, tracing is off, and its API refuses X-HTTP-Method-Override (405, tested)"
 results:
-  # From patch-photon's verify step. No new findings introduced.
-  before: {fixable: 87, unfixed: 2, fixableAnySeverity: 119}
-  after: {fixable: 3, unfixed: 2, fixableAnySeverity: 20}
-  remaining: "Go libraries in Harbor's own binaries (left for upstream): github.com/klauspost/compress, golang.org/x/net, google.golang.org/grpc"
-check: "Harbor UI login and API (/api/v2.0/health all healthy); pulls through the proxy cache and pushes to homelab/ work"
+  # From the two verify steps. No new findings introduced.
+  before: {fixable: 95, unfixed: 2, fixableAnySeverity: 122}
+  after: {fixable: 0, unfixed: 2, fixableAnySeverity: 6}
+  remaining: "Medium/low only: OpenTelemetry, helm (left for upstream). Unfixed: 2 High in docker/distribution"
+check: "Before rollout: 27 API calls (login, projects, members, robots, registry tokens, registries, audit, metrics) against a throwaway database gave the same answers as the previous image. After: Harbor UI login and API (/api/v2.0/health all healthy); pulls through the proxy cache and pushes to homelab/ work"
 files:
-  changes: harbor-core.changes.txt   # what the patch changed (- upstream, + ours)
+  changes: harbor-core.changes.txt        # what patch-photon changed (- upstream, + ours)
+  goChanges: harbor-core.go-changes.txt   # what the Go rebuild changed (- upstream, + ours)

@@ -9,35 +9,35 @@
 # FROM pointing at the new patch-python result), recheck whether the source
 # tree still ships sbom/, and update `patched` and the .txt files in one PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: docker.io/unclecode/crawl4ai:0.9.6
+upstreamImage: docker.io/unclecode/crawl4ai:0.9.7
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
-upstreamDigest: sha256:4603d7c4d69769673dfa1214fa9abbcac2a874d4d9af07d784782af528b65c68
-patched: registry.jupitertech.net/homelab/patched/crawl4ai:0.9.6-patched.20261221@sha256:9906feba4c1759b0a3cb12776b7e51d6acd3c0a4e6eb970336e571a8503bf6c8
-patchedOn: "2026-12-21"
-patcher: "copa v0.15.0 OS packages (Trivy 0.77.0), patch-python, build-image cleanup/Dockerfile"
+upstreamDigest: sha256:4164cb5aa9e5541c9ed1ddc68e76080c6faf1224e0f3594fca1aedaaacf7be8c
+patched: registry.jupitertech.net/homelab/patched/crawl4ai:0.9.7-patched.20261225@sha256:16c26279b66270ab306d502442f3ed05e0075aa858018190dbe123f3c52d1d0c
+patchedOn: "2026-12-25"
+patcher: "patch-python, build-image cleanup/Dockerfile (Trivy 0.77.0)"
 steps:
-  # 1. patch-image (copa): OS packages; fixable C/H 448 -> 178.
-  os: registry.jupitertech.net/homelab/patched/crawl4ai:0.9.6-os.20261221@sha256:cd9ff9d220dae9b529444097ce126abd3e2f459ec88a2a25225afa89a5ced5f2
+  # 1. patch-image (copa): not needed for 0.9.7, upstream's OS packages are
+  #    clean ("no package updates found").
   # 2. patch-python, fixes "pyjwt==2.15.0": the only installed Python package
   #    with a fixable C/H. The other "Python" findings named packages that are
   #    either already newer in site-packages (nltk 3.10.4, pypdf 7.1.1, aiohttp
   #    3.14.5, urllib3 2.8.0, brotli 1.2.1, pillow 13.0.0, ...) or not installed
   #    at all (litellm, sentence-transformers): see step 3.
-  python: registry.jupitertech.net/homelab/patched/crawl4ai:0.9.6-py.20261221@sha256:e8ec950c7833fe6fa5465cf6d182adf70021b7ba48569d6954e10488e9460fb9
+  python: registry.jupitertech.net/homelab/patched/crawl4ai:0.9.7-py.20261225@sha256:95e54888f56e46777ccff714df40e71046c759c17f49df19edfb0b895e93502e
   # 3. build-image, context supply-chain/cleanup: deletes /tmp/project/sbom,
   #    a stale CycloneDX SBOM in crawl4ai's source tree (copied in to
   #    pip-install it) that Trivy read as installed packages.
   cleanup: supply-chain/cleanup/Dockerfile
 results:
   # Critical/High, Trivy 0.77.0. No new findings introduced.
-  before: {fixable: 448}
+  before: {fixable: 316}
   after: {fixable: 1}
   # Atlas P1 (CISA KEV) rows cleared: CVE-2026-111497 (brotli; installed 1.2.1
   # already had the fix) and CVE-2026-42271 / CVE-2026-59822 (litellm, which is
   # not installed): all three came from the stale SBOM.
   remaining: "setuptools 70.3.0 (fix needs 78, a major jump): left for a tested pass"
-check: "GET /health ok; POST /crawl of a page returns success with its markdown (tested 2026-12-21 in a throwaway pod)"
+check: "GET /health ok; POST /crawl of a page returns success with its markdown (tested 2026-12-25 in a throwaway pod)"
 files:
   packages: crawl4ai.packages.txt   # every OS package in the patched image
-  changes: crawl4ai.changes.txt     # what the patch changed (- upstream, + ours)
+  changes: crawl4ai.changes.txt     # empty: no OS package changed

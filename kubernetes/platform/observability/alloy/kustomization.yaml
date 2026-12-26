@@ -1,7 +1,27 @@
-# Lists the manifests this folder adds next to the chart. app.yaml and
-# values.yaml are deliberately NOT listed: app.yaml is picked up by the root
-# app, and values.yaml is input to the chart, not a manifest.
+# Renders the Alloy chart (helmCharts, needs the plugin's --enable-helm) plus
+# this folder's own manifests. app.yaml is deliberately NOT listed: it is
+# picked up by the root app.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+helmCharts:
+  - name: alloy
+    repo: https://grafana.github.io/helm-charts
+    version: 1.17.0
+    releaseName: alloy
+    namespace: logging
+    valuesFile: values.yaml
+    includeCRDs: true
 resources:
   - namespace.yaml
+  # Network rules for the whole namespace, Loki and log-receiver included
+  - networkpolicy.yaml
+# MS-14: it calls the Kubernetes API, and the chart has no value to say so in the
+# pod spec. Same as the default it already ran with, now explicit.
+patches:
+  - target:
+      kind: DaemonSet
+      name: alloy
+    patch: |-
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: true

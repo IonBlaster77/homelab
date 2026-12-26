@@ -48,7 +48,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: snapshot
-              image: ghcr.io/siderolabs/talosctl:v1.14.8@sha256:b57594815969e7dcd4e3bf59b4da39a23902217fdcc6f0cc1924dac17482883f
+              image: ghcr.io/siderolabs/talosctl:v1.14.9@sha256:e7059c6a91efeaa29613dc45ce1a0fa48573e74c2fecd4dbfb74606d2af289d9
               # `etcd snapshot` needs an explicit target node, and the injected
               # talosconfig sets none, so without -n every run failed ("nodes are
               # not set for the command", 2026-12-09 to 12-19). The image has no
@@ -85,7 +85,7 @@ spec:
           containers:
             - name: store
               # Same image as routeros-patch-check; 3.14+ ships compression.zstd.
-              image: python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
+              image: python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
               command: ["python", "-I", "-u", "/script/backup.py"]
               env:
                 - name: PYTHONDONTWRITEBYTECODE

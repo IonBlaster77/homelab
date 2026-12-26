@@ -36,7 +36,7 @@ spec:
           # Built by the build-image WorkflowTemplate from services/atlas at
           # this git commit. Harbor runs in this cluster (see the
           # argo-workflows README for the cold-start caveat).
-          image: registry.jupitertech.net/homelab/atlas:cce78f91315c@sha256:3ede5aafdfc98b476a29ce03b4b68f62783fb82cca216db23938d3c6a3cd324d
+          image: registry.jupitertech.net/homelab/atlas:387c5236cf27@sha256:70812502e9b4148829c483253bb32ff01933f369f64180b031b917df5530536a
           env:
             - name: DATABASE_URL
               valueFrom:

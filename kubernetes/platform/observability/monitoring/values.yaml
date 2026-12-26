@@ -158,8 +158,7 @@ kube-state-metrics:
 prometheusOperator:
   # MS-17: operator and config-reloader pinned by digest (tag@digest so
   # Renovate updates both; renovate.json groups them with the chart).
-  # Prometheus and Alertmanager are NOT pinned: the chart copies their tag
-  # into the CR version field, which must stay a plain version.
+  # Prometheus and Alertmanager are pinned the same way further down.
   image:
     registry: quay.io
     repository: prometheus-operator/prometheus-operator
@@ -199,6 +198,15 @@ prometheus:
     sessionAffinity: ClientIP
   prometheusSpec:
     replicas: 2
+    # MS-17: pinned by digest. The operator needs a plain version, and the
+    # chart copies the tag into it unless `version` is set, so keep `version`
+    # equal to the tag without the digest (renovate.json bumps both together).
+    image:
+      registry: quay.io
+      repository: prometheus/prometheus
+      tag: "v3.17.0-distroless@sha256:733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7"
+    # renovate: datasource=github-releases depName=prometheus/prometheus
+    version: v3.17.0-distroless
     # MS-07: the operator adds the config-reloader sidecar with no probes. It
     # serves /healthz on reloader-web (8080; checked live: 200), and a
     # container listed here with the same name is merged into the generated one.
@@ -274,10 +282,12 @@ grafana:
     useExistingClusterRole: grafana-sidecar-configmaps
   # MS-17: Grafana, its sidecars and the dashboard downloader pinned by digest
   # (tag@digest, so Renovate updates both).
+  # Grafana itself is our copy without the bundled data source plugins we don't
+  # use (supply-chain/grafana.patch.yaml): only Prometheus and Loki are left.
   image:
-    registry: docker.io
-    repository: grafana/grafana
-    tag: "13.4.1-distroless@sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c"
+    registry: ghcr.io
+    repository: ionblaster77/patched/grafana
+    tag: "13.4.1-distroless-patched.20261225@sha256:d6db77e0e257afaed110a51e4e26e8d8e79d384814abaac8eacf534e2fd80a5a"
   downloadDashboardsImage:
     registry: docker.io
     repository: curlimages/curl
@@ -300,7 +310,7 @@ grafana:
     image:  # MS-17: pinned by digest
       registry: quay.io
       repository: kiwigrid/k8s-sidecar
-      tag: "2.18.0@sha256:50fd64ea92f7b1091c221f5185db7566ef27e39e63277ff14cec5c1bed3b41c9"
+      tag: "2.19.0@sha256:5d45a588f541d2bd6c1009c790f3e8c26d50c50a97c34ac4aac22cb66cce8d73"
     # MS-22: ConfigMaps only (nothing comes from a Secret); see
     # clusterrole-grafana-sidecar.yaml.
     # MS-07. Both sidecars serve /healthz on $HEALTH_PORT, which defaults to
@@ -445,6 +455,15 @@ alertmanager:
     minAvailable: 1
   alertmanagerSpec:
     replicas: 3
+    # MS-17: pinned by digest. The operator needs a plain version, and the
+    # chart copies the tag into it unless `version` is set, so keep `version`
+    # equal to the tag without the digest (renovate.json bumps both together).
+    image:
+      registry: quay.io
+      repository: prometheus/alertmanager
+      tag: "v0.35.1-distroless@sha256:5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983"
+    # renovate: datasource=github-releases depName=prometheus/alertmanager
+    version: v0.35.1-distroless
     # MS-07: the operator adds the config-reloader sidecar with no probes. It
     # serves /healthz on reloader-web (8080; checked live: 200), and a
     # container listed here with the same name is merged into the generated one.

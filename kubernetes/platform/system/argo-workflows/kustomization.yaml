@@ -1,12 +1,24 @@
-# Lists the manifests this folder adds next to the chart. app.yaml and
-# values.yaml are deliberately NOT listed: app.yaml is picked up by the root
-# app, and values.yaml is input to the chart, not a manifest.
+# Renders the Argo Workflows chart (helmCharts, needs the plugin's --enable-helm) plus
+# this folder's own manifests. app.yaml is deliberately NOT listed: it is
+# picked up by the root app.
 # Objects here set their own namespace (argo-builds or argo-workflows).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+helmCharts:
+  - name: argo-workflows
+    repo: https://argoproj.github.io/argo-helm
+    version: 2.0.23
+    releaseName: argo-workflows
+    namespace: argo-workflows
+    valuesFile: values.yaml
+    includeCRDs: true
+    # The chart only renders its ServiceMonitor when it is told the API exists.
+    apiVersions:
+      - monitoring.coreos.com/v1
 resources:
   - namespace-argo-builds.yaml
   - networkpolicy.yaml
+  - rbac-server.yaml
   - workflowtemplate-build-image.yaml
   - workflowtemplate-patch-image.yaml
   - workflowtemplate-patch-go.yaml
@@ -33,3 +45,34 @@ configMapGenerator:
       - patch-dotnet/dnfix.py
     options:
       disableNameSuffixHash: true
+# MS-07: the chart sets the controller's liveness but has no readiness value.
+# Same endpoint; nothing sends it traffic, so readiness only gates a rollout.
+patches:
+  - target:
+      kind: Deployment
+      name: argo-workflows-workflow-controller
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: argo-workflows-workflow-controller
+      spec:
+        template:
+          spec:
+            containers:
+              - name: controller
+                readinessProbe:
+                  httpGet:
+                    path: /healthz
+                    port: 6060
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+# MS-14: both call the Kubernetes API (they watch Workflows), and the chart has
+# no value to say so in the pod spec. Same as the default, now explicit.
+  - target:
+      kind: Deployment
+      name: argo-workflows-(server|workflow-controller)
+    patch: |-
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: true

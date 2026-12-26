@@ -12,21 +12,14 @@ metadata:
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: homelab
-  sources:
-    - repoURL: https://argoproj.github.io/argo-helm
-      chart: argo-workflows
-      targetRevision: 2.0.22
-      helm:
-        valueFiles:
-          - $values/kubernetes/platform/system/argo-workflows/values.yaml
-    # This folder: applies its own manifests (argo-builds namespace, network
-    # policies, WorkflowTemplate) and, as ref "values", supplies values.yaml.
-    - repoURL: https://github.com/IonBlaster77/homelab.git
-      targetRevision: HEAD
-      path: kubernetes/platform/system/argo-workflows
-      ref: values
-      plugin:
-        name: sops-kustomize-v1.0
+  # The chart is rendered by Kustomize (helmCharts in kustomization.yaml), so
+  # settings it has no value for can be patched in.
+  source:
+    repoURL: https://github.com/IonBlaster77/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/platform/system/argo-workflows
+    plugin:
+      name: sops-kustomize-v1.0
   destination:
     server: https://kubernetes.default.svc
     namespace: argo-workflows

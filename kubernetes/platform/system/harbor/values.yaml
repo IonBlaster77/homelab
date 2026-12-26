@@ -65,10 +65,10 @@ existingSecretSecretKey: harbor-secrets
 core:
   serviceAccountName: harbor-core  # MS-15: own account (serviceaccounts.yaml)
   image:
-    # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-core.patch.yaml.
+    # Patched (Photon OS packages + Go rebuild), from the GHCR copy: supply-chain/harbor-core.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-core with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-core
-    tag: "v2.16.0-patched.20261214@sha256:dfb1200ed0221d06cf378fc837f0666a01d67097fec49f174891a0e012068774"
+    tag: "v2.16.0-patched.20261223@sha256:e81cfd16572d72a8aae30e7e8e012989e233c3fcf87e9cd1193386f9f9a25bbd"
   existingSecret: harbor-secrets
   secretName: harbor-token
   existingXsrfSecret: harbor-secrets
@@ -85,10 +85,10 @@ core:
 jobservice:
   serviceAccountName: harbor-jobservice  # MS-15: own account (serviceaccounts.yaml)
   image:
-    # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-jobservice.patch.yaml.
+    # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-jobservice.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-jobservice with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-jobservice
-    tag: "v2.16.0-patched.20261214@sha256:ab0ecfd4b7ea4c2265be5ed5189df42058b5fdb670af25a929bcddd4e0f965fc"
+    tag: "v2.16.0-patched.20261225@sha256:49ba99cc34ca91bdc0b018e013b0f3d8332129805e4ed22467b2e7b1f822a50a"
   existingSecret: harbor-secrets
   existingSecretKey: JOBSERVICE_SECRET
   # ~35 MiB typical, 36 MiB peak
@@ -109,10 +109,10 @@ registry:
   priorityClassName: homelab-critical
   registry:
     image:
-      # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-registry-photon.patch.yaml.
+      # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-registry-photon.patch.yaml.
       # Rollback: docker.io/goharbor/registry-photon with tag v2.16.0.
       repository: ghcr.io/ionblaster77/patched/harbor-registry-photon
-      tag: "v2.16.0-patched.20261214@sha256:45e5959571ba09b1c2e6f6c5be9ffed76456df8f28e93f27d689fa4f2d705807"
+      tag: "v2.16.0-patched.20261225@sha256:f4dce04c1ddf9e29b3df3dee60271cccffccc2a88cd3df92661a08adcd49f11d"
     # ~240 MiB average working set, 516 MiB peak (14 days to 2026-12-15).
     # Most of it is page cache from serving blobs (the process itself is
     # ~20 MiB), so the request covers the average, not the peak.
@@ -124,10 +124,10 @@ registry:
         memory: 768Mi
   controller:
     image:
-      # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-registryctl.patch.yaml.
+      # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-registryctl.patch.yaml.
       # Rollback: docker.io/goharbor/harbor-registryctl with tag v2.16.0.
       repository: ghcr.io/ionblaster77/patched/harbor-registryctl
-      tag: "v2.16.0-patched.20261214@sha256:a59b2c66d48eb8feb14e9854037c2be090f2c2409e5ff6608748388903cfb1cf"
+      tag: "v2.16.0-patched.20261225@sha256:aafd88a94afe4fb0d9a0cede77f9dc09f2dad11cbcc68415f992eafc0f3a6994"
     # ~31 MiB typical, 32 MiB peak
     resources:
       requests:
@@ -170,10 +170,10 @@ portal:
 exporter:
   serviceAccountName: harbor-exporter  # MS-15: own account (serviceaccounts.yaml)
   image:
-    # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-exporter.patch.yaml.
+    # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-exporter.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-exporter with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-exporter
-    tag: "v2.16.0-patched.20261214@sha256:86b3d2afeae7239c21ac9de9cd0b61daf866becfc82df2243a1ba6f89d7223dc"
+    tag: "v2.16.0-patched.20261225@sha256:8468339a466f43eb597d9fd460158cb2b1941fdaa70245fdf2170b52c7c549fe"
   # ~23 MiB typical, 29 MiB peak
   resources:
     requests:

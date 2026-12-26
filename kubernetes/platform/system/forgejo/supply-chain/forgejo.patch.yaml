@@ -10,11 +10,11 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: code.forgejo.org/forgejo/forgejo:17.0.4-rootless
+upstreamImage: code.forgejo.org/forgejo/forgejo:17.0.5-rootless
 # Pulled for patching straight from code.forgejo.org (Harbor has no proxy for it)
 sourceProxy: code.forgejo.org (direct, no Harbor proxy for this registry)
-patched: registry.jupitertech.net/homelab/patched/forgejo:17.0.4-rootless-patched.20261219@sha256:738de76e1978aa3371a030e54d2d82363ab9a26a5d2f426cc4cdafa35f9c5d5f
-patchedOn: "2026-12-19"
+patched: registry.jupitertech.net/homelab/patched/forgejo:17.0.5-rootless-patched.20261225@sha256:b3c9175719529ccf43f337b131ba70c199bfc0907004f09a812750c6c1f891be
+patchedOn: "2026-12-25"
 patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.

@@ -10,6 +10,7 @@ resources:
   - pv-media-nfs.yaml
   - pvc-media-nfs.yaml
   - referencegrant.yaml
+  - networkpolicy.yaml
   # Watching
   - jellyfin/
   - seerr/
@@ -24,4 +25,5 @@ resources:
   - qbittorrent/
   - nzbget/
   - unpackerr/
+  - ytdl-sub/
   - flaresolverr/

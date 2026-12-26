@@ -39,7 +39,7 @@ spec:
       - name: extra-images
         value: >-
           ghcr.io/siderolabs/kubelet:v1.36.8
-          factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.8
+          factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.9
   templates:
     - name: main
       steps:
@@ -112,6 +112,7 @@ spec:
                 mcr.microsoft.com) p=mcr ;;
                 public.ecr.aws) p=ecr-public ;;
                 factory.talos.dev) p=talos-factory ;;
+                gcr.io) p=gcr ;;
                 *) echo "NO PROJECT  $ref"; skipped=$((skipped+1)); continue ;;
               esac
               case "$skip" in *" $reg "*) echo "SKIP        $ref"; skipped=$((skipped+1)); continue ;; esac

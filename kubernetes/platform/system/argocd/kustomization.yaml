@@ -6,5 +6,6 @@ resources:
   - httproute.yaml
   - referencegrant.yaml
   - lan-https.yaml
+  - networkpolicy.yaml
   - service-lan.yaml
   - appproject-homelab.yaml

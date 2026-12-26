@@ -102,6 +102,12 @@ spec:
       # Directory the source is copied to (match upstream's Dockerfile).
       - name: workdir
         value: /src
+      # Optional commands run in workdir before the library bumps, on both
+      # builds: for projects whose go.mod isn't at the repo root or that
+      # generate code at build time (Harbor: go-swagger), since `go mod tidy`
+      # needs all the source. Fetch anything extra pinned to `commit`.
+      - name: prepare
+        value: ""
       # Upstream's build command (from its Dockerfile at that commit), run in
       # workdir. Values of -X flags can be read from the upstream binary.
       - name: build
@@ -130,6 +136,8 @@ spec:
       - name: push
         value: "true"
   volumes:
+    - name: tmp
+      emptyDir: {}
     - name: work
       emptyDir: {sizeLimit: 4Gi}
     - name: buildkit-state
@@ -172,6 +180,7 @@ spec:
             c=/work/ctx; mkdir -p $c
             printf '%s\n' "$BUILD" > $c/build.sh
             printf '%s\n' "$TEST" > $c/test-cmd.sh
+            printf '%s\n' "$PREPARE" > $c/prepare.sh
 
             cat > $c/run-build.sh <<'EOF'
             set -eu
@@ -241,7 +250,8 @@ spec:
             ENV CGO_ENABLED=${CGO} GOTOOLCHAIN=local GOFLAGS= GOARCH=amd64
             WORKDIR ${WORKDIR}
             COPY --from=src /src/ ./
-            COPY build.sh test-cmd.sh run-build.sh test.sh /ctx/
+            COPY build.sh test-cmd.sh run-build.sh test.sh prepare.sh /ctx/
+            RUN sh -eu /ctx/prepare.sh
             RUN sh /ctx/run-build.sh
             RUN sh /ctx/test.sh
 
@@ -253,7 +263,8 @@ spec:
             ENV CGO_ENABLED=${CGO} GOTOOLCHAIN=local GOFLAGS= GOARCH=amd64
             WORKDIR ${WORKDIR}
             COPY --from=src /src/ ./
-            COPY build.sh test-cmd.sh run-build.sh test.sh bump.sh /ctx/
+            COPY build.sh test-cmd.sh run-build.sh test.sh prepare.sh bump.sh /ctx/
+            RUN sh -eu /ctx/prepare.sh
             RUN sh /ctx/bump.sh
             RUN sh /ctx/run-build.sh
             COPY --from=asis /res/failed.txt /ctx/asis-failed.txt
@@ -327,6 +338,7 @@ spec:
           - {name: GO_IMAGE_ASIS, value: "{{workflow.parameters.goImageAsIs}}"}
           - {name: GO_IMAGE, value: "{{workflow.parameters.goImage}}"}
           - {name: WORKDIR, value: "{{workflow.parameters.workdir}}"}
+          - {name: PREPARE, value: "{{workflow.parameters.prepare}}"}
           - {name: BUILD, value: "{{workflow.parameters.build}}"}
           - {name: OUTPUT, value: "{{workflow.parameters.output}}"}
           - {name: CGO, value: "{{workflow.parameters.cgo}}"}
@@ -336,13 +348,16 @@ spec:
           - {name: REQUIRE_IDENTICAL, value: "{{workflow.parameters.requireIdentical}}"}
           - {name: PUSH, value: "{{workflow.parameters.push}}"}
         securityContext:
+          runAsNonRoot: true
           runAsUser: 1000
           runAsGroup: 1000
           seccompProfile: {type: Unconfined}
+          readOnlyRootFilesystem: true
         resources:
           requests: {cpu: "1", memory: 2Gi}
           limits: {cpu: "3", memory: 5Gi}
         volumeMounts:
+          - {name: tmp, mountPath: /tmp}
           - {name: work, mountPath: /work}
           - {name: buildkit-state, mountPath: /home/user/.local/share/buildkit}
           - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
@@ -376,10 +391,18 @@ spec:
           - {name: TRIVY_CACHE_DIR, value: /work/trivy-cache}
           - {name: BASE, value: "{{workflow.parameters.base}}"}
           - {name: TARGET, value: "{{workflow.parameters.target}}"}
-        securityContext: {runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+          seccompProfile: {type: RuntimeDefault}
         resources:
           requests: {cpu: 100m, memory: 512Mi}
           limits: {memory: 2Gi}
         volumeMounts:
+          - {name: tmp, mountPath: /tmp}
           - {name: work, mountPath: /work}
           - {name: tpl, mountPath: /tpl, readOnly: true}

@@ -27,6 +27,7 @@ keeps answering while one is restarted.
 | `service-dns.yaml` | LoadBalancer **10.77.20.53** → both instances, port 53 UDP+TCP |
 | `service-ui.yaml` | The primary's web UI (ClusterIP) |
 | `httproute.yaml`, `referencegrant.yaml` | `adguard.jupitertech.net` → the UI (route lives in the `networking` namespace) |
+| `networkpolicy.yaml` | Default deny, plus what each component connects to. Port 53 stays open to everyone |
 | `secret-api.sops.yaml` | Admin login the hook uses to call the API |
 | `job-dns-rewrites.yaml` | PostSync hook: adds/removes `*.jupitertech.net` rewrites |
 
@@ -37,6 +38,28 @@ There's no wildcard rewrite: each public hostname needs its own line. Add
 `job-dns-rewrites.yaml`, merge, then **run a real sync**
 (`argocd app sync adguard`). The hook only runs on a sync, and changing the
 Job alone doesn't make the app OutOfSync, so a refresh won't run it.
+
+## Changing networkpolicy.yaml
+
+A mistake here takes out DNS for the whole house, including the PC you would
+fix it from. Argo CD self-heals this app, so a merged mistake also comes back
+after you delete it.
+
+1. Try the change by hand first (`kubectl apply`), the replica's policy before
+   the primary's, with something running that removes it if DNS stops. Merge
+   only once it has held.
+2. Emergency undo. It needs no DNS, since kubectl reaches the API by IP:
+
+   ```bash
+   kubectl -n argocd scale statefulset argocd-application-controller --replicas=0
+   kubectl -n adguard delete cnp --all
+   ```
+
+   Then revert the commit and scale the controller back to 1.
+
+Pods and nodes can fall back to the router (10.77.20.1) for DNS; LAN clients
+only have AdGuard. AdGuard answers at most 20 queries a second per /24, so a
+faster test fails with or without the rules.
 
 ## Gotchas
 

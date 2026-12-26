@@ -122,7 +122,7 @@ spec:
         - name: nginx
           # Same patched image as Nextcloud's nginx
           # (kubernetes/apps/other/nextcloud/supply-chain/nginx-unprivileged.patch.yaml).
-          image: ghcr.io/ionblaster77/patched/nginx-unprivileged:1.31.7-alpine-patched.20261129@sha256:62117f37c5c5365c21af2d2c8b915312ef17e06c34d75bfc54a36a4a36017188
+          image: ghcr.io/ionblaster77/patched/nginx-unprivileged:1.31.7-alpine-patched.20261223@sha256:ee3ea115f2d305e0810f06f27f95704927a4655802dc13e30f2acab83bd953cd
           ports:
             - name: http
               containerPort: 8080

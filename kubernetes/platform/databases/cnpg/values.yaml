@@ -12,10 +12,12 @@ resources:
     memory: 128Mi
   limits:
     memory: 256Mi
-# MS-17 (2026-12-21): the operator image pinned by digest (same content as
-# the chart's 1.30.2 default). It is also the bootstrap-controller init
+# MS-17 (2026-12-21): the operator image pinned by digest. 1.30.3 since
+# 2026-12-26, on the 1.30.2 chart (0.29.2; there is no 1.30.3 chart): same CRDs
+# except one default that chart keeps at our 180 s (smartShutdownTimeout), and
+# fixable Critical/High 12 -> 2. 1.31.0 (chart 0.30.0) stays on hold. It is also the bootstrap-controller init
 # container in every Postgres pod (OPERATOR_IMAGE_NAME), so changing it rolls
 # every CNPG cluster. Bump the tag and digest together with the chart.
 image:
   repository: ghcr.io/cloudnative-pg/cloudnative-pg
-  tag: "1.30.2@sha256:f96f6be3d81ec93819b443c665c575c609342fca840df90d4d87dae314a5b913"
+  tag: "1.30.3@sha256:9f17767e19b273220953f92a5554da7ed6b4aef8c99eae64340c3f8215136357"

@@ -25,7 +25,7 @@ metadata:
     policies.kyverno.io/description: >-
       Every image must come from a registry Harbor mirrors (docker.io,
       ghcr.io, quay.io, registry.k8s.io, lscr.io, mcr.microsoft.com,
-      public.ecr.aws, factory.talos.dev) or from Harbor itself. See
+      public.ecr.aws, factory.talos.dev, gcr.io) or from Harbor itself. See
       docs/projects/manifest-standards.md.
     homelab/controls: >-
       NIST 800-53 CM-7(5), CM-11, SR-3, SA-9; Essential Eight application
@@ -45,7 +45,7 @@ spec:
       expression: >-
         ['docker.io', 'index.docker.io', 'ghcr.io', 'quay.io',
          'registry.k8s.io', 'lscr.io', 'mcr.microsoft.com', 'public.ecr.aws',
-         'factory.talos.dev', 'registry.jupitertech.net']
+         'factory.talos.dev', 'gcr.io', 'registry.jupitertech.net']
     - name: ctnrs
       expression: >-
         object.spec.containers +

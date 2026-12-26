@@ -9,8 +9,8 @@
 # image's "Python" findings although the installed packages are newer. Removing
 # the file changes no code that runs.
 #
-# FROM: the patch-python result (OS packages by copa, then PyJWT 2.15.0), pinned.
-FROM registry.jupitertech.net/homelab/patched/crawl4ai:0.9.6-py.20261221@sha256:e8ec950c7833fe6fa5465cf6d182adf70021b7ba48569d6954e10488e9460fb9
+# FROM: the patch-python result (PyJWT 2.15.0; upstream's OS packages are clean), pinned.
+FROM registry.jupitertech.net/homelab/patched/crawl4ai:0.9.7-py.20261225@sha256:95e54888f56e46777ccff714df40e71046c759c17f49df19edfb0b895e93502e
 USER root
 RUN set -eu; test -f /tmp/project/sbom/sbom.cdx.json; rm -rf /tmp/project/sbom; \
     python3 -c "import crawl4ai, jwt; print('crawl4ai', crawl4ai.__version__, 'from', crawl4ai.__file__, '| PyJWT', jwt.__version__)"

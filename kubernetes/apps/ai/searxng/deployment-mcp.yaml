@@ -25,7 +25,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: searxng-mcp
-          image: isokoliuk/mcp-searxng:2.14.0@sha256:46d135a88fde394d39beb562b944435551d4fa288b41ab164c57ce22e5cbe4ce
+          image: isokoliuk/mcp-searxng:2.15.0@sha256:9f56c367369f23de8261293f6443c1b1cd00f62d6c7254ba8a3d3dc4cc82d815
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
