@@ -25,7 +25,7 @@ container (which holds its API keys).
 | `secret.sops.yaml` | `research-worker-secret`: the public key Hermes logs in with (SOPS/age encrypted) |
 | `configmap.yaml` | `entrypoint.sh`: installs the toolset, sets up sshd and the persistent venv |
 | `pvc.yaml` | The workspace volume |
-| `deployment.yaml` | The sandbox; prefers `talos3`/`talos4` |
+| `deployment.yaml` | The sandbox; workers only, so its disk writes stay away from etcd |
 | `service.yaml` | ClusterIP on port 22 |
 | `networkpolicy.yaml` | Default-deny, DNS, public internet on 80/443 only, SSH in from Hermes only |
 
