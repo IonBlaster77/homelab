@@ -4,13 +4,15 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: registry.k8s.io/kubectl:v1.36.8
 sourceProxy: registry.jupitertech.net/k8s
-patched: registry.jupitertech.net/homelab/patched/kubectl:v1.36.8-patched.20261226
+patched: registry.jupitertech.net/homelab/patched/kubectl:v1.36.8-go-patched.20261226
 patchedOn: "2026-12-26"
-patcher: "patch-go: /bin/kubectl /bin/kube-log-runner /go-runner (Trivy 0.77.0)"
+patcher: "patch-go: /bin/kubectl (Trivy 0.77.0)"
+# kubectl only: upstream's image also holds go-runner and kube-log-runner, which
+# nothing here runs. The final image leaves them out.
 goRebuild:
   base: registry.jupitertech.net/k8s/kubectl:v1.36.8@sha256:77966e0fd3e051675279e947dd669df39ed9875f46ca4a0320a99e0d20c5f7e3
   upstream: registry.jupitertech.net/k8s/kubectl:v1.36.8@sha256:77966e0fd3e051675279e947dd669df39ed9875f46ca4a0320a99e0d20c5f7e3
-  binary: /bin/kubectl /bin/kube-log-runner /go-runner
+  binary: /bin/kubectl
   repo: https://github.com/kubernetes/kubernetes.git
   commit: "1abd67dc4ffb0df7ceec088d2235ed34f0e2f398"
   goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.11@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62
@@ -28,18 +30,11 @@ goRebuild:
     KUBE_GIT_MAJOR='1'
     KUBE_GIT_MINOR='36'
     V
-    # go-runner comes from Kubernetes' release repo.
-    git init -q /tmp/rel
-    git -C /tmp/rel fetch -q --depth 1 https://github.com/kubernetes/release.git 3225bfc7d2b528afd6a0fa075fb91467ca6e015b
-    git -C /tmp/rel checkout -q FETCH_HEAD
-    mkdir -p /workspace; cp /tmp/rel/images/build/go-runner/go-runner.go /tmp/rel/images/build/go-runner/go.mod /workspace/
   build: |
     export FORCE_HOST_GO=y KUBE_GIT_VERSION_FILE=/tmp/kube-version KUBE_BUILD_PLATFORMS=linux/amd64
-    SOURCE_DATE_EPOCH=$(date -u -d 2026-12-08T22:12:22Z +%s) make all WHAT="cmd/kubectl k8s.io/component-base/logs/kube-log-runner"
-    cp "$(find _output -type f -name kubectl | head -1)" "$(find _output -type f -name kube-log-runner | head -1)" /tmp/
-    cd /workspace
-    go build -ldflags '-s -w -buildid= -extldflags "-static"' -o /tmp/go-runner .
-  output: /tmp/kubectl /tmp/kube-log-runner /tmp/go-runner
+    SOURCE_DATE_EPOCH=$(date -u -d 2026-12-08T22:12:22Z +%s) make all WHAT=cmd/kubectl
+    cp "$(find _output -type f -name kubectl | head -1)" /tmp/
+  output: /tmp/kubectl
   cgo: "0"
   fixes: golang.org/x/net@v0.64.0
   test: go test -short -timeout 15m ./cmd/kubectl/... k8s.io/kubectl/... k8s.io/cli-runtime/...
