@@ -38,7 +38,7 @@ spec:
         # makes a 1032-owned directory that the main container mounts as /run
         # (subPath). Without it s6 tries to switch to user `abc` and loops.
         - name: make-run-dir
-          image: ghcr.io/ionblaster77/patched/nzbget:v26.3-ls277-patched.20261223@sha256:ecfd4ef9e375c87f4b5b7c9dea74469d22ec4acfb708b47b20900e6f5154fb33
+          image: ghcr.io/linuxserver/nzbget:v26.3-ls278@sha256:481dd915f49ab3f83cc3b139d3b5f9e2464fcac0f20f82fe947263b73b0e9c97
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -57,9 +57,9 @@ spec:
               memory: 32Mi
       containers:
         - name: nzbget
-          # Our copa-patched copy of ghcr.io/linuxserver/nzbget:v26.3-ls277:
-          # supply-chain/nzbget.patch.yaml, tracked by Renovate.
-          image: ghcr.io/ionblaster77/patched/nzbget:v26.3-ls277-patched.20261223@sha256:ecfd4ef9e375c87f4b5b7c9dea74469d22ec4acfb708b47b20900e6f5154fb33
+          # Upstream image again since 2026-12-26: v26.3-ls278 has clean OS packages
+          # (docs/projects/image-patching.md, "Back to upstream").
+          image: ghcr.io/linuxserver/nzbget:v26.3-ls278@sha256:481dd915f49ab3f83cc3b139d3b5f9e2464fcac0f20f82fe947263b73b0e9c97
           ports:
             - containerPort: 6789
           env:

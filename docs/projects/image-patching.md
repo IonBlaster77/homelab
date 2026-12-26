@@ -577,3 +577,4 @@ Patch again later if Trivy shows new fixable OS findings.
 | 2026-12-25 | linuxserver/bazarr v1.6.3-ls378 | Upstream clean at OS level; the 7 fixable Critical/High left are Bazarr's bundled Python libraries |
 | 2026-12-25 | linuxserver/adguardhome-sync v0.10.4-ls187 | Upstream has 0 Critical/High |
 | 2026-12-25 | music-assistant/server 2.11.2 | 0 fixable Critical/High in OS packages; the 48 left are go-librespot and one Python library |
+| 2026-12-26 | linuxserver/nzbget v26.3-ls278 | Upstream clean at OS level (busybox r35); the one fixable High left is a bundled setuptools, same as in our patched copy |
