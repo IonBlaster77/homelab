@@ -30,6 +30,7 @@ mkdir -p "$out"; out=$(cd "$out" && pwd)
 public() { sed -e 's#^registry\.jupitertech\.net/dockerhub/#docker.io/#' \
   -e 's#^registry\.jupitertech\.net/ghcr/#ghcr.io/#' \
   -e 's#^registry\.jupitertech\.net/quay/#quay.io/#' \
+  -e 's#^registry\.jupitertech\.net/k8s/#registry.k8s.io/#' \
   -e 's#^registry\.jupitertech\.net/homelab/#ghcr.io/ionblaster77/#'; }
 
 # Recipe value, else the template's default. The target is `patched` without a digest.

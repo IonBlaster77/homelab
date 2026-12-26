@@ -73,6 +73,8 @@ case $where in
     done ;;
   import)
     H=registry.jupitertech.net/homelab
+    # On disk, not /tmp: the images are several GB, and /tmp is often in memory.
+    export TMPDIR=${XDG_CACHE_HOME:-$HOME/.cache}/patch-go; mkdir -p "$TMPDIR"
     tmp=$(mktemp -d) pod=patch-go-import-$$
     trap 'rm -rf "$tmp"; [ -n "${DRY_RUN:-}" ] || kubectl delete pod -n argo-builds "$pod" --ignore-not-found --wait=false >/dev/null' EXIT
     [ -n "${DRY_RUN:-}" ] || import_pod "$pod"
