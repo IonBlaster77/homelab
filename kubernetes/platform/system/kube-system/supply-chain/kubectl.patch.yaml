@@ -1,0 +1,52 @@
+# We run a patched copy of this third-party image: its Go program(s) rebuilt from
+# source with newer Go and libraries (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: registry.k8s.io/kubectl:v1.37.4
+sourceProxy: registry.jupitertech.net/k8s
+patched: registry.jupitertech.net/homelab/patched/kubectl:v1.37.4-go-patched.20261226@sha256:295ed6d6bf0b5734d2f47a5a0897e603f259363164a8bfb06f9237ad7169db9c
+patchedOn: "2026-12-26"
+patcher: "patch-go: /bin/kubectl (Trivy 0.77.0)"
+# kubectl only: upstream's image also holds go-runner and kube-log-runner, which
+# nothing here runs. The final image leaves them out.
+goRebuild:
+  base: registry.jupitertech.net/k8s/kubectl:v1.37.4@sha256:ffa73f706fa1bd37dee6b5300670334b0275a8754ac263f7623b1ff51e219c21
+  upstream: registry.jupitertech.net/k8s/kubectl:v1.37.4@sha256:ffa73f706fa1bd37dee6b5300670334b0275a8754ac263f7623b1ff51e219c21
+  binary: /bin/kubectl
+  repo: https://github.com/kubernetes/kubernetes.git
+  commit: "f1f5c455cad34a306c94bf844cc68f5feb1ee861"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.11@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3
+  workdir: /go/src/k8s.io/kubernetes
+  prepare: |
+    git init -q .
+    git fetch -q --depth 1 https://github.com/kubernetes/kubernetes.git refs/tags/v1.37.4:refs/tags/v1.37.4
+    test "$(git rev-parse 'v1.37.4^{commit}')" = f1f5c455cad34a306c94bf844cc68f5feb1ee861
+    git reset -q f1f5c455cad34a306c94bf844cc68f5feb1ee861
+    cat > /tmp/kube-version <<'V'
+    KUBE_GIT_COMMIT='f1f5c455cad34a306c94bf844cc68f5feb1ee861'
+    KUBE_GIT_TREE_STATE='clean'
+    KUBE_GIT_VERSION='v1.37.4'
+    KUBE_GIT_MAJOR='1'
+    KUBE_GIT_MINOR='37'
+    V
+  build: |
+    export FORCE_HOST_GO=y KUBE_GIT_VERSION_FILE=/tmp/kube-version KUBE_BUILD_PLATFORMS=linux/amd64
+    SOURCE_DATE_EPOCH=$(date -u -d 2026-12-08T22:12:35Z +%s) make all WHAT=cmd/kubectl
+    cp "$(find _output -type f -name kubectl | head -1)" /tmp/
+  output: /tmp/kubectl
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test -short -timeout 15m ./cmd/kubectl/... k8s.io/kubectl/... k8s.io/cli-runtime/...
+  sourceDateEpoch: "1796768299"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "all pass on both builds"
+    builtOn: GitHub
+results:
+  # Critical/High. No new findings introduced.
+  before: {fixable: 5}
+  after: {fixable: 4}
+  remaining: "in the two unused programs; the final image (kubectl/Dockerfile) has 0"
+# What runs: patched kubectl on a clean base, built with build-image from kubectl/Dockerfile:
+# registry.jupitertech.net/homelab/patched/kubectl:v1.37.4-patched.20261226@sha256:7c9c58ebb84493c2bd5ab75e41f6dc46834fd21d909cb81988913adcdceaf7f2
