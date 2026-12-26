@@ -158,6 +158,16 @@ argo-cd:
         g, claude-code, role:claude-code
 
   repoServer:
+    # Workers only: it unpacks the repo to the node's system disk for every
+    # render (0.6-1.2 GB per merge), and the control planes share that disk
+    # with etcd, which it slowed on talos1 (2026-12-26).
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
     # ~120 MiB typical, 356 MiB sampled 7-day peak (2026-11-08). Limit raised
     # 512Mi -> 1Gi: bursts while rendering many apps at once (e.g. a cold cache
     # right after an Argo CD restart) OOM-killed it ~4 times in 30 days, which
