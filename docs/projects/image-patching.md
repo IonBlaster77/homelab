@@ -601,6 +601,32 @@ same pinned image and `packages.tpl` as the verify step.
 - The .txt files from rounds 3-4 were committed with mode 755 (copied from
   the Windows side); fixed in b5fb3bb6. Copy with plain `cat >` or chmod after.
 
+## Round 2026-12-27: build tools, system packages, bundled libraries
+
+Built on GitHub except Harbor's two Photon images. Fixable Critical/High in
+upstream's image against ours: BuildKit 42 -> 0, crane 16 -> 0, ytdl-sub 11 -> 0,
+Redis 9 -> 0, arr-dashboard 8 -> 0, curl 7 -> 0, Bazarr 7 -> 3, Alloy 3 -> 1,
+Nextcloud 3 -> 0, Alpine 3 -> 0, Synapse 48 -> 2, Home Assistant 242 -> 4, Hermes
+454 -> 35. The rest needs a major version of a library, which is upstream's call.
+
+- **Look at where a finding lives before blaming the app.** `msgpack` and
+  `urllib3` in several Python images were pip's own bundled copies: update pip, or
+  remove it where nothing installs at run time. In Hermes many Node findings sat in
+  node's spare npm, while PATH used a newer one.
+- **Hermes records a digest of each tool folder** (`tools/facts.json`). Changing a
+  folder means recording the new digest; `npm-pip/facts.py` does that and runs
+  Hermes' own check before and after.
+- **pnpm apps** (arr-dashboard): put the new package in place of the old one with its
+  own dependencies in a nested `node_modules`, so nothing else moves.
+- **ClickHouse was not patched:** its 11 findings were re-rated Medium by Ubuntu.
+  Rescan before patching; a report can be days old.
+- **A Redis restart leaves langfuse-worker stuck** ("Socket timeout"): `kubectl
+  rollout restart -n langfuse deploy/langfuse-worker`.
+- Failing tests in the crane and BuildKit builds: hard-coded checksums that change
+  with the compression library, and tests that need to mount. Not compared with an
+  unmodified build; checked instead with real build-image, patch-image, patch-photon
+  and warm-ghcr runs.
+
 ## Back to upstream
 
 When an upstream release already contains every OS fix our patch added, copa

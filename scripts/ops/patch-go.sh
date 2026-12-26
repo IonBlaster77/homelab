@@ -34,7 +34,7 @@ spec:
   securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
   containers:
     - name: main
-      image: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+      image: ghcr.io/ionblaster77/patched/crane:v0.22.1-debug-patched.20261227@sha256:bb831825370d2aafd2214f621af5bdf1f65107586da950d7132fa78238dd22ab
       command: [sleep, "3600"]
       env: [{name: DOCKER_CONFIG, value: /docker}]
       securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
