@@ -5,12 +5,12 @@
 # does not pick the Nextcloud version: Renovate bumps this tag. Nextcloud
 # upgrades must go ONE major version at a time: never skip a Nextcloud major.
 image:
-  # Upstream image again since 2026-12-12: nextcloud:35.0.4-fpm-alpine already
-  # ships every OS fix our Copacetic patch added (0 fixable Critical/High), so
-  # there is nothing left to patch (docs/projects/image-patching.md).
-  registry: docker.io
-  repository: library/nextcloud
-  tag: "35.0.4-fpm-alpine@sha256:7482c7fdea7301b0b48b52a954a9bde5c88870118a6d7ac83993c23af8671cec"
+  # Our patched copy (supply-chain/nextcloud.patch.yaml). Rollback: docker.io
+  # library/nextcloud 35.0.4-fpm-alpine@sha256:
+  # 7482c7fdea7301b0b48b52a954a9bde5c88870118a6d7ac83993c23af8671cec
+  registry: ghcr.io
+  repository: ionblaster77/patched/nextcloud
+  tag: "35.0.4-fpm-alpine-patched.20261227@sha256:1389f3c5998965fb7dfce752f7ca5daf22cedaf979295205b1336ee0afe2e7b4"
   flavor: fpm-alpine
 
 # nginx serves static files and passes PHP to FPM on 127.0.0.1:9000. The
