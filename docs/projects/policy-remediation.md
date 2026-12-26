@@ -354,7 +354,7 @@ Starting point: Atlas 94.76% (4,813 pass / 266 fail) at 2:14am ACDT. Merged
 | unpackerr (#1102) | Read-only root, `/tmp` emptyDir (256Mi). The live pod wrote nothing outside `/data` | 1 |
 | music-assistant (#1103) | Default-deny CNP. The pod is `hostNetwork` and the Cilium host firewall is off, so the policy doesn't reach it; it clears MS-10 for the namespace | 1 |
 | MS-14 exceptions (#1104, #1108) | `cnpg-instance-api-token`: CNPG instance pods, matched by a controller ownerReference to a `postgresql.cnpg.io` Cluster (pods with only CNPG labels don't match). `api-users-no-chart-setting`: argo-workflows server and controller, the CNPG operator and barman plugin, metrics-server, alloy (removed 2026-12-26: kustomize patches set the field) | ~29 |
-| Longhorn (#1105) | MS-03/07/13/14/17 where neither the chart nor a Longhorn setting can change them (6-month expiry, re-check on each Longhorn upgrade) | ~85 |
+| Longhorn (#1105) | MS-03/07/13/14/17 where neither the chart nor a Longhorn setting can change them (6-month expiry, re-check on each Longhorn upgrade; the UI, driver deployer and global manager were fixed 2026-12-26) | ~85 |
 | Prometheus, Alertmanager (#1106) | MS-17: the operator renders tag-only images (exception removed 2026-12-26: both pinned) | 2 |
 
 Found along the way:
@@ -682,12 +682,13 @@ after a values change only that Namespace needs syncing.
 
 Set through chart values where the chart offers them, a reviewed exception
 otherwise. `true` for the API users, `false` for the rest:
-- **Call the API (`true`), still to do:** Longhorn (manager, CSI, driver,
-  backups), authentik-worker (outpost management). Done 2026-12-26 by
+- **Call the API (`true`), still to do:** Longhorn (manager, CSI,
+  backups; built by longhorn-manager), authentik-worker (outpost management). Done 2026-12-26 by
   kustomize patches (no chart value): argo-workflows (server, controller),
   cnpg operator, barman-cloud plugin, metrics-server, alloy. Done in batch 3: cert-manager (3), snapshot-controller,
   vpa recommender, descheduler.
-- **Don't (`false` + own ServiceAccount):** longhorn-ui, Harbor (7). Done:
+- **Don't (`false` + own ServiceAccount):** Harbor (7). Done: longhorn-ui
+  (2026-12-26),
   authentik-server and pgadmin (batch 7), forgejo and nextcloud + cron
   (batch 8).
 
@@ -698,10 +699,10 @@ otherwise. `true` for the API users, `false` for the rest:
 cover 133 workload results that are by design: Cilium, the Longhorn data
 plane, alloy, node-exporter, music-assistant's hostNetwork, gluetun's
 NET_ADMIN (and, since batch 9, the root it needs to use it), Longhorn's
-support-bundle binding, Argo CD and Longhorn wildcard roles, and the
+support-bundle binding (removed 2026-12-26), Argo CD and Longhorn wildcard roles, and the
 operators that read Secrets. Each has a reason and expires 2027-11-29,
-except Longhorn UI/global-manager/driver-deployer (2027-05-29: the chart has
-no securityContext values; recheck on chart upgrades).
+except Longhorn UI/global-manager/driver-deployer (fixed 2026-12-26 by
+kustomize patches, exception removed).
 
 Still to fix rather than except: MS-22 for Grafana's sidecar, Loki, alloy,
 kube-state-metrics and argo-workflows-server (they need named Secrets, one

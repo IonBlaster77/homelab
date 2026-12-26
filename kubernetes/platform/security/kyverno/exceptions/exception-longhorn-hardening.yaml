@@ -1,45 +1,32 @@
-# Longhorn: MS rules the Longhorn chart (1.13.0) and longhorn-manager give no
-# way to meet. The Pod Security gaps are in exception-longhorn-data-plane.yaml
-# and exception-longhorn-unconfigurable.yaml. Not covered here, because they
-# can be fixed: MS-03 for the CSI components (defaultSettings
-# systemManagedCSIComponentsResourceLimits) and longhorn-global-manager
-# (longhornGlobalManager.resources), and everything on our own
-# enable-recurring-jobs hook Job.
+# Longhorn: MS rules that neither the chart (1.13.1) nor a Longhorn setting can
+# meet. MS-13 and MS-14 are in exception-longhorn-data-plane.yaml. The UI meets
+# every rule, and the driver deployer and global manager all but the ones below
+# (kustomize patches, 2026-12-26).
 ---
 apiVersion: policies.kyverno.io/v1beta1
 kind: PolicyException
 metadata:
-  name: longhorn-hardening-no-setting
+  name: longhorn-image-digest
   namespace: kyverno
   annotations:
     homelab/reason: >-
-      MS-13, MS-14 and MS-17 for every Longhorn component. longhorn-manager
-      builds the instance managers, engine image, CSI deployments and
-      recurring-job pods itself, and the chart has no securityContext,
-      automountServiceAccountToken or image-digest value for the rest; Argo CD
-      cannot patch a Helm-repo source. MS-13: the manager, CSI and data-plane
-      containers write to their root filesystems (sockets, iSCSI and engine
-      binaries copied at start). MS-14: all of them call the Kubernetes API
-      (Longhorn CRDs, volume attachments) except longhorn-ui, which should get
-      false once the chart allows it. MS-17: Longhorn derives engine-image and
-      instance-manager identity from the image string, so a digest would
-      replace every instance manager (all volume engines) at once; revisit
-      with the next Longhorn upgrade. Six-month expiry for that reason.
+      MS-17 for everything that runs Longhorn's own images. Longhorn derives
+      engine-image and instance-manager identity from the image string, so a
+      digest would replace every instance manager (all volume engines) at
+      once. The driver deployer and global manager run the same image as
+      longhorn-manager and must move with it. Revisit with the next Longhorn
+      upgrade; six-month expiry for that reason.
     homelab/expires: "2027-06-21"
     homelab/tracking: "policy-remediation.md: Exceptions"
 spec:
   expiresAt: "2027-06-21T00:00:00Z"
   policyRefs:
-    - name: ms-13-readonly-rootfs
-      kind: ValidatingPolicy
-    - name: ms-14-sa-automount
-      kind: ValidatingPolicy
     - name: ms-17-image-digest
       kind: ValidatingPolicy
   matchConditions:
     - name: workloads
       expression: >-
-        object.metadata.namespace == 'longhorn-system' && ['longhorn-manager','longhorn-csi-plugin','engine-image','csi-attacher','csi-provisioner','csi-resizer','csi-snapshotter','daily-backup','hourly-backup','weekly-backup','weekly-trim','instance-manager','longhorn-ui','longhorn-driver-deployer','longhorn-global-manager'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
+        object.metadata.namespace == 'longhorn-system' && ['longhorn-manager','longhorn-csi-plugin','engine-image','csi-attacher','csi-provisioner','csi-resizer','csi-snapshotter','daily-backup','hourly-backup','weekly-backup','weekly-trim','instance-manager','longhorn-driver-deployer','longhorn-global-manager'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
 ---
 apiVersion: policies.kyverno.io/v1beta1
 kind: PolicyException
@@ -53,8 +40,7 @@ metadata:
       request), the engine image DaemonSet and the four RecurringJob CronJobs
       (built by longhorn-manager), longhorn-manager's
       pre-pull-share-manager-image init container (its main container already
-      has requests), and longhorn-ui and longhorn-driver-deployer (no
-      resources value in the chart). Matched per workload, so a regression in
+      has requests). Matched per workload, so a regression in
       longhorn-manager's main container would not show here.
     homelab/expires: "2027-06-21"
     homelab/tracking: "policy-remediation.md: Exceptions"
@@ -66,7 +52,7 @@ spec:
   matchConditions:
     - name: workloads
       expression: >-
-        object.metadata.namespace == 'longhorn-system' && ['instance-manager','engine-image','daily-backup','hourly-backup','weekly-backup','weekly-trim','longhorn-manager','longhorn-ui','longhorn-driver-deployer'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
+        object.metadata.namespace == 'longhorn-system' && ['instance-manager','engine-image','daily-backup','hourly-backup','weekly-backup','weekly-trim','longhorn-manager'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
 ---
 apiVersion: policies.kyverno.io/v1beta1
 kind: PolicyException
@@ -77,8 +63,8 @@ metadata:
     homelab/reason: >-
       MS-07 where the chart has no probe value: the four CSI sidecars and the
       CSI plugin (deployed by longhorn-driver-deployer, not the chart),
-      longhorn-driver-deployer itself, longhorn-manager (readiness only, no
-      liveness value) and longhorn-ui.
+      longhorn-driver-deployer itself (no port or health endpoint) and
+      longhorn-manager (readiness only, no liveness value).
     homelab/expires: "2027-06-21"
     homelab/tracking: "policy-remediation.md: Exceptions"
 spec:
@@ -89,4 +75,4 @@ spec:
   matchConditions:
     - name: workloads
       expression: >-
-        object.metadata.namespace == 'longhorn-system' && ['csi-attacher','csi-provisioner','csi-resizer','csi-snapshotter','longhorn-csi-plugin','longhorn-driver-deployer','longhorn-manager','longhorn-ui'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
+        object.metadata.namespace == 'longhorn-system' && ['csi-attacher','csi-provisioner','csi-resizer','csi-snapshotter','longhorn-csi-plugin','longhorn-driver-deployer','longhorn-manager'].exists(n, object.metadata.name == n || object.metadata.name.startsWith(n + '-'))
