@@ -103,9 +103,6 @@ spec:
             cnpg.io/cluster: sonarr-db
         - matchLabels:
             io.kubernetes.pod.namespace: media
-            cnpg.io/cluster: arr-dashboard-db
-        - matchLabels:
-            io.kubernetes.pod.namespace: media
             cnpg.io/cluster: arr-dashboard-pg17
       toPorts:
         - ports:

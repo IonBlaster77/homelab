@@ -1,3 +1,11 @@
+# Backup history of arr-dashboard-db, the Postgres 18 cluster retired on
+# 2026-12-26 (unused since the move to arr-dashboard-pg17 on 2026-11-28). Last
+# base backup: arr-dashboard-db-final, 2026-12-26. No cluster archives here any
+# more, so its retention prunes nothing. Kept so it can still be restored
+# (docs/runbooks/cnpg-point-in-time-restore.md). When it isn't wanted, delete
+# this file and s3://cnpg/arr-dashboard-db/base and wals, NOT pg17/ next to
+# them: that is the live cluster's.
+#
 # Where arr-dashboard-db's WAL archive and base backups go: RustFS, under
 # s3://cnpg/arr-dashboard-db/. The key in arr-dashboard-db-backup-s3 can only
 # touch that prefix and cannot delete object versions (versioned bucket). See
