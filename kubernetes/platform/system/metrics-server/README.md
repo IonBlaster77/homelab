@@ -9,7 +9,7 @@ independent.
 | | |
 |---|---|
 | **URL** | None. Registered as an APIService (`v1beta1.metrics.k8s.io`) |
-| **Chart** | [`metrics-server`](https://github.com/kubernetes-sigs/metrics-server/tree/master/charts/metrics-server) from `kubernetes-sigs.github.io/metrics-server`, version pinned in `app.yaml` |
+| **Chart** | [`metrics-server`](https://github.com/kubernetes-sigs/metrics-server/tree/master/charts/metrics-server) from `kubernetes-sigs.github.io/metrics-server`, version pinned in `kustomization.yaml` |
 | **Namespace** | `kube-system` |
 | **Storage** | None |
 | **Depends on** | Kubelets on every node (port 10250) |
@@ -18,7 +18,8 @@ independent.
 
 | File | What it is |
 |---|---|
-| `app.yaml` | Argo CD Application: the upstream chart plus this repo as `$values`. Server-Side Apply |
+| `app.yaml` | Argo CD Application: this folder, which also renders the chart (`helmCharts` in `kustomization.yaml`). Server-Side Apply |
+| `kustomization.yaml` | Renders the chart and sets the one field it has no value for (the API token) |
 | `values.yaml` | Our chart values |
 
 There are no manifests here: everything comes from the chart.
@@ -30,7 +31,7 @@ There are no manifests here: everything comes from the chart.
   serving-cert rotation in Talos and approving the CSRs.
 - **`--kubelet-preferred-address-types=InternalIP`.** Talos node names don't
   resolve in cluster DNS, so it connects by node IP.
-- **Upgrading:** bump `targetRevision` in `app.yaml`, and check the chart's
+- **Upgrading:** bump `version` in `kustomization.yaml`, and check the chart's
   changelog for renamed values first.
 - **If `kubectl top` says "metrics not available",** check
   `kubectl get apiservice v1beta1.metrics.k8s.io` before anything else.

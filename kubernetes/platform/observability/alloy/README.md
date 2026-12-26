@@ -14,7 +14,7 @@ instead. Until 2026-11-13 Alloy had a syslog listener behind `alloy-syslog`
 | | |
 |---|---|
 | **URL** | None. Pushes to `loki.logging.svc:3100` |
-| **Chart** | [`alloy`](https://github.com/grafana/alloy/tree/main/operations/helm/charts/alloy) from `grafana.github.io/helm-charts`, version pinned in `app.yaml` |
+| **Chart** | [`alloy`](https://github.com/grafana/alloy/tree/main/operations/helm/charts/alloy) from `grafana.github.io/helm-charts`, version pinned in `kustomization.yaml` |
 | **Namespace** | `logging` (PSA `privileged`; shared with Loki and log-receiver) |
 | **Storage** | None (reads the node's `/var/log`) |
 | **Depends on** | Loki; the Kubernetes API (for discovery and events) |
@@ -23,9 +23,9 @@ instead. Until 2026-11-13 Alloy had a syslog listener behind `alloy-syslog`
 
 | File | What it is |
 |---|---|
-| `app.yaml` | Argo CD Application with two sources: the chart, and this folder. Server-Side Apply |
+| `app.yaml` | Argo CD Application: this folder, which also renders the chart (`helmCharts` in `kustomization.yaml`). Server-Side Apply |
 | `values.yaml` | DaemonSet with control-plane tolerations, the `/var/log` mount, and the Alloy pipeline itself (`alloy.configMap.content`) |
-| `kustomization.yaml` | Lists this folder's own manifests |
+| `kustomization.yaml` | Renders the chart, plus this folder's own manifests |
 | `namespace.yaml` | The `logging` namespace, PSA `privileged` |
 | `networkpolicy.yaml` | Default deny for the `logging` namespace plus what Alloy, Loki and log-receiver use. New log readers or senders need a rule here |
 

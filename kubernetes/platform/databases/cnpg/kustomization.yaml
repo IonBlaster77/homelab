@@ -1,6 +1,25 @@
-# Manifests for the cnpg Application alongside the chart (app.yaml's git
-# source): the namespace's network policies.
+# Renders the CloudNativePG operator chart (helmCharts, needs the plugin's --enable-helm) plus
+# this folder's own manifests. app.yaml is deliberately NOT listed: it is
+# picked up by the root app.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+helmCharts:
+  - name: cloudnative-pg
+    repo: https://cloudnative-pg.github.io/charts
+    version: 0.29.2
+    releaseName: cnpg
+    namespace: cnpg-system
+    valuesFile: values.yaml
+    includeCRDs: true
 resources:
   - networkpolicy.yaml
+# MS-14: it calls the Kubernetes API, and the chart has no value to say so in the
+# pod spec. Same as the default it already ran with, now explicit.
+patches:
+  - target:
+      kind: Deployment
+      name: cnpg-cloudnative-pg
+    patch: |-
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: true

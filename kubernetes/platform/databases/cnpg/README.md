@@ -13,7 +13,7 @@ of Postgres pods with volumes, failover, connection Services
 
 | | |
 |---|---|
-| **Chart** | [`cloudnative-pg`](https://github.com/cloudnative-pg/charts) from `cloudnative-pg.github.io/charts`, version pinned in `app.yaml` |
+| **Chart** | [`cloudnative-pg`](https://github.com/cloudnative-pg/charts) from `cloudnative-pg.github.io/charts`, version pinned in `kustomization.yaml` |
 | **Namespace** | `cnpg-system` (the operator only; databases live with their apps) |
 | **Storage** | None for the operator. Database volumes: 2 × 5Gi Longhorn per cluster, owned by each `Cluster` |
 | **Depends on** | Longhorn |
@@ -22,8 +22,8 @@ of Postgres pods with volumes, failover, connection Services
 
 | File | What it is |
 |---|---|
-| `app.yaml` | Argo CD Application: the upstream chart plus this folder (kustomization, and `$values`). Server-Side Apply |
-| `kustomization.yaml` | The manifests deployed alongside the chart |
+| `app.yaml` | Argo CD Application: this folder, which also renders the chart (`helmCharts` in `kustomization.yaml`). Server-Side Apply |
+| `kustomization.yaml` | Renders the chart, plus the manifests deployed alongside it |
 | `networkpolicy.yaml` | Default deny for `cnpg-system` (MS-10) plus API server, DNS, operator-to-plugin, operator to every instance manager (8000), webhook ingress from the API server, and metrics |
 | `values.yaml` | Tolerate the control-plane taint so the operator can run on any node |
 

@@ -51,7 +51,6 @@ stop honouring it on that date).
 | | rbac-wildcards-by-design | argocd-application-controller, argocd-server, longhorn-role, Role longhorn | MS-20 | 4 | 2027-11-29 |
 | | operators-read-secrets | cert-manager ×6, CNPG, Barman Cloud, cilium-operator, trivy-operator, Prometheus operator, longhorn-role, longhorn-csi-secret-role | MS-22 | 13 | 2027-11-29 |
 | `exception-api-users.yaml` | cnpg-instance-api-token | every CNPG Postgres pod (matched by its controller owner, a postgresql.cnpg.io Cluster) | MS-14 | 40 pods / 20 clusters | 2027-12-21 |
-| | api-users-no-chart-setting | argo-workflows server + controller, CNPG operator, Barman Cloud plugin, metrics-server, alloy | MS-14 | 6 | **2027-06-21** |
 | `exception-longhorn-hardening.yaml` | longhorn-hardening-no-setting | all 15 Longhorn components (manager, CSI, engine image, instance managers, recurring jobs, UI, driver deployer, global manager) | MS-13, MS-14, MS-17 | ~63 | **2027-06-21** |
 | | longhorn-requests-no-setting | instance managers, engine image, 4 recurring jobs, longhorn-manager (pre-pull init), UI, driver deployer | MS-03 | 14 | **2027-06-21** |
 | | longhorn-probes-no-setting | 4 CSI sidecars, CSI plugin, driver deployer, longhorn-manager, UI | MS-07 | 8 | **2027-06-21** |
@@ -63,9 +62,10 @@ stop honouring it on that date).
 ## Decisions to check
 
 0. **MS-14 for API users (2026-12-21).** The token is needed and already
-   mounted; only the explicit field is missing, and neither the CNPG Cluster
-   CRD nor these charts can set it. CNPG pods match on the controller owner
-   reference, so a pod that only copies CNPG's labels or name still fails
+   mounted; only the explicit field is missing, and the CNPG Cluster CRD
+   can't set it. (Six chart-managed controllers were excepted too until
+   2026-12-26, when kustomize patches set the field instead.) CNPG pods
+   match on the controller owner reference, so a pod that only copies CNPG's labels or name still fails
    (tested with look-alike pods, and `kyverno apply --cluster` per namespace:
    only the intended pods moved Fail -> Skip).
 

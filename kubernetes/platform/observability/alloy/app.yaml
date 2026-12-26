@@ -13,22 +13,14 @@ metadata:
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: homelab
-  sources:
-    - repoURL: https://grafana.github.io/helm-charts
-      chart: alloy
-      targetRevision: 1.17.0
-      helm:
-        releaseName: alloy
-        valueFiles:
-          - $values/kubernetes/platform/observability/alloy/values.yaml
-    # This folder: applies its own manifests (namespace, syslog LoadBalancer)
-    # and, as ref "values", supplies values.yaml to the chart above.
-    - repoURL: https://github.com/IonBlaster77/homelab.git
-      targetRevision: HEAD
-      path: kubernetes/platform/observability/alloy
-      ref: values
-      plugin:
-        name: sops-kustomize-v1.0
+  # The chart is rendered by Kustomize (helmCharts in kustomization.yaml), so
+  # settings it has no value for can be patched in.
+  source:
+    repoURL: https://github.com/IonBlaster77/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/platform/observability/alloy
+    plugin:
+      name: sops-kustomize-v1.0
   destination:
     server: https://kubernetes.default.svc
     namespace: logging
