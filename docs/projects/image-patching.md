@@ -374,6 +374,42 @@ spec:
 EOF
 ```
 
+## Building on GitHub (since 2026-12-26)
+
+patch-go runs in two places from the same recipe: on the cluster, or on GitHub's
+runners (free for public repos, up to 20 jobs at once, 4 CPUs and 16 GB each).
+GitHub is the everyday choice when several images need rebuilding; the cluster is
+the way to build when GitHub is unavailable.
+
+```bash
+scripts/ops/patch-go.sh github <recipe.patch.yaml>...   # push the branch first
+scripts/ops/patch-go.sh import <run id>                 # into Harbor, then GHCR
+scripts/ops/patch-go.sh local <recipe.patch.yaml>...    # on the cluster instead
+```
+
+- **One set of steps.** `scripts/ci/patch-go-github.sh` holds no build steps: it
+  reads the scripts, images and settings from the cluster's WorkflowTemplates and
+  only changes the image names (GitHub can't reach Harbor).
+- **System packages.** A recipe with an `osPatch` section gets the patch-image step
+  too. On the cluster that is its own run, and `goRebuild.base` is its result.
+- **What isn't there:** patch-photon, patch-python and patch-dotnet, and recipes
+  whose base is one of our own private images.
+- **Getting images in.** Builds stay on GitHub for 3 days. `import` checks each
+  digest and pushes to Harbor from a short-lived pod that has the build pods' login;
+  Harbor then copies it to GHCR, private, as for cluster builds.
+- **Don't publish from GitHub for a new image name.** The package comes out public
+  and can't be made private again (`patched/kyverno`, 2026-12-26). For names Harbor
+  created, GitHub's token is refused (403).
+- **Security.** Started by hand only. The job that compiles third-party code has a
+  read-only token. Logs are public.
+- **Not covered: no internet at all.** The cluster build still downloads source,
+  Go modules and packages.
+
+**First comparison, 2026-12-26:** Kyverno v1.20.0 built in both places gave the same
+image digest (`sha256:e67da607...`), in about 18 minutes on GitHub and 40 on the
+cluster. An image with the system-package step gets a different digest each time,
+because that layer is rebuilt.
+
 ## Photon OS images (patch-photon)
 
 Copa has no Photon OS support, and Harbor's images are all Photon 5. The

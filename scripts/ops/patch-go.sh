@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+#
+# Rebuild patched Go images from their recipes (supply-chain/*.patch.yaml,
+# goRebuild section), on the cluster or on GitHub. Same recipe and steps either
+# way (docs/projects/image-patching.md, "Building on GitHub").
+#
+#   patch-go.sh local  <recipe>...   on the cluster, one at a time; works without
+#                                    internet only if every input is cached
+#   patch-go.sh github <recipe>...   on GitHub's runners, all at once; builds the
+#                                    recipes as pushed on the current branch
+#   patch-go.sh import <run id>...   bring a GitHub run's images into Harbor, which
+#                                    copies them to GHCR (private, same digest);
+#                                    GitHub keeps them for 3 days
+#                                    DRY_RUN=1: download and check only
+#
+# Nothing here deploys an image: that is a git change.
+set -euo pipefail
+where=${1:-} ; shift || true
+[ $# -gt 0 ] || { sed -n '3,18s/^# \{0,1\}//p' "$0"; exit 2; }
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+
+# A pod with crane and the build pods' Harbor login (registry-push), so the
+# password never leaves the cluster.
+import_pod() {
+  kubectl apply -f - >/dev/null <<Y
+apiVersion: v1
+kind: Pod
+metadata: {name: $1, namespace: argo-builds, labels: {homelab/job: patch-go}}
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 3600
+  automountServiceAccountToken: false
+  affinity: {nodeAffinity: {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchExpressions: [{key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}]}]}}}
+  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: main
+      image: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+      command: [sleep, "3600"]
+      env: [{name: DOCKER_CONFIG, value: /docker}]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+      resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+      volumeMounts: [{name: work, mountPath: /work}, {name: docker, mountPath: /docker, readOnly: true}]
+  volumes:
+    - {name: work, emptyDir: {sizeLimit: 2Gi}}
+    - {name: docker, secret: {secretName: registry-push, items: [{key: .dockerconfigjson, path: config.json}]}}
+Y
+  kubectl wait -n argo-builds --for=condition=Ready "pod/$1" --timeout=120s >/dev/null
+}
+
+case $where in
+  github)
+    branch=$(git branch --show-current)
+    git fetch -q origin "$branch"
+    git diff --quiet "origin/$branch" -- "$@" || { echo "recipe differs from origin/$branch: push it first" >&2; exit 1; }
+    gh workflow run patch-go.yml --ref "$branch" -f "recipes=$*"
+    echo "started: gh run list --workflow patch-go.yml" ;;
+  local)
+    for f in "$@"; do
+      while kubectl get workflows -n argo-builds --no-headers | grep -qE ' (Running|Pending) '; do sleep 10; done
+      n=$(basename "$f" .patch.yaml)
+      w=$(yq -o json "$f" | jq --arg n "$n" '
+        (.goRebuild | del(.results)) + {target: (.patched | sub("@.*"; ""))}
+        | {apiVersion: "argoproj.io/v1alpha1", kind: "Workflow",
+           metadata: {generateName: ("patch-go-" + $n + "-"), namespace: "argo-builds"},
+           spec: {workflowTemplateRef: {name: "patch-go"},
+                  arguments: {parameters: (to_entries | map({name: .key, value: (.value | tostring)}))}}}' \
+        | kubectl create -o name -f -)
+      echo "$n: $w"
+      until p=$(kubectl get -n argo-builds "$w" -o jsonpath='{.status.phase}') && [[ $p =~ ^(Succeeded|Failed|Error)$ ]]; do sleep 10; done
+      kubectl logs -n argo-builds -l "workflows.argoproj.io/workflow=${w#*/}" -c main --tail=-1
+      echo "$n: $p"
+      [ "$p" = Succeeded ]
+    done ;;
+  import)
+    H=registry.jupitertech.net/homelab
+    tmp=$(mktemp -d) pod=patch-go-import-$$
+    trap 'rm -rf "$tmp"; [ -n "${DRY_RUN:-}" ] || kubectl delete pod -n argo-builds "$pod" --ignore-not-found --wait=false >/dev/null' EXIT
+    [ -n "${DRY_RUN:-}" ] || import_pod "$pod"
+    for run in "$@"; do
+      gh run download "$run" --dir "$tmp/$run" --pattern 'image-*'
+      for t in "$tmp/$run"/*/image.tar; do
+        d=$(dirname "$t")
+        tar -xf "$t" -C "$d"
+        name=$(cat "$d/name") digest=$(cat "$d/digest")
+        [[ $name =~ ^patched/[a-z0-9.-]+:[A-Za-z0-9._-]+-patched\.[0-9]{8}[a-z]?$ && $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "unexpected name or digest in $t" >&2; exit 1; }
+        got=$(jq -r '.manifests[0].digest' "$d/image/index.json")
+        sum=$(sha256sum "$d/image/blobs/sha256/${digest#sha256:}" | cut -d' ' -f1)
+        [[ $got == "$digest" && sha256:$sum == "$digest" ]] || { echo "$name: files don't match $digest" >&2; exit 1; }
+        echo "$name@$digest: files match"
+        [ -z "${DRY_RUN:-}" ] || continue
+        if have=$(crane digest "$H/$name" 2>/dev/null) && [ "$have" != "$digest" ]; then echo "$H/$name already exists as $have" >&2; exit 1; fi
+        tar -C "$d" -cf - image | kubectl exec -i -n argo-builds "$pod" -- tar -xf - -C /work
+        # shellcheck disable=SC2016
+        kubectl exec -n argo-builds "$pod" -- sh -c 'crane push /work/image "$1" && rm -rf /work/image' sh "$H/$name" >/dev/null
+        [ "$(crane digest "$H/$name")" = "$digest" ] || { echo "$H/$name: wrong digest after the push" >&2; exit 1; }
+        echo "in Harbor: $H/$name@$digest"
+      done
+    done ;;
+  *) echo "first argument: local, github or import" >&2; exit 2 ;;
+esac
