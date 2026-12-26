@@ -132,12 +132,13 @@ trivyOperator:
 trivy:
   # Scanner image, pinned ahead of chart 0.38.1 (newest, ships 0.76.1).
   image:
-    # docker.io, not the chart default mirror.gcr.io (Google's copy of
-    # Docker Hub: same digest), so the pull goes through Harbor (MS-16).
-    registry: docker.io
-    repository: aquasec/trivy
+    # Our patched copy (supply-chain/trivy.patch.yaml).
+    # Rollback: docker.io aquasec/trivy
+    # 0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    registry: ghcr.io
+    repository: ionblaster77/patched/trivy
     # MS-17: pinned by digest (server and scan jobs use this image).
-    tag: "0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+    tag: "0.77.0-patched.20261226@sha256:2930d7975bf3f4ebdaa65033e5191dae1de61b7337074b3df2a4ffc30d02f0cb"
   # Scan jobs pull image layers themselves (not through the node's
   # containerd), so the Talos registry mirrors don't apply. These send the
   # pulls through Harbor's pull-through cache instead, mirroring the Talos
@@ -350,13 +351,14 @@ trivy:
         cpu: 1
         memory: 1Gi
 
-# Operator image from docker.io, not the chart default mirror.gcr.io (Google's
-# copy of Docker Hub: same digest), so the pull goes through Harbor (MS-16).
+# Our patched copy of the operator (supply-chain/trivy-operator.patch.yaml).
+# Rollback: docker.io aquasec/trivy-operator
+# 0.37.0@sha256:4dfe61ed257069e865b695f4bf9b7a03c858507aa14a281358902c7716048a46
 image:
-  registry: docker.io
-  # MS-17: operator image pinned by digest; renovate.json groups it with the chart.
-  repository: aquasec/trivy-operator
-  tag: "0.37.0@sha256:4dfe61ed257069e865b695f4bf9b7a03c858507aa14a281358902c7716048a46"
+  registry: ghcr.io
+  # MS-17: pinned by digest. Renovate tracks upstreamImage in the patch record.
+  repository: ionblaster77/patched/trivy-operator
+  tag: "0.37.0-patched.20261226@sha256:5f5d6240758c25ed3fd5881aca23c36937909843956c16695b8e02475f70a3f3"
 
 # Pod Security restricted (MS-08) for the operator pod: it already runs as
 # uid 10000 (the image user) under the runtime default seccomp filter; the
