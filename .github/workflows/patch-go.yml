@@ -1,0 +1,140 @@
+name: patch-go
+
+# Rebuild patched Go images on GitHub's runners: the same steps and recipes as the
+# cluster's patch-go WorkflowTemplate (scripts/ci/patch-go-github.sh reads them
+# from it), one runner per image, so many can build at once. The cluster stays the
+# other way to build, for when the internet or GitHub is down.
+# docs/projects/image-patching.md, "Building on GitHub".
+#
+# Start it with scripts/ops/patch-go.sh github <recipe>... Only people with write
+# access can. Logs are public: recipes hold no secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      recipes:
+        description: "Recipe files (*/supply-chain/*.patch.yaml), space-separated"
+        required: true
+      publish:
+        description: "Push the result to ghcr.io/ionblaster77/patched"
+        type: boolean
+        default: true
+  # Trial only, removed before merging: a workflow can't be started by hand until
+  # it is on main.
+  push:
+    branches: [feat/github-image-builds]
+
+permissions: {}
+
+concurrency:
+  group: patch-go-${{ github.run_id }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      recipes: ${{ steps.list.outputs.recipes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        env:
+          RECIPES: ${{ inputs.recipes || 'kubernetes/platform/security/kyverno/supply-chain/kyverno.patch.yaml' }}
+        run: |
+          set -euo pipefail
+          read -ra list <<<"$RECIPES"
+          for f in "${list[@]}"; do
+            [[ $f =~ ^kubernetes/[A-Za-z0-9._/-]+/supply-chain/[a-z0-9.-]+\.patch\.yaml$ && $f != *..* && -f $f ]] || { echo "::error::not a recipe: $f"; exit 1; }
+            [ "$(yq '.goRebuild | tag' "$f")" = '!!map' ] || { echo "::error::no goRebuild section: $f"; exit 1; }
+          done
+          printf '%s\n' "${list[@]}" | jq -Rnc '[inputs | {file: ., name: (split("/") | last | rtrimstr(".patch.yaml"))}]' | sed 's/^/recipes=/' >> "$GITHUB_OUTPUT"
+
+  # Compiles and tests third-party code, so it gets a read-only token and no
+  # registry login.
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: ${{ fromJSON(needs.plan.outputs.recipes) }}
+    name: build ${{ matrix.recipe.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    services:
+      registry:
+        image: docker.io/library/registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+        ports: ["127.0.0.1:5000:5000"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Ubuntu blocks the user namespaces rootless BuildKit needs.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build, test and scan
+        env:
+          RECIPE: ${{ matrix.recipe.file }}
+        run: scripts/ci/patch-go-github.sh "$RECIPE" out
+      - name: Export the image
+        env:
+          CRANE: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+        run: |
+          set -euo pipefail
+          docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD/out:/out" "$CRANE" \
+            pull --format oci "localhost:5000/$(cat out/name)@$(cat out/digest)" /out/image
+          tar -C out -cf image.tar image name digest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.recipe.name }}
+          path: image.tar
+          retention-days: 3
+          compression-level: 0
+
+  # Runs nothing from the image: only copies it, and checks the digest on arrival.
+  publish:
+    needs: [plan, build]
+    if: ${{ github.event_name == 'push' || inputs.publish }}
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: ${{ fromJSON(needs.plan.outputs.recipes) }}
+    name: publish ${{ matrix.recipe.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-${{ matrix.recipe.name }}
+      - env:
+          CRANE: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+          GHCR_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          tar -xf image.tar
+          name=$(cat name) digest=$(cat digest)
+          [[ $name =~ ^patched/[a-z0-9.-]+:[A-Za-z0-9._-]+-patched\.[0-9]{8}[a-z]?$ && $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::unexpected name or digest"; exit 1; }
+          target=ghcr.io/ionblaster77/$name
+          mkdir cfg
+          crane() { docker run --rm -i --user "$(id -u):$(id -g)" -e DOCKER_CONFIG=/cfg -v "$PWD/cfg:/cfg" -v "$PWD/image:/image:ro" "$CRANE" "$@"; }
+          crane auth login ghcr.io -u "$ACTOR" --password-stdin <<<"$GHCR_TOKEN"
+          # Tags are never overwritten: a different image needs a new date or letter.
+          if have=$(crane digest "$target" 2>/dev/null) && [ "$have" != "$digest" ]; then
+            echo "::error::$target already exists as $have"; exit 1
+          fi
+          crane push /image "$target"
+          got=$(crane digest "$target")
+          [ "$got" = "$digest" ] || { echo "::error::pushed $got, expected $digest"; exit 1; }
+          rm -rf cfg
+          echo "Published \`$target@$digest\`" | tee -a "$GITHUB_STEP_SUMMARY"
