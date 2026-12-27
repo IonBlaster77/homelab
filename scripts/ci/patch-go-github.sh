@@ -35,6 +35,7 @@ mkdir -p "$out"; out=$(cd "$out" && pwd)
 public() { sed -e 's#^registry\.jupitertech\.net/dockerhub/#docker.io/#' \
   -e 's#^registry\.jupitertech\.net/ghcr/#ghcr.io/#' \
   -e 's#^registry\.jupitertech\.net/quay/#quay.io/#' \
+  -e 's#^registry\.jupitertech\.net/mcr/#mcr.microsoft.com/#' \
   -e 's#^registry\.jupitertech\.net/k8s/#registry.k8s.io/#' \
   -e 's#^registry\.jupitertech\.net/gcr/#gcr.io/#' \
   -e 's#^registry\.jupitertech\.net/homelab/#ghcr.io/ionblaster77/#'; }
@@ -166,7 +167,7 @@ if has build; then
   cp -r "$src/." "$ctx"
   # The same images, from where a runner can reach them
   sed -i -E -e 's#registry\.jupitertech\.net/dockerhub/#docker.io/#g' -e 's#registry\.jupitertech\.net/(ghcr|quay)/#\1.io/#g' \
-    -e 's#registry\.jupitertech\.net/gcr/#gcr.io/#g' -e 's#registry\.jupitertech\.net/k8s/#registry.k8s.io/#g' "$ctx/Dockerfile"
+    -e 's#registry\.jupitertech\.net/gcr/#gcr.io/#g' -e 's#registry\.jupitertech\.net/mcr/#mcr.microsoft.com/#g' -e 's#registry\.jupitertech\.net/k8s/#registry.k8s.io/#g' "$ctx/Dockerfile"
   t=$(param target)
   docker build --network host --provenance=false --sbom=false --progress plain --platform linux/amd64 \
     --build-arg "BASE=${os_base:-$(os_param source)}" -t "$t" "$ctx" 2>&1 | tee "$out/build.log"

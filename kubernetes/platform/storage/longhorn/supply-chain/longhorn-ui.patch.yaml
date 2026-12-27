@@ -12,11 +12,11 @@
 # new version and update `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: longhornio/longhorn-ui:v1.13.1
-# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
-sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/longhorn-ui:v1.13.1-patched.20261219@sha256:47f48f3cd05ab4c1081c47fae62bab74c5e39d3f43456dcbbc1a3c3ab124f961
-patchedOn: "2026-12-19"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+source: registry.jupitertech.net/dockerhub/longhornio/longhorn-ui:v1.13.1@sha256:9fd7f90c9fbd2720b7ca8787833a10199271edae51b2cb4c8efd8e45daa87c97
+patched: registry.jupitertech.net/homelab/patched/longhorn-ui:v1.13.1-patched.20261227
+patchedOn: "2026-12-27"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
+osPatch: {}
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
   before: {fixable: 1}

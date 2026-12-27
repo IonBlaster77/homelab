@@ -1,37 +1,25 @@
 # We run a patched copy of this third-party image: upstream's image with its
-# fixable OS packages updated by Copacetic, two Python packages updated by
-# patch-python, plus one small layer (chromedriver/Dockerfile). How it works, how to re-patch and the rules:
-# docs/projects/image-patching.md.
+# fixable OS packages updated (patch-image), then three Python packages updated,
+# Selenium's unused driver downloader removed and the new chromedriver put where
+# FlareSolverr looks for it (chromedriver/Dockerfile). How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/flaresolverr, same
 # digest): nodes pull it through Harbor's ghcr proxy, or straight from ghcr.io
 # while Harbor is down.
 # Rollback: set the image back to upstreamImage (digest below) and sync.
-# Upstream release: Renovate bumps upstreamImage; re-run ALL steps for the
-# new version (patch-image, patch-python, then build-image with the chromedriver
-# Dockerfile's FROM pointing at the patch-python result) and update `patched` (and the .txt
-# files) in the same PR.
+# Upstream release: Renovate bumps upstreamImage; update `source`, rebuild on GitHub
+# (scripts/ops/patch-go.sh github) and update `patched` and the manifest in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/flaresolverr/flaresolverr:v3.5.2
-# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
-sourceProxy: registry.jupitertech.net/ghcr
-upstreamDigest: sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
-patched: registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-patched.20261222@sha256:29683b773bbee771aa27b97bf558e25516220e000f6ffcc4f705571aa9257f94
-patchedOn: "2026-12-22"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0), then patch-python, then build-image: chromedriver/Dockerfile"
-steps:
-  # 1. patch-image (copa). Updates chromium, chromium-common and chromium-driver
-  #    together (152.0.7977.82 -> 156.0.8078.159) and 42 other packages.
-  os: registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-os.20261222@sha256:a0246dde39c8d6baa9d17a559f4b5fa9857ddd4082f6997bb7655a688d59866e
-  # 2. patch-python: certifi 2026.7.22 -> 2026.10.18, urllib3 2.7.0 -> 2.8.0.
-  python: registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-py.20261222@sha256:cbfa6ae4b7aeeff59be74a47e6cbdf435836ab1cb25b023f5dacd95a54a5c45c
-  # 3. build-image, context supply-chain/chromedriver. FlareSolverr runs
-  #    /app/chromedriver (its Dockerfile moves the packaged driver there), not
-  #    /usr/bin/chromedriver, so after step 1 /app still held driver 152 next to
-  #    Chromium 156, which refuses to start. The layer moves the new driver to
-  #    /app and fails the build if the versions differ.
-  chromedriver: supply-chain/chromedriver/Dockerfile
+source: registry.jupitertech.net/ghcr/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+patched: registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-patched.20261227
+patchedOn: "2026-12-27"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
+osPatch: {}
+build:
+  context: chromedriver
 results:
   # Critical/High, from the patch-image verify step (Trivy line count). No new
   # findings introduced. The chromedriver layer changes no package versions.
