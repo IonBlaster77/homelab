@@ -19,5 +19,6 @@ console.log(JSON.stringify({
   filter: names(D.filter((n) => n.type === "text" || n.type === "tag", h1)), feed: hp.parseFeed(feed),
 }, null, 1));
 D.removeElement(lis[0]); D.appendChild(h1, lis[0]); D.prepend(lis[1], hp.parseDocument("<li>0</li>").children[0]);
-console.log(D.getOuterHTML(doc));
+// The versions write the same character as &#x20ac; or &#8364;: compare as decimal.
+console.log(D.getOuterHTML(doc).replace(/&#x([0-9a-f]+);/gi, (_, h) => `&#${parseInt(h, 16)};`));
 console.log(convert(html, { wordwrap: 60, selectors: [{ selector: "table", format: "dataTable" }] }));
