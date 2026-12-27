@@ -163,7 +163,7 @@ spec:
             - ALL
           readOnlyRootFilesystem: true
       - name: backend
-        image: quay.io/cilium/hubble-ui-backend:v0.13.7@sha256:e47a10fb74ee01ac6230895dafb2f180558fbfc4ff3cc0409e767ee995525b0f
+        image: ghcr.io/ionblaster77/patched/hubble-ui-backend:v0.13.7-patched.20261227@sha256:e29b89c8eefc8fadee890b1a5df6d2dc0d0edd803ed2cdf4abe9b0fb6f58b24c
         imagePullPolicy: IfNotPresent
         env:
         - name: EVENTS_SERVER_PORT
