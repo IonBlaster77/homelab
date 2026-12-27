@@ -629,6 +629,24 @@ Nextcloud 3 -> 0, Alpine 3 -> 0, Synapse 48 -> 2, Home Assistant 242 -> 4, Herme
   unmodified build; checked instead with real build-image, patch-image, patch-photon
   and warm-ghcr runs.
 
+## Second round 2026-12-27: Recyclarr, FlareSolverr, Playwright, Grafana, Longhorn UI
+
+All built on GitHub. Fixable Critical/High in upstream's image against ours:
+FlareSolverr 3352 -> 0, Recyclarr 9.3.0 9 -> 0, Grafana 8 -> 0, Longhorn UI 8 -> 0,
+Playwright 22 -> 21 (npm's `tar` needs 8.x, which npm doesn't support yet).
+
+- **Grafana's plugins are separate Go programs with their own signature.** The
+  recipe rebuilds Prometheus and Loki from source; built with the original Go they
+  are byte-identical to Grafana's. A patched one no longer matches its
+  `MANIFEST.txt`, and Grafana then refuses the plugin, so the file is removed and
+  `allow_loading_unsigned_plugins` names those two. Drop both once Grafana ships
+  them with a fixed Go. Test with real queries: `/api/health` is ok even when both
+  plugins are missing.
+- **Code nothing runs can go.** FlareSolverr's Critical was in selenium-manager,
+  Selenium's driver downloader, used only when no driver path is given.
+- **Old ratings:** the cluster's reports keep a finding's old severity until the next
+  scan. Ubuntu lowered several to Medium, which made 45 findings look patchable.
+
 ## Back to upstream
 
 When an upstream release already contains every OS fix our patch added, copa
