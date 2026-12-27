@@ -1,14 +1,14 @@
 # TEMPORARY canary (started 2026-12-28): our patched CoreDNS on talos4 only.
 #
-# It runs beside talos4's normal CoreDNS, not instead of it. Both carry the
-# kube-dns Service's label, so DNS queries from talos4's pods are split between
-# them, and if this one stops being ready the Service drops it. Nothing in
-# daemonset-coredns.yaml changes, so no other node's DNS restarts.
+# Since 2026-12-28 it is talos4's ONLY CoreDNS (first it shared the queries with
+# the normal pod): daemonset-coredns.yaml excludes talos4. The kube-dns Service
+# is node-local, so if this pod isn't ready, talos4's pods have no DNS.
 #
 # Same spec and Corefile as daemonset-coredns.yaml; only the image, the node and
 # the extra label differ (the selector must not match the normal pods).
-# Undo: remove this file and its line in kustomization.yaml, or by hand
-# (Argo CD puts it back until git changes): kubectl delete ds -n kube-system coredns-canary
+# Undo: revert the talos4 exclusion in daemonset-coredns.yaml FIRST, wait for the
+# normal pod on talos4 to be ready, then remove this file and its line in
+# kustomization.yaml.
 # When it has proven stable: move the image into daemonset-coredns.yaml and
 # delete this file. Recipe: supply-chain/coredns.patch.yaml.
 apiVersion: apps/v1
