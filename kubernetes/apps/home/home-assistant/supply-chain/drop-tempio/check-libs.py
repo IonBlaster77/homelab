@@ -1,6 +1,6 @@
 # Exercises the libraries that use oauthlib and zeep. Run before and after the
 # update; the output must be identical.
-import glob, importlib, os
+import glob, importlib, os, re
 for c in ("onvif", "netatmo", "neato", "ondilo_ico", "ring", "discogs", "fireservicerota", "noaa_tides", "totalconnect", "nest", "tellduslive", "smappee"):
     for m in ("", ".config_flow"):
         try:
@@ -19,7 +19,7 @@ for f in sorted(glob.glob(wsdl + "/*.wsdl")):
         s = c.create_service(name, "http://127.0.0.1/x")
         for op in sorted(b.all()):
             try:
-                r = etree.tostring(c.create_message(s, op)).decode()
+                r = re.sub(r"urn:uuid:[0-9a-f-]{36}", "urn:uuid:X", etree.tostring(c.create_message(s, op)).decode())  # random per message
             except Exception as e:
                 r = type(e).__name__ + " " + str(e)[:100]
             print(os.path.basename(f), op, r); n += 1
