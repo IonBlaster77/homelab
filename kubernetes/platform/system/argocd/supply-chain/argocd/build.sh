@@ -6,7 +6,10 @@ set -euo pipefail
 p=$1; new=/usr/local/go; export CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=
 mkdir -p /out
 clone() { git -c advice.detachedHead=false clone -q --branch "$2" ${4:-} "https://github.com/$1.git" "$3"; cd "$3"; test "$(git rev-parse HEAD)" = "$5"; }
-bump() { for m in "$@"; do go get "$m"; done; go mod tidy; go mod verify; git diff --stat; }
+bump() { # all at once, and check: updating one library can pull another back down
+  go get "$@"; go mod tidy; go mod verify; git diff --stat
+  for m in "$@"; do [ "$(go list -m -f '{{.Version}}' "${m%@*}")" = "${m#*@}" ] || { echo "$m was not kept"; exit 1; }; done
+}
 same() {
   if [ "$(sha256sum < "$1")" = "$(sha256sum < "/up/$p")" ]; then echo "AS-IS $p: byte-identical to upstream's"
   else echo "AS-IS $p: DIFFERS from upstream's ($(stat -c %s "$1") and $(stat -c %s "/up/$p") bytes, $(cmp -l "$1" "/up/$p" 2>/dev/null | wc -l) differ)"; go tool buildid "$1"; go tool buildid "/up/$p"; diff <(go version -m "$1" | tail -n +2) <(go version -m "/up/$p" | tail -n +2) || true; [ -n "${ALLOW_DIFFERENT:-}" ]; fi
@@ -46,7 +49,7 @@ git-lfs)
   clone git-lfs/git-lfs v3.8.1 /src "" a662a6dbfedf706cfa9fc7a5b7bcc7ba2e2c8a65
   b() { rm -f bin/git-lfs-linux-amd64; make bin/git-lfs-linux-amd64 >/dev/null; cp bin/git-lfs-linux-amd64 "$1"; }
   old /go-old; b /tmp/git-lfs; same /tmp/git-lfs
-  fixed; bump golang.org/x/net@v0.64.0 golang.org/x/text@v0.41.0 golang.org/x/crypto@v0.55.0 github.com/klauspost/compress@v1.20.2; b /out/git-lfs ;;
+  fixed; bump golang.org/x/net@v0.64.0 github.com/klauspost/compress@v1.20.2; b /out/git-lfs ;;
 argocd)
   clone argoproj/argo-cd v3.6.7 /go/src/github.com/argoproj/argo-cd "" 803c55c4f03d8800ec228b9c24dd302c23df2ec1
   rm -rf ui/dist/app; cp -r /ui ui/dist/app
