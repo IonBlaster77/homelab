@@ -24,7 +24,7 @@ COPY --from=lib /o /app/worker/node_modules/.pnpm/domutils@3.2.2/node_modules/do
 FROM new AS test
 COPY smoke.cjs /tmp/smoke.cjs
 COPY --from=up /tmp/before /tmp/before
-RUN set -eu; node /tmp/smoke.cjs 4.1.0 > /tmp/after; diff /tmp/before /tmp/after; echo "same results with both versions" | tee /tmp/ok
+RUN set -eu; node /tmp/smoke.cjs 4.1.0 > /tmp/after; node -e 'const r = require("fs").readFileSync; require("assert").equal(r("/tmp/after", "utf8"), r("/tmp/before", "utf8"))'; echo "same results with both versions" | tee /tmp/ok
 
 FROM new
 COPY --from=test /tmp/ok /tmp/ok
