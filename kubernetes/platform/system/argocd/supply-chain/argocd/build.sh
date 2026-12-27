@@ -9,7 +9,7 @@ clone() { git -c advice.detachedHead=false clone -q --branch "$2" ${4:-} "https:
 bump() { for m in "$@"; do go get "$m"; done; go mod tidy; go mod verify; git diff --stat; }
 same() {
   if [ "$(sha256sum < "$1")" = "$(sha256sum < "/up/$p")" ]; then echo "AS-IS $p: byte-identical to upstream's"
-  else echo "AS-IS $p: DIFFERS from upstream's ($(stat -c %s "$1") and $(stat -c %s "/up/$p") bytes)"; [ -n "${ALLOW_DIFFERENT:-}" ]; fi
+  else echo "AS-IS $p: DIFFERS from upstream's ($(stat -c %s "$1") and $(stat -c %s "/up/$p") bytes, $(cmp -l "$1" "/up/$p" 2>/dev/null | wc -l) differ)"; go tool buildid "$1"; go tool buildid "/up/$p"; diff <(go version -m "$1" | tail -n +2) <(go version -m "/up/$p" | tail -n +2) || true; [ -n "${ALLOW_DIFFERENT:-}" ]; fi
 }
 old() { export PATH=$1/bin:$PATH GOROOT=$1; go version; }
 fixed() { export PATH=$new/bin:$PATH GOROOT=$new; go version; }
@@ -29,8 +29,8 @@ t() {
 case $p in
 helm)
   clone helm/helm v4.3.3 /src "" cd79a8946f4c14b5c153fe988f14d0b2fe32f11c
-  l="-w -s -X helm.sh/helm/v4/internal/version.version=v4.3.3 -X helm.sh/helm/v4/internal/version.metadata= -X helm.sh/helm/v4/internal/version.gitCommit=cd79a8946f4c14b5c153fe988f14d0b2fe32f11c -X helm.sh/helm/v4/internal/version.gitTreeState=clean "
-  b() { go build -trimpath -tags '' -ldflags "$l" -o "$1" ./cmd/helm; }
+  l="-w -s -X helm.sh/helm/v4/internal/version.version=v4.3.3 -X helm.sh/helm/v4/internal/version.metadata= -X helm.sh/helm/v4/internal/version.gitCommit=cd79a8946f4c14b5c153fe988f14d0b2fe32f11c -X helm.sh/helm/v4/internal/version.gitTreeState=clean  -extldflags \"-static\""
+  b() { go build -trimpath -ldflags "$l" -o "$1" ./cmd/helm; }
   old /go-old; b /tmp/helm; same /tmp/helm; t asis ./pkg/action/... ./pkg/chart/... ./pkg/engine/... ./pkg/cmd/...
   fixed; bump golang.org/x/net@v0.64.0; b /out/helm; t new ./pkg/action/... ./pkg/chart/... ./pkg/engine/... ./pkg/cmd/... ;;
 kustomize)

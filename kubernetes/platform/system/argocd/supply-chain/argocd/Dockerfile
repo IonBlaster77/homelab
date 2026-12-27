@@ -11,7 +11,7 @@ COPY build.sh /build.sh
 
 FROM go AS helm
 COPY --from=registry.jupitertech.net/dockerhub/library/golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5 /usr/local/go /go-old
-RUN bash /build.sh helm
+RUN ALLOW_DIFFERENT=1 bash /build.sh helm
 
 FROM go AS kustomize
 COPY --from=registry.jupitertech.net/dockerhub/library/golang:1.27.1@sha256:162be5298a40ed317005c8339c6de4d10d3eef336d66dc8e9259b03ab9d3a6d2 /usr/local/go /go-old
@@ -19,7 +19,7 @@ RUN bash /build.sh kustomize
 
 FROM go AS git-lfs
 COPY --from=registry.jupitertech.net/dockerhub/library/golang:1.27.3@sha256:e519d3b0a5b285e5aa53ab9eef02bc6bbb9cb04608389b743a136a9ce75f0d1e /usr/local/go /go-old
-RUN ALLOW_DIFFERENT=1 bash /build.sh git-lfs
+RUN bash /build.sh git-lfs
 
 # The web page, embedded in argocd
 FROM registry.jupitertech.net/dockerhub/library/node:24.17.0@sha256:032e78d7e54e352129831743737e3a83171d9cc5b5896f411649c597ce0b11ea AS ui
