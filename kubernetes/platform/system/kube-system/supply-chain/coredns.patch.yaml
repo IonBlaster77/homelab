@@ -1,0 +1,44 @@
+# We build a patched copy of this third-party image: its Go program rebuilt from
+# source with a newer Go, golang.org/x/net and klauspost/compress (patch-go).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/coredns, same digest).
+# Rollback: set the image back to upstreamImage (digest below) and sync. If DNS
+# trouble stops Argo CD: kubectl set image -n kube-system ds/coredns coredns=<upstream>.
+# Upstream release: scan it first; go back to upstream if it has the fix.
+# Upstream's binary carries the file capability cap_net_bind_service; this copy
+# doesn't. It had no effect in our pods (allowPrivilegeEscalation: false).
+upstreamImage: registry.k8s.io/coredns/coredns:v1.15.0
+sourceProxy: registry.jupitertech.net/k8s
+patched: registry.jupitertech.net/homelab/patched/coredns:v1.15.0-patched.20261227
+patchedOn: "2026-12-27"
+patcher: "patch-go: /coredns (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/k8s/coredns/coredns:v1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26
+  upstream: registry.jupitertech.net/k8s/coredns/coredns:v1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26
+  binary: /coredns
+  repo: https://github.com/coredns/coredns.git
+  commit: "a6fde3fe339c6ec848447e11cc9796be8c97b4e0"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.3-trixie@sha256:af1bfc2614ebb1dbd31af514b78740fd678850e76498762b425ecee4c5c6ea80
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50
+  workdir: /home/runner/work/coredns/coredns
+  prepare: |
+    # Same paths as upstream's GitHub runner (they end up inside the binary):
+    # Go itself is a downloaded toolchain module there.
+    d=/home/runner/go/pkg/mod/golang.org/toolchain@v0.0.1-$(go env GOVERSION).linux-amd64
+    mkdir -p "$(dirname "$d")"; mv /usr/local/go "$d"; ln -s "$d" /usr/local/go
+    go env -w GOMODCACHE=/home/runner/go/pkg/mod
+    # Go stamps the commit into the program (no tag, as upstream).
+    git init -q .
+    git fetch -q --no-tags --depth 1 https://github.com/coredns/coredns.git a6fde3fe339c6ec848447e11cc9796be8c97b4e0
+    git update-ref --no-deref HEAD a6fde3fe339c6ec848447e11cc9796be8c97b4e0
+    git reset -q
+  # Upstream's make target, minus its GOTOOLCHAIN (it would pull the old Go).
+  build: |
+    export GOROOT=$(readlink -f /usr/local/go)
+    GOOS=linux go build -tags=grpcnotrace -ldflags="-s -w -X github.com/coredns/coredns/coremain.GitCommit=a6fde3f" -o /tmp/coredns
+  output: /tmp/coredns
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0 github.com/klauspost/compress@v1.20.2
+  test: go test -timeout 15m ./core/... ./coremain/... ./request/... ./plugin/... ./test/...
+  sourceDateEpoch: "1792553276"
