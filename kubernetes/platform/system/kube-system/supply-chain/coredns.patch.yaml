@@ -3,6 +3,7 @@
 # How it works, how to re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest. Runs from the GHCR copy
 # (ghcr.io/ionblaster77/patched/coredns, same digest).
+# Canary since 2026-12-28: only daemonset-coredns-canary.yaml (talos4) uses it.
 # Rollback: set the image back to upstreamImage (digest below) and sync. If DNS
 # trouble stops Argo CD: kubectl set image -n kube-system ds/coredns coredns=<upstream>.
 # Upstream release: scan it first; go back to upstream if it has the fix.
@@ -10,7 +11,7 @@
 # doesn't. It had no effect in our pods (allowPrivilegeEscalation: false).
 upstreamImage: registry.k8s.io/coredns/coredns:v1.15.0
 sourceProxy: registry.jupitertech.net/k8s
-patched: registry.jupitertech.net/homelab/patched/coredns:v1.15.0-patched.20261227
+patched: registry.jupitertech.net/homelab/patched/coredns:v1.15.0-patched.20261227@sha256:f297d6897f153d106a98866fcee61839e42328b759faa3fc827ed12e54e95709
 patchedOn: "2026-12-27"
 patcher: "patch-go: /coredns (Trivy 0.77.0)"
 goRebuild:
@@ -42,3 +43,13 @@ goRebuild:
   fixes: golang.org/x/net@v0.64.0 github.com/klauspost/compress@v1.20.2
   test: go test -timeout 15m ./core/... ./coremain/... ./request/... ./plugin/... ./test/...
   sourceDateEpoch: "1792553276"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; failing in both: coremain"
+    builtOn: GitHub
+results:
+  # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 19}
+  after: {fixable: 11}
+  remaining: "false alarms: Trivy reads CoreDNS's own version as v0.0.0; all 11 were fixed by 1.14.7"
+check: "903 lookups answered as upstream's image does; SERVFAIL stays at 0"
