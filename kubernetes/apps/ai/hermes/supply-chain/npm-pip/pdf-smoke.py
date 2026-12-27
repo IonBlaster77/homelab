@@ -56,4 +56,3 @@ run("pdf_fill_form", t / "form.pdf", "--fields-json", t / "v.json", "-o", t / "f
 show("fill", t / "f.pdf")
 run("pdf_fill_form", t / "form.pdf", "--fields-json", t / "v.json", "--flatten", "-o", t / "g.pdf")
 show("flatten", t / "g.pdf")
-print("read", " ".join(run("pdf_read", t / "m.pdf", "--text").split()))
