@@ -42,7 +42,7 @@ spec:
         # writable copy, mounted over the original below. Same image as the
         # main container, so the driver always matches Chromium.
         - name: copy-chromedriver
-          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261222@sha256:29683b773bbee771aa27b97bf558e25516220e000f6ffcc4f705571aa9257f94
+          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261227@sha256:a5d4a36bd5d219a88f15c0944817a4371246cfc65bd19319dabf9b60eea8d25a
           command: ["cp", "/usr/lib/chromium/chromedriver", "/driver/chromedriver"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -60,11 +60,11 @@ spec:
               mountPath: /driver
       containers:
         - name: flaresolverr
-          # Our patched copy of ghcr.io/flaresolverr/flaresolverr:v3.5.2: copa OS packages
-          # (Chromium 152 -> 156), two Python packages, plus a layer that puts the matching chromedriver
-          # in /app (fixable Critical/High 3313 -> 6). Upstream, steps, results,
+          # Our patched copy of ghcr.io/flaresolverr/flaresolverr:v3.5.2: OS packages
+          # (Chromium 152 -> 156), Python libraries, and the matching chromedriver in
+          # /app (fixable Critical/High 3352 -> 0). Upstream, steps, results,
           # rollback: supply-chain/flaresolverr.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261222@sha256:29683b773bbee771aa27b97bf558e25516220e000f6ffcc4f705571aa9257f94
+          image: ghcr.io/ionblaster77/patched/flaresolverr:v3.5.2-patched.20261227@sha256:a5d4a36bd5d219a88f15c0944817a4371246cfc65bd19319dabf9b60eea8d25a
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
