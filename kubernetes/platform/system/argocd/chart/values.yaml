@@ -25,9 +25,14 @@ argo-cd:
     # repository (= the chart default) lets Renovate see this pin, so it
     # bumps all three in one PR. MS-17: tag@digest (Renovate updates both);
     # the chart turns it into a valid app.kubernetes.io/version label.
+    #
+    # Our patched copy since 2026-12-28, same version (supply-chain/
+    # argocd.patch.yaml, with the rollback). Renovate now tracks upstream there.
+    # bootstrap/argocd-values.yaml keeps upstream's image: a first install has
+    # no access to our private copy.
     image:
-      repository: quay.io/argoproj/argocd
-      tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
+      repository: ghcr.io/ionblaster77/patched/argocd
+      tag: v3.6.7-patched.20261228b@sha256:c4d375670df5d115e6d20f7e744b09de82493ee18a54efa328e90b69a719de81
     # Chart 10's default, set explicitly. Ingress-only NetworkPolicies per
     # component: repo-server (8081) only from server/controller/notifications/
     # applicationset, redis only from server/repo-server/controller (Dex is
@@ -235,7 +240,7 @@ argo-cd:
             memory: 96Mi
           limits:
             memory: 512Mi
-        image: quay.io/argoproj/argocd:v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
+        image: ghcr.io/ionblaster77/patched/argocd:v3.6.7-patched.20261228b@sha256:c4d375670df5d115e6d20f7e744b09de82493ee18a54efa328e90b69a719de81
         command: [/var/run/argocd/argocd-cmp-server]
         securityContext:
           readOnlyRootFilesystem: true
@@ -294,7 +299,7 @@ argo-cd:
             memory: 128Mi
           limits:
             memory: 512Mi
-        image: quay.io/argoproj/argocd:v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
+        image: ghcr.io/ionblaster77/patched/argocd:v3.6.7-patched.20261228b@sha256:c4d375670df5d115e6d20f7e744b09de82493ee18a54efa328e90b69a719de81
         command: [/var/run/argocd/argocd-cmp-server]
         securityContext:
           readOnlyRootFilesystem: true
@@ -367,9 +372,11 @@ argo-cd:
     # (renovate.json); check upstream Argo CD's tested Redis before merging.
     # public.ecr.aws, not the chart default ecr-public.aws.com: the same
     # registry (same digest), but only public.ecr.aws is Harbor-mirrored (MS-16).
+    # Since 2026-12-28 our patched copy of the same version, shared with the
+    # databases (kubernetes/platform/databases/redis/supply-chain/).
     image:
-      repository: public.ecr.aws/docker/library/redis
-      tag: 8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+      repository: ghcr.io/ionblaster77/patched/redis
+      tag: 8.12.2-alpine-patched.20261227@sha256:0f2bffd33a4b9783ac2eb602db2c87c1e45d03c8ff755634b21ea431d0f89b2b
     # MS-07: the chart's redis-cli ping probes (health ConfigMap), off by
     # default. MS-15: its own ServiceAccount instead of `default` (the pod
     # still mounts no token).
