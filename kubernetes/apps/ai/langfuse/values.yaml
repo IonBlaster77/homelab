@@ -51,8 +51,10 @@ langfuse:
             secretKeyRef: {name: langfuse-secrets, key: init-project-secret-key}
   worker:
     image:
-      repository: docker.io/langfuse/langfuse-worker
-      tag: "4.106.0@sha256:56bec8a199cd9905d38c5e00dfa374f5af272835672bca7e8c0db3577f74506f"
+      # Our patched copy (supply-chain/langfuse-worker.patch.yaml). Same version
+      # as web.
+      repository: ghcr.io/ionblaster77/patched/langfuse-worker
+      tag: "4.106.0-patched.20261228@sha256:f0a78bb5faca7f85dc33476948934c2e6e0ce69b87d1a33ce765809a2689e988"
     resources:
       requests:
         cpu: 150m
