@@ -9,20 +9,17 @@
 # tag is unique per patch run instead.
 # Rollback: set the image back to upstreamImage and sync.
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
-# new version and update `patched` (and the .txt files) in the same PR.
+# new version and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: longhornio/longhorn-ui:v1.13.1
-# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
-sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/longhorn-ui:v1.13.1-patched.20261219@sha256:47f48f3cd05ab4c1081c47fae62bab74c5e39d3f43456dcbbc1a3c3ab124f961
-patchedOn: "2026-12-19"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+source: registry.jupitertech.net/dockerhub/longhornio/longhorn-ui:v1.13.1@sha256:9fd7f90c9fbd2720b7ca8787833a10199271edae51b2cb4c8efd8e45daa87c97
+patched: registry.jupitertech.net/homelab/patched/longhorn-ui:v1.13.1-patched.20261227@sha256:632ed27928494bc7a8de5926a749047d8f82ee99f1e0a13d91aec89852c2a0d0
+patchedOn: "2026-12-27"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
+osPatch: {}
 results:
-  # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 1}
+  # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 8}
   after: {fixable: 0}
   remaining: "none"
 check: "Longhorn UI loads at http://10.77.20.51 and shows volumes; longhorn-ui pods Ready"
-files:
-  packages: longhorn-ui.packages.txt   # every OS package in the patched image
-  changes: longhorn-ui.changes.txt     # what the patch changed (- upstream, + ours)

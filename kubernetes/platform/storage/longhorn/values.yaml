@@ -140,7 +140,7 @@ image:
     ui:
       registry: ghcr.io
       repository: ionblaster77/patched/longhorn-ui
-      tag: "v1.13.1-patched.20261219@sha256:47f48f3cd05ab4c1081c47fae62bab74c5e39d3f43456dcbbc1a3c3ab124f961"
+      tag: "v1.13.1-patched.20261227@sha256:632ed27928494bc7a8de5926a749047d8f82ee99f1e0a13d91aec89852c2a0d0"
 csi:
   kubeletRootDir: /var/lib/kubelet
 service:
