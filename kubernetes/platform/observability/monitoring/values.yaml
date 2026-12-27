@@ -289,11 +289,12 @@ grafana:
   # MS-17: Grafana, its sidecars and the dashboard downloader pinned by digest
   # (tag@digest, so Renovate updates both).
   # Grafana itself is our copy without the bundled data source plugins we don't
-  # use (supply-chain/grafana.patch.yaml): only Prometheus and Loki are left.
+  # use (supply-chain/grafana.patch.yaml): only Prometheus and Loki are left,
+  # rebuilt with a fixed Go.
   image:
     registry: ghcr.io
     repository: ionblaster77/patched/grafana
-    tag: "13.4.1-distroless-patched.20261225@sha256:d6db77e0e257afaed110a51e4e26e8d8e79d384814abaac8eacf534e2fd80a5a"
+    tag: "13.4.1-distroless-patched.20261227@sha256:c8de22e718bd72de6fca7cbf19391534175bceb7bb9fe87c062545005e32e761"
   downloadDashboardsImage:
     # Patched copy: argo-workflows/supply-chain/curl.patch.yaml
     registry: ghcr.io
@@ -397,6 +398,9 @@ grafana:
     # Keep the versions bundled in the (pinned) image instead.
     plugins:
       preinstall_disabled: true
+      # We rebuilt these two with a fixed Go (supply-chain/drop-plugins), so
+      # Grafana's signature no longer matches them. Remove with that image.
+      allow_loading_unsigned_plugins: prometheus,loki
     # Default timezone for every user and for dashboards that don't pin
     # their own (Grafana stores times in UTC and converts for display).
     date_formats:
