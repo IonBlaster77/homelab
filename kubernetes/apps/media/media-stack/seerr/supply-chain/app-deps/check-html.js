@@ -5,7 +5,7 @@ const P = '/app/node_modules/.pnpm/node_modules/';
 const juice = require(P + 'juice'), cheerio = require(P + 'cheerio'), { simpleParser } = require(P + 'mailparser');
 const h2t = fs.readdirSync('/app/node_modules/.pnpm').filter((d) => d.startsWith('html-to-text@'))
   .map((d) => [d, require(`/app/node_modules/.pnpm/${d}/node_modules/html-to-text`)]);
-const pug = require(P + 'pug');
+const pug = require('/app/node_modules/pug');
 const page = `<!DOCTYPE html><html><head><style>.a{color:red}td>a:first-child{margin:0 1px}p+p,li:nth-child(2n+1){font-weight:bold}
 @media print{.a{color:blue}}</style></head><body><!-- note --><div class="a b" id="x"><p>One &amp; two &eacute; &nbsp;</p><p>Two<br>lines</p>
 <table><tr><td><a href="https://e.test/?a=1&amp;b=2">Link</a><td>unclosed<tr><td>next</table><ul><li>1<li>2<li>3</ul>
