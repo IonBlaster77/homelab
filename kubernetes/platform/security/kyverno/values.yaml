@@ -29,8 +29,10 @@ crds:
   migration:
     image:
       registry: ghcr.io
-      repository: kyverno/kyverno-cli
-      tag: "v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4"
+      # Patched copy: supply-chain/kyverno-cli.patch.yaml. Rollback: kyverno/kyverno-cli
+      # v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
+      repository: ionblaster77/patched/kyverno-cli
+      tag: "v1.20.0-patched.20261226@sha256:396ce336d64d15dce676850fee8a48090b4c6c79124adcc8025a61152225ca35"
 
 config:
   webhooks:
@@ -92,13 +94,17 @@ admissionController:
   initContainer:
     image:
       registry: ghcr.io
-      repository: kyverno/kyvernopre
-      tag: "v1.20.0@sha256:339067e083430e0c97007541bef9cfdbac89bee13f7228772c77ae8aead14b8b"
+      # Patched copy: supply-chain/kyvernopre.patch.yaml. Rollback: kyverno/kyvernopre
+      # v1.20.0@sha256:339067e083430e0c97007541bef9cfdbac89bee13f7228772c77ae8aead14b8b
+      repository: ionblaster77/patched/kyvernopre
+      tag: "v1.20.0-patched.20261226@sha256:74095d47c0d7510e33b83eda3da4c1f4422960f7306b788e69d708e510b18f2e"
   container:
     image:
       registry: ghcr.io
-      repository: kyverno/kyverno
-      tag: "v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d"
+      # Patched copy: supply-chain/kyverno.patch.yaml. Rollback: kyverno/kyverno
+      # v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d
+      repository: ionblaster77/patched/kyverno
+      tag: "v1.20.0-patched.20261226@sha256:e67da607d556eeef7967d7f13259f8f40dcd8b61155282803ee294d510432e58"
     # Request resized 2026-12-13 (CriticalPodOverMemoryRequest again): the
     # busiest replica's 7-day p99 is 355 MiB and the highest pod peak 379 MiB,
     # so 355 x 1.15 = 408, rounded up to 416Mi (manifest-standards sizing
@@ -124,8 +130,10 @@ reportsController:
   # MS-17: pinned by digest; renovate.json groups it with the chart.
   image:
     registry: ghcr.io
-    repository: kyverno/reports-controller
-    tag: "v1.20.0@sha256:f54e3cc106fadb1a615d0ec11c42f741f51d3580a5f70dfbe7bd7ec58864ef03"
+    # Patched copy: supply-chain/kyverno-reports-controller.patch.yaml. Rollback: kyverno/reports-controller
+    # v1.20.0@sha256:f54e3cc106fadb1a615d0ec11c42f741f51d3580a5f70dfbe7bd7ec58864ef03
+    repository: ionblaster77/patched/kyverno-reports-controller
+    tag: "v1.20.0-patched.20261226@sha256:533102d06643d2fff81f506676d0d532b341358821bf69764f1945170a99fe59"
   # Workers only (talos4-6). The first full scan on 2026-11-26 ran it at ~2
   # of talos1's 4 cores for ~6 min (node 40% -> 75% CPU) next to
   # kube-apiserver and the etcd leader. talos1-3 are labelled control-plane

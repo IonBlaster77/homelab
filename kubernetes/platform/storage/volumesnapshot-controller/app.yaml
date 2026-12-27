@@ -18,13 +18,12 @@ spec:
     # Upstream's manifests at the v8.7.0 tag still reference the v8.6.0
     # image (found 2026-11-08 via Trivy), so pin it to match the tag.
     # Bump this together with targetRevision (Renovate groups the two).
-    # MS-17: pinned by the multi-arch index digest too. Renovate's
-    # "renovate: datasource" regex captures the digest, so a version bump
-    # replaces both.
+    # Our patched copy (supply-chain/snapshot-controller.patch.yaml, which
+    # Renovate tracks), pinned by digest (MS-17). Rollback:
+    # v8.7.1@sha256:d3c3893704c86f0fe428a6429c705b7103a653bea151db0fc5ab0fdb25bb2290
     kustomize:
       images:
-        # renovate: datasource=docker depName=registry.k8s.io/sig-storage/snapshot-controller
-        - registry.k8s.io/sig-storage/snapshot-controller:v8.7.1@sha256:d3c3893704c86f0fe428a6429c705b7103a653bea151db0fc5ab0fdb25bb2290
+        - registry.k8s.io/sig-storage/snapshot-controller=ghcr.io/ionblaster77/patched/snapshot-controller:v8.7.1-patched.20261226@sha256:3c8776eace9616a351674189dfa10033b6a50356cfe86cf2fb6a24c6e16cedf6
       # Pod Security restricted (MS-08, PSS restricted): seccomp RuntimeDefault
       # (every kubelet already defaults to it), and non-root. The image runs
       # as root (User 0) but it is one static Go binary that only talks to

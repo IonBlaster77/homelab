@@ -1,14 +1,5 @@
-# ClusterIP only — deliberately no LoadBalancer.
-#
-# The pod is hostNetwork, so it is ALREADY reachable on the LAN at the node's
-# own address (talos4 = 10.77.20.14) on port 8095. Adding a LoadBalancer VIP on
-# top would create a second address for the same thing and invite exactly the
-# confusion this project cannot afford: MA advertises its own address in mDNS
-# and in stream URLs, and that will always be the node IP, never a VIP.
-#
-# This Service exists so the Gateway's HTTPRoute has a stable backend to target
-# for music.jupitertech.net. Because the pod is hostNetwork, the endpoint behind
-# this Service resolves to the node IP.
+# ClusterIP only: the Gateway's HTTPRoute (music.jupitertech.net) and Homepage
+# are its only clients. Speakers will need a LoadBalancer address (README.md).
 apiVersion: v1
 kind: Service
 metadata:

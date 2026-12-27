@@ -374,6 +374,49 @@ spec:
 EOF
 ```
 
+## Building on GitHub (since 2026-12-26)
+
+patch-go runs in two places from the same recipe: on the cluster, or on GitHub's
+runners (free for public repos, up to 20 jobs at once, 4 CPUs and 16 GB each).
+GitHub is the everyday choice when several images need rebuilding; the cluster is
+the way to build when GitHub is unavailable.
+
+```bash
+scripts/ops/patch-go.sh github <recipe.patch.yaml>...   # push the branch first
+scripts/ops/patch-go.sh import <run id>                 # into Harbor, then GHCR
+scripts/ops/patch-go.sh local <recipe.patch.yaml>...    # on the cluster instead
+```
+
+- **One set of steps.** `scripts/ci/patch-go-github.sh` holds no build steps: it
+  reads the scripts, images and settings from the cluster's WorkflowTemplates and
+  only changes the image names (GitHub can't reach Harbor).
+- **What isn't there:** patch-photon, patch-python and patch-dotnet, and recipes
+  whose base is one of our own private images.
+- **System packages and Dockerfiles too** (since 2026-12-27). Besides `goRebuild`,
+  a recipe can have `osPatch: {}` (the patch-image steps; on the cluster that is its
+  own run, and `goRebuild.base` is its result) and/or `build: {context:
+  <folder beside the recipe>}` (a Dockerfile starting `ARG BASE`, which gets the
+  previous step's result). `source:` is then the upstream image, pinned by digest.
+  Photon images (Harbor's own) still build on the cluster only.
+- **Our patched build tools.** The templates run our private copies of BuildKit and
+  Trivy, which a runner can't pull. The script swaps in the upstream image from
+  that tool's recipe.
+- **Getting images in.** Builds stay on GitHub for 3 days. `import` checks each
+  digest and pushes to Harbor from a short-lived pod that has the build pods' login;
+  Harbor then copies it to GHCR, private, as for cluster builds.
+- **Don't publish from GitHub for a new image name.** The package comes out public
+  and can't be made private again (`patched/kyverno`, 2026-12-26). For names Harbor
+  created, GitHub's token is refused (403).
+- **Security.** Started by hand only. The job that compiles third-party code has a
+  read-only token. Logs are public.
+- **Not covered: no internet at all.** The cluster build still downloads source,
+  Go modules and packages.
+
+**First comparison, 2026-12-26:** Kyverno v1.20.0 built in both places gave the same
+image digest (`sha256:e67da607...`), in about 18 minutes on GitHub and 40 on the
+cluster. An image with the system-package step gets a different digest each time,
+because that layer is rebuilt.
+
 ## Photon OS images (patch-photon)
 
 Copa has no Photon OS support, and Harbor's images are all Photon 5. The
@@ -557,6 +600,34 @@ same pinned image and `packages.tpl` as the verify step.
   its Node/Go libraries). paperclip-db and the PVC stay.
 - The .txt files from rounds 3-4 were committed with mode 755 (copied from
   the Windows side); fixed in b5fb3bb6. Copy with plain `cat >` or chmod after.
+
+## Round 2026-12-27: build tools, system packages, bundled libraries
+
+Built on GitHub except Harbor's two Photon images. Fixable Critical/High in
+upstream's image against ours: BuildKit 42 -> 0, crane 16 -> 0, ytdl-sub 11 -> 0,
+Redis 9 -> 0, arr-dashboard 8 -> 0, curl 7 -> 0, Bazarr 7 -> 3, Alloy 3 -> 1,
+Nextcloud 3 -> 0, Alpine 3 -> 0, Synapse 48 -> 2, Home Assistant 242 -> 4, Hermes
+454 -> 27. The rest needs a major version of a library, which is upstream's call.
+
+- **Look at where a finding lives before blaming the app.** `msgpack` and
+  `urllib3` in several Python images were pip's own bundled copies: update pip, or
+  remove it where nothing installs at run time. In Hermes many Node findings sat in
+  node's spare npm, while PATH used a newer one.
+- **Hermes records a digest of each tool folder** (`tools/facts.json`). Changing a
+  folder means recording the new digest; `npm-pip/facts.py` does that and runs
+  Hermes' own check before and after.
+- **Delete a folder and put a link in its place in two `RUN` steps.** In one step the
+  layer has no deletion marker, and Trivy keeps reporting the old files.
+- **pnpm apps** (arr-dashboard): put the new package in place of the old one with its
+  own dependencies in a nested `node_modules`, so nothing else moves.
+- **ClickHouse was not patched:** its 11 findings were re-rated Medium by Ubuntu.
+  Rescan before patching; a report can be days old.
+- **A Redis restart leaves langfuse-worker stuck** ("Socket timeout"): `kubectl
+  rollout restart -n langfuse deploy/langfuse-worker`.
+- Failing tests in the crane and BuildKit builds: hard-coded checksums that change
+  with the compression library, and tests that need to mount. Not compared with an
+  unmodified build; checked instead with real build-image, patch-image, patch-photon
+  and warm-ghcr runs.
 
 ## Back to upstream
 

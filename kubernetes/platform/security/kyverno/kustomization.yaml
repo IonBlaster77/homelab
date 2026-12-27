@@ -36,10 +36,8 @@ resources:
   # Reviewed exceptions (MS-12: reason + expiry). See exceptions/README.md.
   - exceptions/exception-cilium.yaml
   - exceptions/exception-longhorn-data-plane.yaml
-  - exceptions/exception-longhorn-unconfigurable.yaml
   - exceptions/exception-alloy.yaml
   - exceptions/exception-node-exporter.yaml
-  - exceptions/exception-music-assistant.yaml
   - exceptions/exception-gluetun.yaml
   - exceptions/exception-rbac.yaml
   - exceptions/exception-talos-control-plane.yaml

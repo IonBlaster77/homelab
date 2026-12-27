@@ -7,7 +7,8 @@ resources:
   - ciliumloadbalancerippool.yaml
   - ciliuml2announcementpolicy.yaml
   - ciliumbgp.yaml  # BGP v2: ClusterConfig, PeerConfig, Advertisement
-  # Hubble UI behind the shared Gateway
+  # Hubble UI (not from the chart), behind the shared Gateway
+  - hubble-ui.yaml
   - httproute-hubble.yaml
   - referencegrant-hubble.yaml
   # CA chain for Hubble's mTLS certs (cert-manager renews them)

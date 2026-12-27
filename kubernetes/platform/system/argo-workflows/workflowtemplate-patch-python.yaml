@@ -110,7 +110,7 @@ spec:
     - name: patch
       initContainers:
         - name: config
-          image: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+          image: ghcr.io/ionblaster77/patched/crane:v0.22.1-debug-patched.20261227@sha256:bb831825370d2aafd2214f621af5bdf1f65107586da950d7132fa78238dd22ab
           command: [/busybox/sh, -euc]
           args:
             - |
@@ -142,7 +142,7 @@ spec:
             - {name: registry-push, mountPath: /docker, readOnly: true}
 
         - name: build
-          image: moby/buildkit:v0.35.2-rootless@sha256:0d706fe3ed5604c894881c3c2b15a15f786f90520c3e40d3954b93c03db52585
+          image: ghcr.io/ionblaster77/patched/buildkit:v0.35.2-rootless-patched.20261227@sha256:7af6bdf74d668e0e7060b7348f34528c896f9ab53fe7e0dfdbe33e0b9ad30a14
           command: [sh, -euc]
           args:
             - |
@@ -207,7 +207,7 @@ spec:
             - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
 
         - name: verify
-          image: docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          image: ghcr.io/ionblaster77/patched/trivy:0.77.0-patched.20261226@sha256:2930d7975bf3f4ebdaa65033e5191dae1de61b7337074b3df2a4ffc30d02f0cb
           command: [sh, -euc]
           args:
             - |
@@ -248,7 +248,7 @@ spec:
 
       container:
         # Argo names this container "main" (kubectl logs -c main).
-        image: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+        image: ghcr.io/ionblaster77/patched/crane:v0.22.1-debug-patched.20261227@sha256:bb831825370d2aafd2214f621af5bdf1f65107586da950d7132fa78238dd22ab
         command: [/busybox/sh, -euc]
         args:
           - |

@@ -9,21 +9,14 @@ metadata:
   namespace: argocd
 spec:
   project: homelab
-  sources:
-    - repoURL: https://charts.longhorn.io
-      chart: longhorn
-      targetRevision: 1.13.1
-      helm:
-        valueFiles:
-          - $values/kubernetes/platform/storage/longhorn/values.yaml
-    # This folder: applies its own manifests and, as ref "values", supplies
-    # values.yaml to the chart above.
-    - repoURL: https://github.com/IonBlaster77/homelab.git
-      targetRevision: HEAD
-      path: kubernetes/platform/storage/longhorn
-      ref: values
-      plugin:
-        name: sops-kustomize-v1.0
+  # The chart is rendered by Kustomize (helmCharts in kustomization.yaml), so
+  # settings it has no value for can be patched in.
+  source:
+    repoURL: https://github.com/IonBlaster77/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/platform/storage/longhorn
+    plugin:
+      name: sops-kustomize-v1.0
   destination:
     server: https://kubernetes.default.svc
     namespace: longhorn-system

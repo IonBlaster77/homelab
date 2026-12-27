@@ -1,0 +1,39 @@
+# We run a patched copy of this third-party image: its Go program(s) rebuilt from
+# source with newer Go and libraries (patch-go). How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: registry.k8s.io/sig-storage/snapshot-controller:v8.7.1
+sourceProxy: registry.jupitertech.net/k8s
+patched: registry.jupitertech.net/homelab/patched/snapshot-controller:v8.7.1-patched.20261226@sha256:3c8776eace9616a351674189dfa10033b6a50356cfe86cf2fb6a24c6e16cedf6
+patchedOn: "2026-12-26"
+patcher: "patch-go: /snapshot-controller (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/k8s/sig-storage/snapshot-controller:v8.7.1@sha256:d3c3893704c86f0fe428a6429c705b7103a653bea151db0fc5ab0fdb25bb2290
+  upstream: registry.jupitertech.net/k8s/sig-storage/snapshot-controller:v8.7.1@sha256:d3c3893704c86f0fe428a6429c705b7103a653bea151db0fc5ab0fdb25bb2290
+  binary: /snapshot-controller
+  repo: https://github.com/kubernetes-csi/external-snapshotter.git
+  commit: "9aea5b81a82aa262567bb4345c1caf2510d026dc"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.11@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3
+  workdir: /workspace
+  prepare: |
+    # Same Go folder as upstream's build: it ends up inside the program.
+    v=$(go env GOVERSION); d=/go/pkg/mod/golang.org/toolchain@v0.0.1-$v.linux-amd64; mkdir -p "$(dirname "$d")"
+    mv /usr/local/go "$d"; ln -s "$d" /usr/local/go
+  build: |
+    export GOROOT=$(readlink -f /usr/local/go)
+    cd cmd/snapshot-controller
+    go build -a -ldflags ' -X main.version=v8.7.1 -extldflags "-static"' -o /tmp/snapshot-controller .
+  output: /tmp/snapshot-controller
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test -short ./cmd/... ./pkg/...
+  sourceDateEpoch: "1795461201"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "all pass on both builds"
+    builtOn: GitHub
+results:
+  # Critical/High. No new findings introduced.
+  before: {fixable: 5}
+  after: {fixable: 0}

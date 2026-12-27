@@ -47,7 +47,8 @@ spec:
               type: RuntimeDefault
           containers:
             - name: ytdl-sub
-              image: ghcr.io/jmbannon/ytdl-sub:2026.12.10@sha256:61ddb90290477a0999bf74918c08394148d73173d280e8320387d11f604deecd
+              # Patched copy: supply-chain/ytdl-sub.patch.yaml
+              image: ghcr.io/ionblaster77/patched/ytdl-sub:2026.12.10-patched.20261227@sha256:6dcd91cda14c29033f47e92a7eef69bc51746a173bfedb7b31b99d24c79e02c2
               # Skip the image's s6/cron entrypoint: Kubernetes does the schedule.
               command: ["/bin/sh", "/config-ro/run.sh"]
               workingDir: /tmp

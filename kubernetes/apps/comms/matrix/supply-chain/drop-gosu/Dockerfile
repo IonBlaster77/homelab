@@ -7,6 +7,12 @@
 # as uid 10091, so nothing here calls gosu. An image without it only works
 # started that way (or with a non-root user).
 #
-# FROM: the copa result (patch-image, OS packages), pinned by digest.
-FROM registry.jupitertech.net/homelab/patched/synapse:v1.167.1-patched.20261222@sha256:c491c298783ba9a56cf2974e012c264e186a9f15da3b914854d21c2750536b34
-RUN set -eu; test -f /usr/sbin/gosu; rm /usr/sbin/gosu; python3 -c "import synapse.app.homeserver"
+# pip goes too: nothing installs packages at run time, and its bundled
+# libraries carry findings of their own.
+#
+# BASE: the copa result (patch-image, OS packages); upstream when built alone.
+ARG BASE=registry.jupitertech.net/ghcr/element-hq/synapse:v1.167.1@sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550
+FROM ${BASE}
+RUN set -eu; test -f /usr/sbin/gosu; rm /usr/sbin/gosu; \
+    python3 -m pip uninstall -y --root-user-action=ignore pip; \
+    python3 -c "import synapse.app.homeserver"

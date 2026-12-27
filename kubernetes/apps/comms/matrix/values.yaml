@@ -13,11 +13,14 @@
 # pulls repository@digest), as for Alloy. A regex manager in renovate.json
 # updates tag and digest together.
 matrixTools:
+  # Our patched copy: supply-chain/matrix-tools.patch.yaml. Rollback:
+  # element-hq/ess-helm/matrix-tools 0.10.11, digest
+  # sha256:df9d410d1ab1d5eb7518e953e4210d384ea20dba9e5238596a143f4a8336abdb
   image:
     registry: ghcr.io
-    repository: element-hq/ess-helm/matrix-tools
-    tag: "0.10.11"
-    digest: "sha256:df9d410d1ab1d5eb7518e953e4210d384ea20dba9e5238596a143f4a8336abdb"
+    repository: ionblaster77/patched/matrix-tools
+    tag: "ess-c2b5157a-patched.20261226"
+    digest: "sha256:55d0b0c969eb12574b2d7c50c8153da080c281e8191b3c9bba0e82f30a635e9f"
 haproxy:
   # Our copa-patched copy of docker.io/library/haproxy:3.5.1-alpine (Alpine OS
   # packages): supply-chain/haproxy.patch.yaml, which Renovate tracks.
@@ -56,8 +59,8 @@ synapse:
   image:
     registry: ghcr.io
     repository: ionblaster77/patched/synapse
-    tag: "v1.167.1-patched.20261223"
-    digest: "sha256:966e6ebbe62b491d076a55843304978f592e83c4ce6d048e06ef56d8b0606c8e"
+    tag: "v1.167.1-patched.20261227"
+    digest: "sha256:fdeb6c77ab25367392a614f9a8368e3276512ad2d635622e040123125b1cf5d2"
   # The config-check hook runs as an Argo CD PreSync hook and needs the
   # database password secret, which CloudNativePG only creates once the
   # Cluster (a normal Sync-phase resource) exists: under Argo it deadlocks.

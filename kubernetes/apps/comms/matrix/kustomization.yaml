@@ -15,6 +15,7 @@ resources:
   # matrix-db's point-in-time-recovery backups to RustFS (Barman Cloud plugin)
   - secret-matrix-db-backup.sops.yaml
   - objectstore-matrix-db.yaml
+  - objectstore-matrix-db-pg19.yaml
   - scheduledbackup-matrix-db.yaml
   - httproute-matrix.yaml
   - httproute-account.yaml

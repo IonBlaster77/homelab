@@ -11,6 +11,7 @@ resources:
   - podmonitor-atlas-db.yaml
   - secret-atlas-db-backup.sops.yaml
   - objectstore-atlas-db.yaml
+  - objectstore-atlas-db-pg19.yaml
   - scheduledbackup-atlas-db.yaml
   # The vulnerability collector: read access to Trivy reports, the pod, metrics
   - rbac-collector.yaml

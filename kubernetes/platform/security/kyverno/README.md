@@ -55,7 +55,7 @@ fixtures.
 
 MS-08 reports every pod against `restricted`, whatever its namespace's PSA
 label says, so privileged-by-design pods (Cilium, Longhorn, node-exporter,
-gluetun, music-assistant) show up as failures until their exceptions are
+gluetun) show up as failures until their exceptions are
 written. That is expected in phase 0.
 
 Framework mapping, for Atlas: MS-08 is the Pod Security Standards profile

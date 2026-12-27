@@ -15,8 +15,8 @@ upstreamImage: docker.io/goharbor/nginx-photon:v2.16.0
 # Pulled for patching through Harbor's Docker Hub proxy cache
 sourceProxy: registry.jupitertech.net/dockerhub
 source: registry.jupitertech.net/dockerhub/goharbor/nginx-photon:v2.16.0@sha256:fab6398dc28d952572f3dcc3feceec69a7e6c9d8282bee8a0f27302d7127d289
-patched: registry.jupitertech.net/homelab/patched/harbor-nginx-photon:v2.16.0-patched.20261214@sha256:436b4563aa0ac839d4725a937b849ff246646dc584789e939a74160a5332732d
-patchedOn: "2026-12-14"
+patched: registry.jupitertech.net/homelab/patched/harbor-nginx-photon:v2.16.0-patched.20261227@sha256:39ee538c9b7024dae1db27a363b38ae4986c9bfc714072726b0ea59e4fb0943f
+patchedOn: "2026-12-27"
 patcher: "patch-photon: tdnf update of the packages with fixable OS findings (Trivy 0.77.0)"
 results:
   # From patch-photon's verify step. No new findings introduced.

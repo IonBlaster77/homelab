@@ -65,11 +65,11 @@ spec:
               memory: 32Mi
       containers:
         - name: gluetun
-          # Our patched copy of qmcgaw/gluetun:v3.41.3: OS packages (Copacetic) and
-          # gluetun itself rebuilt from source with Go 1.26.12 and fixed Go
-          # libraries (patch-go). Fixable Critical/High 56 -> 0 (2026-12-23).
+          # Our patched copy of qmcgaw/gluetun:v3.41.4: OS packages (Copacetic) and
+          # gluetun itself rebuilt from source with Go 1.27.5 and fixed Go
+          # libraries (patch-go). Fixable Critical/High 36 -> 0 (2026-12-27).
           # Upstream, results, rollback: supply-chain/gluetun.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/gluetun:v3.41.3-patched.20261223@sha256:518d5a242c3ffc66cb01e2bf5a89d32d58db832ea13ba0453629a97f5baa0601
+          image: ghcr.io/ionblaster77/patched/gluetun:v3.41.4-patched.20261227@sha256:bb603f5ae9e652128d15b09cb98c66252dcca2dce8ac6c5f0c931d1978a9ebc5
           # Clean the pod's network namespace before every gluetun start; it
           # outlives container restarts.
           # 1. IPv6 off: gluetun has no IPv6 setting. It counts IPv6 as working
