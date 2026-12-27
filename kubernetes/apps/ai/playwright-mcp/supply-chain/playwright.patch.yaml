@@ -11,12 +11,12 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: mcr.microsoft.com/playwright:v1.66.1-jammy
 source: registry.jupitertech.net/mcr/playwright:v1.66.1-jammy@sha256:5998689d6e9096a1dcf8340e960a35fe4369b933bc0746d0e1ec83348e084673
-patched: registry.jupitertech.net/homelab/patched/playwright:v1.66.1-jammy-patched.20261227@sha256:e51148125d2e88d52bee385380201f47c3d6e6e5b9453404872ec9aa055e1f17
-patchedOn: "2026-12-27"
+patched: registry.jupitertech.net/homelab/patched/playwright:v1.66.1-jammy-patched.20261228
+patchedOn: "2026-12-28"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
 build:
-  context: npm-tar
+  context: mcp
 results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 22}

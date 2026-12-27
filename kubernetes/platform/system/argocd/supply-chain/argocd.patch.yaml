@@ -1,0 +1,16 @@
+# We build a patched copy of this third-party image: upstream's image with its
+# Ubuntu packages updated and its Go programs rebuilt at the same versions with
+# fixed Go and libraries (the folder below).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest.
+# Rollback, by hand if Argo CD can't sync: set the image back to `source`'s
+# upstream (quay.io/argoproj/argocd, same tag and digest).
+# Upstream release: scan it first; go back to upstream if it has the fixes.
+upstreamImage: quay.io/argoproj/argocd:v3.6.7
+source: registry.jupitertech.net/quay/argoproj/argocd:v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
+patched: registry.jupitertech.net/homelab/patched/argocd:v3.6.7-patched.20261228
+patchedOn: "2026-12-28"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
+osPatch: {}
+build:
+  context: argocd
