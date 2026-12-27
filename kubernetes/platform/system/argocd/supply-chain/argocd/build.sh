@@ -14,23 +14,33 @@ same() {
 old() { export PATH=$1/bin:$PATH GOROOT=$1; go version; }
 fixed() { export PATH=$new/bin:$PATH GOROOT=$new; go version; }
 
+# t <asis|new> <packages>: run upstream's tests on both builds; only a failure
+# that is new in the patched build stops us (some need upstream's own setup).
+t() {
+  local n=$1 f=/tmp/tests-$1; shift
+  go test -count=1 -timeout 15m "$@" > "$f" 2>&1 || true
+  { grep -E '^(FAIL|--- FAIL)' "$f" || true; } | sed -E 's/ \(.*//; s/[[:space:]]+[0-9.]+s$//' | sort -u > "$f.failed"
+  echo "tests $p $n: $(grep -c '^ok' "$f" || true) packages pass; failing: $(grep '^--- FAIL' "$f.failed" | cut -d' ' -f3 | xargs)"
+  [ "$n" = new ] || return 0
+  new_failures=$(comm -13 /tmp/tests-asis.failed "$f.failed")
+  [ -z "$new_failures" ] || { echo "FAILING ONLY IN THE PATCHED BUILD: $new_failures"; tail -60 "$f"; exit 1; }
+}
+
 case $p in
 helm)
   clone helm/helm v4.3.3 /src "" cd79a8946f4c14b5c153fe988f14d0b2fe32f11c
   l="-w -s -X helm.sh/helm/v4/internal/version.version=v4.3.3 -X helm.sh/helm/v4/internal/version.metadata= -X helm.sh/helm/v4/internal/version.gitCommit=cd79a8946f4c14b5c153fe988f14d0b2fe32f11c -X helm.sh/helm/v4/internal/version.gitTreeState=clean "
   b() { go build -trimpath -tags '' -ldflags "$l" -o "$1" ./cmd/helm; }
-  old /go-old; b /tmp/helm; same /tmp/helm
-  fixed; bump golang.org/x/net@v0.64.0; b /out/helm
-  go test -count=1 ./pkg/action/... ./pkg/chart/... ./pkg/engine/... ./pkg/cmd/... 2>&1 | grep -vE 'no test files|^ok' | tail -30 ;;
+  old /go-old; b /tmp/helm; same /tmp/helm; t asis ./pkg/action/... ./pkg/chart/... ./pkg/engine/... ./pkg/cmd/...
+  fixed; bump golang.org/x/net@v0.64.0; b /out/helm; t new ./pkg/action/... ./pkg/chart/... ./pkg/engine/... ./pkg/cmd/... ;;
 kustomize)
   clone kubernetes-sigs/kustomize kustomize/v5.8.3 /home/runner/work/kustomize/kustomize "" 6e4452f7b136fb9a261afe60830867a875183a71
   l="-s -w        -X sigs.k8s.io/kustomize/api/provenance.version=v5.8.3        -X sigs.k8s.io/kustomize/api/provenance.gitCommit=6e4452f7b136fb9a261afe60830867a875183a71        -X sigs.k8s.io/kustomize/api/provenance.buildDate=2026-10-08T11:37:56Z"
   b() { go build -o "$1" -ldflags "$l" kustomize/main.go; }
   export GOMODCACHE=/home/runner/go/pkg/mod
   mkdir -p /opt/hostedtoolcache/go/1.27.1; mv /go-old /opt/hostedtoolcache/go/1.27.1/x64
-  old /opt/hostedtoolcache/go/1.27.1/x64; b /tmp/kustomize; same /tmp/kustomize
-  fixed; b /out/kustomize
-  (cd api && go test -count=1 ./... 2>&1 | grep -vE 'no test files|^ok' | tail -30) ;;
+  old /opt/hostedtoolcache/go/1.27.1/x64; b /tmp/kustomize; same /tmp/kustomize; (cd api; t asis ./...)
+  fixed; b /out/kustomize; (cd api; t new ./...) ;;
 git-lfs)
   apt-get -qq update; apt-get -qq install -y --no-install-recommends asciidoctor gettext >/dev/null
   clone git-lfs/git-lfs v3.8.1 /src "" a662a6dbfedf706cfa9fc7a5b7bcc7ba2e2c8a65
@@ -42,10 +52,8 @@ argocd)
   rm -rf ui/dist/app; cp -r /ui ui/dist/app
   touch .upstream-builds-from-a-changed-tree
   b() { make argocd-all GIT_COMMIT=803c55c4f03d8800ec228b9c24dd302c23df2ec1 GIT_TREE_STATE=clean GIT_TAG=v3.6.7 BUILD_DATE=2026-12-15T17:16:43Z GOOS=linux GOARCH=amd64 2>&1 | tail -2; cp dist/argocd "$1"; }
-  t() { go test -count=1 -timeout 15m ./cmpserver/... ./reposerver/... ./util/helm/... ./util/kustomize/... ./util/git/... ./util/argo/... > "$1" 2>&1 || true; grep -E '^(FAIL|---? FAIL)' "$1" | sed 's/ (.*//;s/\t[0-9.]*s$//' | sort -u > "$1.failed"; echo "tests: $(grep -c '^ok' "$1") packages pass, failing: $(grep -c . "$1.failed" || true)"; }
-  fixed; b /tmp/argocd; same /tmp/argocd; t /tmp/asis
-  bump golang.org/x/net@v0.64.0; b /out/argocd; t /tmp/new
-  echo "failing only in the patched build:"; comm -13 /tmp/asis.failed /tmp/new.failed
-  [ -z "$(comm -13 /tmp/asis.failed /tmp/new.failed)" ] ;;
+  q='./cmpserver/... ./reposerver/... ./util/helm/... ./util/kustomize/... ./util/git/... ./util/argo/...'
+  fixed; b /tmp/argocd; same /tmp/argocd; t asis $q
+  bump golang.org/x/net@v0.64.0; b /out/argocd; t new $q ;;
 esac
-go version -m "/out/$p" | grep -E 'golang.org/x/(net|text|crypto)|klauspost/compress|: go' || true
+go version -m "/out/$p" | grep -E 'golang.org/x/(net|text|crypto)|klauspost/compress|: go'
