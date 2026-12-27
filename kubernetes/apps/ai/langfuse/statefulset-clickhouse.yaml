@@ -44,7 +44,7 @@ spec:
           # release: Renovate only offers LTS releases (.3 and .8) for this
           # image. Langfuse v4 needs >= 25.12. ClickHouse can't be downgraded
           # once it has run a newer version; the way back is a volume restore.
-          image: docker.io/clickhouse/clickhouse-server:26.8.77.10@sha256:e00b541a7be72cdde2c25f683531b199cc595406ddb3439752659d488c0084be
+          image: docker.io/clickhouse/clickhouse-server:26.8.78.4@sha256:4abf69786999f661e72d661aef0b4366d8b5c6742dd192f2a7db9e287507483e
           env:
             - name: CLICKHOUSE_DO_NOT_CHOWN
               value: "1"
