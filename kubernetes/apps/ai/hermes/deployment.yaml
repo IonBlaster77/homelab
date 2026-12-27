@@ -243,10 +243,10 @@ spec:
             requests:
               cpu: 50m
               memory: 128Mi
-          # Our patched copy of nousresearch/hermes-agent:v0.23.6 (OS packages, npm, pip; fixable
-          # Critical/High 454 -> 27). Upstream, results, rollback:
+          # Our patched copy of nousresearch/hermes-agent:v0.23.6 (OS packages, pip, pypdf; npm removed; fixable
+          # Critical/High 454 -> 2). Upstream, results, rollback:
           # supply-chain/hermes-agent.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227b@sha256:10347d7a4771c2d4c27641d18f72438a788c0c21a97814320c36a067a4844970
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261228@sha256:4e4d2848b4b7d1a8395b3065c4ad780eac0af8cc3c5e5d240c6921312e1c104e
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -323,7 +323,7 @@ spec:
         # break compiled deps) out of the agent image into a shared volume.
         #
         # Also skipped: the bundled runtimes under tools/ (chromium, ffmpeg,
-        # node, npm, python, ripgrep, uv: ~1.3G) and the image's uv-cache
+        # node, python, ripgrep, uv: ~1.3G) and the image's uv-cache
         # (~410M). Only the agent container runs them, from its own
         # /opt/hermes. The webui's pm resolves its tool store to
         # $HERMES_HOME/tools, and its ffmpeg lookup uses PATH, so neither
@@ -338,7 +338,7 @@ spec:
             requests:
               cpu: 10m
               memory: 32Mi
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227b@sha256:10347d7a4771c2d4c27641d18f72438a788c0c21a97814320c36a067a4844970
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261228@sha256:4e4d2848b4b7d1a8395b3065c4ad780eac0af8cc3c5e5d240c6921312e1c104e
           command:
             - sh
             - -c
@@ -363,7 +363,7 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227b@sha256:10347d7a4771c2d4c27641d18f72438a788c0c21a97814320c36a067a4844970
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261228@sha256:4e4d2848b4b7d1a8395b3065c4ad780eac0af8cc3c5e5d240c6921312e1c104e
           command:
             - sh
             - -c
@@ -395,7 +395,7 @@ spec:
             requests:
               cpu: 50m
               memory: 128Mi
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227b@sha256:10347d7a4771c2d4c27641d18f72438a788c0c21a97814320c36a067a4844970
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261228@sha256:4e4d2848b4b7d1a8395b3065c4ad780eac0af8cc3c5e5d240c6921312e1c104e
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -540,7 +540,7 @@ spec:
 
       containers:
         - name: hermes-agent
-          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261227b@sha256:10347d7a4771c2d4c27641d18f72438a788c0c21a97814320c36a067a4844970
+          image: ghcr.io/ionblaster77/patched/hermes-agent:v0.23.6-patched.20261228@sha256:4e4d2848b4b7d1a8395b3065c4ad780eac0af8cc3c5e5d240c6921312e1c104e
           imagePullPolicy: IfNotPresent
           args: ["gateway", "run"]
           securityContext:
