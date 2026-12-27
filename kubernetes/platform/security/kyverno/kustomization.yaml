@@ -42,7 +42,6 @@ resources:
   - exceptions/exception-rbac.yaml
   - exceptions/exception-talos-control-plane.yaml
   - exceptions/exception-probes.yaml
-  - exceptions/exception-api-users.yaml
   - exceptions/exception-longhorn-hardening.yaml
   - exceptions/exception-research-worker.yaml
   - exceptions/exception-netpol-system-namespaces.yaml
