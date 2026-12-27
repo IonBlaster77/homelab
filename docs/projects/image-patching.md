@@ -647,6 +647,22 @@ Playwright 22 -> 21 (npm's `tar` needs 8.x, which npm doesn't support yet).
 - **Old ratings:** the cluster's reports keep a finding's old severity until the next
   scan. Ubuntu lowered several to Medium, which made 45 findings look patchable.
 
+## Third round 2026-12-27: Hubble UI backend, Prowlarr, Langfuse, Alloy
+
+All built on GitHub. Fixable Critical/High, upstream's image against ours: Hubble UI
+backend 6 -> 0, Prowlarr 1 -> 0, Alloy 3 -> 0, Langfuse web 4 -> 3 (the rest needs new
+major versions).
+
+- **One library can be enough.** Prowlarr ships NuGet's own YamlDotNet file, so the fixed
+  patch release replaces it (same assembly version) and the `.deps.json` files record it.
+  Langfuse's finding was only in the Prisma migration tool: test it by running all
+  migrations on an empty Postgres with both images and comparing the schemas.
+- **Alloy builds from two Go modules.** `make alloy` brings `collector/go.mod` in line with
+  the bumped root module. With upstream's own build image the unmodified rebuild is
+  byte-identical, web page included.
+- **DaemonSets on the control planes:** Alloy is a 158 MB download per node. Load it on
+  talos1-3 one at a time first, with an etcd check in between.
+
 ## Back to upstream
 
 When an upstream release already contains every OS fix our patch added, copa
@@ -662,7 +678,7 @@ Patch again later if Trivy shows new fixable OS findings.
 | 2026-12-10 | linuxserver/prowlarr 3.1.0.5799-ls172 | Upstream has 0 fixable Critical/High; copa found nothing to update |
 | 2026-12-12 | library/nextcloud 35.0.4-fpm-alpine | Upstream has 0 fixable Critical/High (Alpine 3.25); copa found nothing to update |
 | 2026-12-19 | jetstack/cert-manager controller, webhook, cainjector v1.22.0 | Upstream has 0 fixable Critical/High; our patch-go copies of 1.21.3 retired with the 1.22.0 upgrade |
-| 2026-12-23 | linuxserver/prowlarr 3.2.1.5871-ls174 | Upstream ships .NET 10.0.16 and has no fixable OS findings; the one High left is its own YamlDotNet library |
+| 2026-12-23 | linuxserver/prowlarr 3.2.1.5871-ls174 | Upstream ships .NET 10.0.16 and has no fixable OS findings; the one High left is its own YamlDotNet library (patched again since 2026-12-27, above) |
 | 2026-12-25 | linuxserver/bazarr v1.6.3-ls378 | Upstream clean at OS level; the 7 fixable Critical/High left are Bazarr's bundled Python libraries |
 | 2026-12-25 | linuxserver/adguardhome-sync v0.10.4-ls187 | Upstream has 0 Critical/High |
 | 2026-12-25 | music-assistant/server 2.11.2 | 0 fixable Critical/High in OS packages; the 48 left are go-librespot and one Python library |
