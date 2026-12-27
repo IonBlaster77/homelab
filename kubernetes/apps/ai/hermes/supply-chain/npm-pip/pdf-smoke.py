@@ -28,10 +28,10 @@ def show(label, f, password=None):
                              "title": (r.metadata or {}).get("/Title"), "fields": fields}, sort_keys=True))
 
 
-for n in ("a", "b"):
+for n, y in (("a", 700), ("b", 500)):  # different lines, so a stamp does not cover text
     c = canvas.Canvas(str(t / f"{n}.pdf"))
     for i in (1, 2, 3):
-        c.drawString(72, 700, f"file-{n} page-{i}")
+        c.drawString(72, y, f"file-{n} page-{i}")
         c.showPage()
     c.save()
 c = canvas.Canvas(str(t / "form.pdf"))
