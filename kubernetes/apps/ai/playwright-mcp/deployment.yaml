@@ -58,7 +58,7 @@ spec:
             requests:
               cpu: 50m
               memory: 256Mi
-          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261222@sha256:310953ae391ea98c394c2a957c7a3c2e308940a78bbe285d332a3472638b9935
+          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261227@sha256:e51148125d2e88d52bee385380201f47c3d6e6e5b9453404872ec9aa055e1f17
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -135,7 +135,7 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
-          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261222@sha256:310953ae391ea98c394c2a957c7a3c2e308940a78bbe285d332a3472638b9935
+          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261227@sha256:e51148125d2e88d52bee385380201f47c3d6e6e5b9453404872ec9aa055e1f17
           imagePullPolicy: IfNotPresent
           env:
             - name: HOME
