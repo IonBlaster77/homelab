@@ -1,0 +1,22 @@
+# We run a patched copy of this third-party image: upstream's image with one
+# library (domutils) updated to the fixed release (worker-domutils/Dockerfile).
+# Keep web and worker on the same Langfuse version (langfuse.patch.yaml).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/langfuse-worker, same digest).
+# Rollback: set the image back to upstreamImage (digest below) and sync.
+# Upstream release: scan it first; go back to upstream if it has the fix.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/langfuse/langfuse-worker:4.106.0
+source: registry.jupitertech.net/dockerhub/langfuse/langfuse-worker:4.106.0@sha256:56bec8a199cd9905d38c5e00dfa374f5af272835672bca7e8c0db3577f74506f
+patched: registry.jupitertech.net/homelab/patched/langfuse-worker:4.106.0-patched.20261228
+patchedOn: "2026-12-28"
+patcher: "the folder below, on GitHub"
+build:
+  context: worker-domutils
+results:
+  # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 2}
+  after: {fixable: 0}
+  remaining: "none"
+check: "The worker logs no errors; new traces arrive"
