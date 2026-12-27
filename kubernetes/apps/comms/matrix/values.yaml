@@ -59,8 +59,8 @@ synapse:
   image:
     registry: ghcr.io
     repository: ionblaster77/patched/synapse
-    tag: "v1.167.1-patched.20261227"
-    digest: "sha256:fdeb6c77ab25367392a614f9a8368e3276512ad2d635622e040123125b1cf5d2"
+    tag: "v1.167.1-patched.20261228"
+    digest: "sha256:bbf2c8e69c58c5d55a4c92b918a8738d6736b931b994c6a12b3fb92b499e8406"
   # The config-check hook runs as an Argo CD PreSync hook and needs the
   # database password secret, which CloudNativePG only creates once the
   # Cluster (a normal Sync-phase resource) exists: under Argo it deadlocks.
