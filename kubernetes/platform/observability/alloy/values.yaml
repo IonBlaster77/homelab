@@ -148,11 +148,11 @@ image:
   # sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
   registry: ghcr.io
   repository: ionblaster77/patched/alloy
-  tag: v1.23.0-patched.20261227
+  tag: v1.23.0-patched.20261227b
   # The chart puts the tag into the app.kubernetes.io/version label, which
   # cannot hold "@sha256:...", so the digest goes in its own field (the chart
   # then pulls repository@digest).
-  digest: "sha256:ec0940123ac325d82b07bf6e26f513732560826bc3809ebf21fb054b58cfb683"
+  digest: "sha256:46bb768f6b5c3aec075e58b391538698f6bea7edc29c3594a4839292004b495b"
 
 # Off (2026-12-26): the chart can't give the sidecar probes (MS-07), and it
 # isn't needed. With it off, the chart puts a hash of the config on the pods,
