@@ -1,0 +1,34 @@
+# We run a patched copy of this third-party image: its Go program rebuilt from
+# source with a newer Go and golang.org/x/net (patch-go).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/hubble-ui-backend, same digest).
+# Rollback: set the image back to upstreamImage (digest below) and sync.
+# Upstream release: scan it first; go back to upstream if it has the fix.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/cilium/hubble-ui-backend:v0.13.7
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/hubble-ui-backend:v0.13.7-patched.20261227
+patchedOn: "2026-12-27"
+patcher: "patch-go: /usr/bin/backend (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/quay/cilium/hubble-ui-backend:v0.13.7@sha256:e47a10fb74ee01ac6230895dafb2f180558fbfc4ff3cc0409e767ee995525b0f
+  upstream: registry.jupitertech.net/quay/cilium/hubble-ui-backend:v0.13.7@sha256:e47a10fb74ee01ac6230895dafb2f180558fbfc4ff3cc0409e767ee995525b0f
+  binary: /usr/bin/backend
+  repo: https://github.com/cilium/hubble-ui.git
+  commit: "39f5ecc297b0cf24a4fb00e3af97d97bcadaca9a"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50
+  workdir: /app
+  # Upstream builds with only the backend folder in /app.
+  prepare: |
+    mv backend /tmp/backend
+    find . -mindepth 1 -delete
+    cp -a /tmp/backend/. .
+  build: go build -ldflags "-s -w" -o backend
+  output: backend
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  test: go test -timeout 15m ./...
+  sourceDateEpoch: "1795612176"
+check: "hubble-ui pod 2/2; the UI loads and shows flows"

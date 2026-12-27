@@ -1,0 +1,16 @@
+# We run a patched copy of this third-party image: upstream's image with one
+# library, YamlDotNet, updated to its fixed patch release (yamldotnet/Dockerfile).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/prowlarr, same digest).
+# Rollback: set the image back to upstreamImage (digest below) and sync.
+# Upstream release: scan it first; go back to upstream if it has the fix.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/linuxserver/prowlarr:3.2.1.5871-ls174
+source: registry.jupitertech.net/ghcr/linuxserver/prowlarr:3.2.1.5871-ls174@sha256:e89b1e7cabe90c1764742170febaaf01bb8feb2e59c1bbcdb76a3db20fd33c3f
+patched: registry.jupitertech.net/homelab/patched/prowlarr:3.2.1.5871-ls174-patched.20261227
+patchedOn: "2026-12-27"
+patcher: "the folder below, on GitHub"
+build:
+  context: yamldotnet
+check: "UI and /ping answer; indexer definitions load (they are YAML); an indexer search works"
