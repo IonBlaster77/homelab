@@ -7,8 +7,10 @@ langfuse:
   # not docker.langfuse.com, which isn't mirrored. Pinned by digest.
   web:
     image:
-      repository: docker.io/langfuse/langfuse
-      tag: "4.105.0@sha256:14eefe28e9c080dc89a85e696b01f7916896b6923081a2f74f2d609a71820e87"
+      # Our patched copy (supply-chain/langfuse.patch.yaml). Keep it on the
+      # worker's version: an update needs a new patched copy, or upstream's image.
+      repository: ghcr.io/ionblaster77/patched/langfuse
+      tag: "4.105.0-patched.20261227@sha256:798e8d10481a8e6c223e91aa2066bf1a0a26ee81cab3ce1d7b055a7fa5ce84f9"
     resources:
       requests:
         cpu: 150m

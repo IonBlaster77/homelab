@@ -14,7 +14,7 @@
 #   paths      migration files or directories in that repo
 risk:
   migrations:
-    - images: [langfuse/langfuse, langfuse/langfuse-worker]
+    - images: [langfuse/langfuse, langfuse/langfuse-worker, patched/langfuse]
       source: langfuse/langfuse
       tagFormat: "v{version}"
       paths:
