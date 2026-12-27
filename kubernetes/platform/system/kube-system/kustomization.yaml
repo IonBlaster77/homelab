@@ -9,7 +9,7 @@ resources:
   - rbac-coredns.yaml
   - service-kube-dns.yaml
   - daemonset-coredns.yaml
-  # Temporary: our patched CoreDNS beside the normal one on talos4
+  # Temporary: our patched CoreDNS, the only one on talos4
   - daemonset-coredns-canary.yaml
   # node-uncordon: uncordons each node when it comes back up
   - serviceaccount-node-uncordon.yaml

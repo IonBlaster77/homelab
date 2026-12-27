@@ -57,6 +57,18 @@ spec:
       labels:
         k8s-app: kube-dns
     spec:
+      # TEMPORARY (2026-12-28): talos4 runs only our patched copy
+      # (daemonset-coredns-canary.yaml). Remove this block and set updateStrategy
+      # back to RollingUpdate together; the normal pod then returns to talos4
+      # and, as the template is the old one again, no other node restarts.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: [talos4]
       automountServiceAccountToken: true
       containers:
         - args:
@@ -147,7 +159,9 @@ spec:
             name: coredns
           name: config-volume
   updateStrategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+    # TEMPORARY with the affinity above: OnDelete, so excluding talos4 doesn't
+    # restart CoreDNS on the other nodes. While this is set, image updates here
+    # don't roll out. Normally:
+    #   type: RollingUpdate
+    #   rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+    type: OnDelete
