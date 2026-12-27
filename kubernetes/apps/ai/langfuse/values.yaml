@@ -10,7 +10,7 @@ langfuse:
       # Our patched copy (supply-chain/langfuse.patch.yaml). Keep it on the
       # worker's version: an update needs a new patched copy, or upstream's image.
       repository: ghcr.io/ionblaster77/patched/langfuse
-      tag: "4.105.0-patched.20261227@sha256:798e8d10481a8e6c223e91aa2066bf1a0a26ee81cab3ce1d7b055a7fa5ce84f9"
+      tag: "4.106.0-patched.20261228@sha256:385d8486dda07ebe6575279d062792db85a8ebf015ab4d0ca7f678ec974ba68f"
     resources:
       requests:
         cpu: 150m
@@ -52,7 +52,7 @@ langfuse:
   worker:
     image:
       repository: docker.io/langfuse/langfuse-worker
-      tag: "4.105.0@sha256:fe46d6eee9927af6434782fd02cb42a75cce64c317abb2fe270575051d7c3ea6"
+      tag: "4.106.0@sha256:56bec8a199cd9905d38c5e00dfa374f5af272835672bca7e8c0db3577f74506f"
     resources:
       requests:
         cpu: 150m

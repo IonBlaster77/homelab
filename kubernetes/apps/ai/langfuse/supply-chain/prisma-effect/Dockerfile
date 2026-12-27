@@ -6,7 +6,7 @@ FROM registry.jupitertech.net/dockerhub/library/alpine:3.25.1@sha256:deacde40308
 ADD --checksum=sha256:94d00b7672f53dcb7482c3eea269ae0ce704ff138d07e9103a26433b2bb3d986 https://registry.npmjs.org/effect/-/effect-3.22.1.tgz /e.tgz
 RUN mkdir /effect && tar -xzf /e.tgz -C /effect --strip-components=1 && chown -R 0:0 /effect && chmod -R u=rwX,go=rX /effect
 
-FROM registry.jupitertech.net/dockerhub/langfuse/langfuse:4.105.0@sha256:14eefe28e9c080dc89a85e696b01f7916896b6923081a2f74f2d609a71820e87
+FROM registry.jupitertech.net/dockerhub/langfuse/langfuse:4.106.0@sha256:f5d2dcdb0aed496dd70d8fc38838e14742507de3ad3b8c0b9e136a91048e8a39
 USER root
 RUN set -eu; cd /usr/local/lib/node_modules/prisma/node_modules/effect; grep -q '"version": "3.21.0"' package.json; cd ..; rm -rf effect
 COPY --from=lib /effect /usr/local/lib/node_modules/prisma/node_modules/effect
