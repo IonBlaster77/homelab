@@ -1,26 +1,21 @@
-# We run a patched copy of this third-party image: upstream's image without
-# npm (it bundles tar 7.5.22 with ~22 fixable C/H), and with the app's own
-# vulnerable npm packages fixed or removed (app-deps/Dockerfile). The deployment starts
-# "node dist/index.js" with NODE_ENV=production, which is what the image's
+# We run a patched copy of this third-party image: upstream's image with its
+# Alpine packages updated, without npm (~22 fixable C/H), and with the app's own
+# vulnerable npm packages fixed or removed (app-deps/Dockerfile). The deployment
+# starts "node dist/index.js" with NODE_ENV=production, which is what the image's
 # "npm start" ran. How it works and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest.
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/seerr, same digest).
-# Rollback: set the image back to upstreamImage, drop the args, and sync.
-# Upstream release: Renovate bumps upstreamImage; rebuild drop-npm/Dockerfile
-# FROM the new upstream digest (check package.json's start script), then
-# app-deps/Dockerfile if its versions still match, and update `patched` in the
-# same PR.
+# Rollback: the image before this one (git history), or upstreamImage without
+# the deployment's args; then sync.
+# Upstream release: check package.json's start script and app-deps/Dockerfile's
+# versions still match, then rebuild and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/seerr-team/seerr:v3.5.2
-sourceProxy: registry.jupitertech.net/ghcr
-upstreamDigest: sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
-patched: registry.jupitertech.net/homelab/patched/seerr:v3.5.2-patched.20261225@sha256:bfe56a8f8a2126b74abe019b06fd475389b4d0e0e1ca21049079b69490da35b0
-patchedOn: "2026-12-25"
-patcher: "build-image supply-chain/drop-npm/Dockerfile (removes npm), then copa v0.15.0 OS packages, then build-image supply-chain/app-deps/Dockerfile (Trivy 0.77.0)"
-results:
-  # Critical/High fixable findings, Trivy 0.77.0 (per finding).
-  before: {fixable: 66}
-  after: {fixable: 5}
-  remaining: "domutils 3 and parse5 7 (HTML parsing for emails; fixed only in new majors): upstream"
-check: "UI loads; /api/v1/status ok; requests list; before rollout, a test email rendered and sent to a local SMTP stub"
+source: registry.jupitertech.net/ghcr/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+patched: registry.jupitertech.net/homelab/patched/seerr:v3.5.2-patched.20261228
+patchedOn: "2026-12-28"
+patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then app-deps/Dockerfile"
+osPatch: {}
+build:
+  context: app-deps

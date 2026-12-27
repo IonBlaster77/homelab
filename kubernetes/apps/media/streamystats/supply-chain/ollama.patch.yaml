@@ -1,0 +1,13 @@
+# We run a patched copy of this third-party image: upstream's image with
+# its fixable Ubuntu packages updated (patch-image).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/ollama, same digest).
+# Rollback: set the image back to upstreamImage (same version) and sync.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ollama/ollama:0.40.26
+source: registry.jupitertech.net/dockerhub/ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+patched: registry.jupitertech.net/homelab/patched/ollama:0.40.26-patched.20261228
+patchedOn: "2026-12-28"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0)"
+osPatch: {}

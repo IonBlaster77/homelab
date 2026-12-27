@@ -17,14 +17,9 @@ upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.3
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 source: registry.jupitertech.net/ghcr/home-assistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae
-patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.3-patched.20261227@sha256:e66c59e97da83d6512fb7db0e45c87e9ae56e9f0daf9bf62a8e0ba4d13be014d
-patchedOn: "2026-12-27"
+patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.3-patched.20261228
+patchedOn: "2026-12-28"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then drop-tempio/Dockerfile"
 osPatch: {}
 build:
   context: drop-tempio
-results:
-  # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
-  before: {fixable: 242}
-  after: {fixable: 4}
-check: "Before rollout: old and new image side by side on a fresh config gave the same version, 140 components, entities, API answers and log. After: Frontend loads on :8123; no setup errors in the log; recorder writes to home-assistant-db"
