@@ -151,7 +151,7 @@ machine:
         diskSelector:
             wwid: naa.55cd2e404b64eaf0
         # Allows for supplying the image used to perform the installation.
-        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.9
+        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.15.0
         # Indicates if the installation disk should be wiped at installation time.
         wipe: true
         # Indicates if legacy GRUB bootloader should use kernel cmdline from the UKI instead of building it on the host.
@@ -492,8 +492,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -512,8 +512,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -533,8 +533,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -555,8 +555,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -577,8 +577,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -599,8 +599,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -621,8 +621,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -643,8 +643,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -665,8 +665,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -687,8 +687,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -709,8 +709,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -731,8 +731,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -752,8 +752,8 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
 ---
@@ -777,7 +777,7 @@ sops:
             V05mRklrOUpORzhOOTJnNjJpVGRVcmcKLaovC+vUYPc1QkTWLIll+THaZWSMOCBE
             EPhH+VUJX+uVzjNw2AdzOqvqeXGzoTBnU8enZapThP+FwE/6VCkrQw==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:38:42Z"
-    mac: ENC[AES256_GCM,data:lPqzrMMC/JCRysy5sMac5Fee4lWM/4rOzu141+u4Kfe56l31wVWMjcX+MOJO1CLpX++E27sGk+vBJUCZAKGQy9goyXKUXvBKQ4hJ30uKAKiXOyEbSfB/pbBg13pt+VJPYZMJ1lz7jBWwU5xWdhWhkRiEUJMdaM4XE0FDarApITY=,iv:vAdaBMUqzdk5r1HzNr6on5GI8DcOc3xy6UO3Z8M+bnU=,tag:yAxjNNVzBZ7U018hxXc7FQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:iXXG3NT4R3onOQQOcz325w4X48t3RphyUbg0GHkEEitfxa5YhkB+ZjVLmpsARlBsy11M0MS19LQypQvpLazST2rkV0fHZJPlyOrNbyvr86cA5G/lXuZs9xDikP1Q0tEtEIulE9qVL+YR+ZuGEca1gjee8Rf+lQ/EG9riILs83Js=,iv:NgzfGH4FNdBwTMN9p4jHv7LpSmwuxZE7Vl1mkegUsck=,tag:Gvjv4OEnymIh4hOUTqdP0Q==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret|password)$
     version: 3.12.1
