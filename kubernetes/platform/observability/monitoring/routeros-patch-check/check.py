@@ -36,6 +36,13 @@ STATS_INTERVAL a second loop reads, over the same API logins:
   routeros_dhcp_leases_bound{device, server}          router only, if it has DHCP servers
   routeros_bgp_peer_established{device, peer, remote_address}   1 = session up
   routeros_bgp_peer_prefixes{device, peer, remote_address}      prefixes received
+  routeros_health_voltage_volts{device, stat}         supply voltage; stat = avg | min | max
+      of VOLTAGE_SAMPLES readings taken one second apart
+  routeros_health_current_amps{device}
+  routeros_health_power_watts{device}
+  routeros_health_temperature_celsius{device, sensor}
+  routeros_health_fan_rpm{device, fan}
+  routeros_health_psu_ok{device, psu}                 0 = that PSU failed or has no power
   routeros_stats_success{device}                      0 = device unreadable last poll
 Any section a device doesn't have (the switch runs no DHCP or BGP) is skipped.
 """
@@ -46,6 +53,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 INTERVAL = int(os.environ.get("INTERVAL_SECONDS", "3600"))
 STATS_INTERVAL = int(os.environ.get("STATS_INTERVAL_SECONDS", "60"))
 PORT = int(os.environ.get("PORT", "9106"))
+VOLTAGE_SAMPLES = 5
 UPDATE_BASE = "https://upgrade.mikrotik.com/routeros"
 UA = {"User-Agent": "homelab-routeros-patch-check"}
 
@@ -445,6 +453,31 @@ def _optional(api, *words):
         return []
 
 
+def _health(api):
+    """/system/health as {name: value}. v6 returns one row, v7 one row per sensor."""
+    rows = _optional(api, "/system/health/print")
+    if any("name" in r for r in rows):
+        return {r["name"]: r.get("value", "") for r in rows if "name" in r}
+    return dict(rows[0]) if rows else {}
+
+
+def fnum(v):
+    """'22.9' (some versions add a unit: '22.9V') -> 22.9, else None."""
+    m = re.match(r"-?\d+(\.\d+)?", v or "")
+    return float(m.group()) if m else None
+
+
+def collect_health(api):
+    """Health sensors, plus several voltage readings: it moves between polls."""
+    h = _health(api)
+    volts = [fnum(h.get("voltage"))]
+    if volts[0] is not None:
+        for _ in range(VOLTAGE_SAMPLES - 1):
+            time.sleep(1)
+            volts.append(fnum(_health(api).get("voltage")))
+    return h, [v for v in volts if v is not None]
+
+
 def collect_stats(dev):
     user, password = creds_for(dev)
     api = RouterOS(dev["address"])
@@ -454,6 +487,7 @@ def collect_stats(dev):
         ifaces = api.talk("/interface/print")
         leases = _optional(api, "/ip/dhcp-server/lease/print", "=.proplist=server,status")
         peers = _optional(api, "/routing/bgp/peer/print")
+        health, volts = collect_health(api)
     finally:
         api.close()
 
@@ -468,6 +502,8 @@ def collect_stats(dev):
         "bound": bound,
         "has_dhcp": bool(leases),
         "peers": peers,
+        "health": health,
+        "volts": volts,
     }
 
 
@@ -492,6 +528,7 @@ def render_stats(results):
     sysm = {k: [] for k in ("cpu", "memf", "memt", "dskf", "dskt", "up")}
     ifm = {(d, k): [] for d, k, _ in IFACE_COUNTERS}
     running, dhcp, bgp_up, bgp_pfx = [], [], [], []
+    volt, amps, watts, temps, fans, psus = [], [], [], [], [], []
     for dev, st in results.items():
         if not st:
             continue
@@ -522,6 +559,24 @@ def render_stats(results):
             if pfx is not None:
                 bgp_pfx.append(f"{{{pl}}} {pfx}")
 
+        h, v = st["health"], st["volts"]
+        if v:
+            for stat, x in (("avg", sum(v) / len(v)), ("min", min(v)), ("max", max(v))):
+                volt.append(f'{{{lbl},stat="{stat}"}} {x:.2f}')
+        ma, w = fnum(h.get("current")), fnum(h.get("power-consumption"))
+        if ma is not None:
+            amps.append(f"{{{lbl}}} {ma / 1000:.3f}")
+        if w is not None:
+            watts.append(f"{{{lbl}}} {w}")
+        for name, val in sorted(h.items()):
+            x = fnum(val)
+            if name.endswith("temperature") and x is not None:
+                temps.append(f'{{{lbl},sensor="{esc(name)}"}} {x}')
+            elif re.fullmatch(r"fan\d+-speed", name) and x is not None:
+                fans.append(f'{{{lbl},fan="{esc(name.split("-")[0])}"}} {x}')
+            elif re.fullmatch(r"psu\d+-state", name):
+                psus.append(f'{{{lbl},psu="{esc(name.split("-")[0])}"}} {int(val == "ok")}')
+
     def rows(name, items):
         return [name + s for s in items]
 
@@ -538,6 +593,12 @@ def render_stats(results):
     metric("routeros_dhcp_leases_bound", "Bound DHCP leases per DHCP server.", "gauge", rows("routeros_dhcp_leases_bound", dhcp))
     metric("routeros_bgp_peer_established", "1 if the BGP session is established.", "gauge", rows("routeros_bgp_peer_established", bgp_up))
     metric("routeros_bgp_peer_prefixes", "Prefixes received from the BGP peer.", "gauge", rows("routeros_bgp_peer_prefixes", bgp_pfx))
+    metric("routeros_health_voltage_volts", "Supply voltage: avg, min and max of the readings in one poll.", "gauge", rows("routeros_health_voltage_volts", volt))
+    metric("routeros_health_current_amps", "Supply current.", "gauge", rows("routeros_health_current_amps", amps))
+    metric("routeros_health_power_watts", "Power draw.", "gauge", rows("routeros_health_power_watts", watts))
+    metric("routeros_health_temperature_celsius", "Temperature sensors.", "gauge", rows("routeros_health_temperature_celsius", temps))
+    metric("routeros_health_fan_rpm", "Fan speed.", "gauge", rows("routeros_health_fan_rpm", fans))
+    metric("routeros_health_psu_ok", "1 if the power supply reports ok.", "gauge", rows("routeros_health_psu_ok", psus))
     metric("routeros_stats_success", "0 if the device could not be read on the last stats poll.", "gauge",
            [f'routeros_stats_success{{device="{esc(dev)}"}} {int(st is not None)}' for dev, st in results.items()])
     return "\n".join(out) + "\n"
