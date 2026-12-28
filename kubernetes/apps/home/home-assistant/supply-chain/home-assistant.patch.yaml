@@ -13,7 +13,7 @@
 # new version, then build-image with drop-tempio's FROM updated, and update
 # `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.3
+upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.4
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 source: registry.jupitertech.net/ghcr/home-assistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae
