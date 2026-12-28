@@ -10,8 +10,9 @@
 # true` in talos/*.yaml).
 #
 # Adopted exactly as Talos rendered it (image v1.14.2), so taking ownership
-# changed nothing and restarted nothing. Renovate tracks the image from here
-# on: CoreDNS updates now arrive as normal PRs, independent of Talos and
+# changed nothing and restarted nothing. Since 2026-12-28 we run our patched
+# copy; Renovate tracks the upstream version in supply-chain/coredns.patch.yaml,
+# so CoreDNS updates still arrive as PRs, independent of Talos and
 # Kubernetes upgrades. CoreDNS is backwards compatible across Kubernetes
 # minors, but read its release notes for plugin changes before merging.
 #
@@ -57,18 +58,6 @@ spec:
       labels:
         k8s-app: kube-dns
     spec:
-      # TEMPORARY (2026-12-28): talos4 runs only our patched copy
-      # (daemonset-coredns-canary.yaml). Remove this block and set updateStrategy
-      # back to RollingUpdate together; the normal pod then returns to talos4
-      # and, as the template is the old one again, no other node restarts.
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: NotIn
-                    values: [talos4]
       automountServiceAccountToken: true
       containers:
         - args:
@@ -77,7 +66,9 @@ spec:
           env:
             - name: GOMEMLIMIT
               value: 161MiB
-          image: registry.k8s.io/coredns/coredns:v1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26
+          # Patched copy: supply-chain/coredns.patch.yaml. Upstream, for a rollback:
+          # registry.k8s.io/coredns/coredns:v1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26
+          image: ghcr.io/ionblaster77/patched/coredns:v1.15.0-patched.20261227@sha256:f297d6897f153d106a98866fcee61839e42328b759faa3fc827ed12e54e95709
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 5
@@ -158,10 +149,10 @@ spec:
                 path: Corefile
             name: coredns
           name: config-volume
+  # A new pod must stay ready this long before the rollout moves to the next node.
+  minReadySeconds: 120
   updateStrategy:
-    # TEMPORARY with the affinity above: OnDelete, so excluding talos4 doesn't
-    # restart CoreDNS on the other nodes. While this is set, image updates here
-    # don't roll out. Normally:
-    #   type: RollingUpdate
-    #   rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
-    type: OnDelete
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
