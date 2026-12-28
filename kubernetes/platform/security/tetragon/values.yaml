@@ -82,16 +82,16 @@ tetragon:
   # Tetragon prints an argument with spaces in double quotes, so a quoted value is
   # hidden up to its closing quote.
   redactionFilters: |-
-    {"redact": ["(?i)(?:^|\\s)--?[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)[a-z0-9_-]*(?:\\s+|=)((?:\\\\?\"[^\"]*\"|'[^']*'|\\S)+)", "(?i)\"--?[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)[a-z0-9_-]*=([^\"]*)\""]}
+    {"redact": ["(?i)(?:^|\\s)--?[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)[a-z0-9_-]*(?:\\s+|=)((?:\\\\?\"[^\"]*\"|'[^']*'|\\S)+)", "(?i)\"--?[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)[a-z0-9_-]*=([^\"]*)\"", "(?i)'--?[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)[a-z0-9_-]*=([^']*)'"]}
     {"redact": ["(?i)[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)\\\\?[\"']?\\s*[=:]\\s*(?:\\\\?\"([^\"]*)\"|'([^']*)'|\\\\?[\"']?([^\\s&\"']+))"]}
     {"redact": ["://[^/\\s:@]*:([^@\\s]+)@"]}
     {"redact": ["(?i)authorization[\"']?\\s*[:=]\\s*(?:(?:bearer|basic|token)\\s+)?([^\\s\"']+)"]}
-    {"binary_regex": ["(?:^|/)curl$"], "redact": ["(?:^|\\s)(?:-[a-zA-Z]*[uU]\\s*|--(?:proxy-)?user(?:\\s+|=))((?:\\\\?\"[^\"]*\"|'[^']*'|\\S)+)", "\"(?:-[a-zA-Z]*[uU]|--(?:proxy-)?user=)([^\"]*)\""]}
+    {"binary_regex": ["(?:^|/)curl$"], "redact": ["(?:^|\\s)(?:-[a-zA-Z]*?[uU]\\s*|--(?:proxy-)?user(?:\\s+|=))((?:\\\\?\"[^\"]*\"|'[^']*'|\\S)+)", "\"(?:-[a-zA-Z]*?[uU]|--(?:proxy-)?user=)([^\"]*)\""]}
     {"binary_regex": ["(?:^|/)(?:redis|valkey)-cli$"], "redact": ["(?:^|\\s)(?:-a|--pass)\\s+((?:\\\\?\"[^\"]*\"|'[^']*'|\\S)+)"]}
     {"binary_regex": ["(?:^|/)(?:mysql|mariadb)[a-z-]*$"], "redact": ["(?:^|\\s)-p((?:\\\\?\"[^\"]*\"|'[^']*'|\\S)+)", "\"-p([^\"]*)\""]}
-    {"redact": ["\\bcurl\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s(?:-[a-zA-Z]*u\\s*|--user(?:\\s+|=))((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s;|])+)", "\\bcurl\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s(?:-[a-zA-Z]*U\\s*|--proxy-user(?:\\s+|=))((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s;|])+)"]}
+    {"redact": ["\\bcurl\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s(?:-[a-zA-Z]*?u\\s*|--user(?:\\s+|=))((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s;|])+)", "\\bcurl\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s(?:-[a-zA-Z]*?U\\s*|--proxy-user(?:\\s+|=))((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s;|])+)", "\\bcurl\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s\\\\?\"(?:-[a-zA-Z]*?[uU]|--(?:proxy-)?user=)([^\"]*)\"", "\\bcurl\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s'(?:-[a-zA-Z]*?[uU]|--(?:proxy-)?user=)([^']*)'"]}
     {"redact": ["\\b(?:redis|valkey)-cli\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s(?:-a|--pass)\\s+((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s;|])+)"]}
-    {"redact": ["\\b(?:mysql|mariadb)[a-z-]*\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s-p((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s;|])+)"]}
+    {"redact": ["\\b(?:mysql|mariadb)[a-z-]*\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s-p((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s;|])+)", "\\b(?:mysql|mariadb)[a-z-]*\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s\\\\?\"-p([^\"]*)\"", "\\b(?:mysql|mariadb)[a-z-]*\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s'-p([^']*)'"]}
 
   prometheus:
     # No pod label: every restart would add a new set of series.
