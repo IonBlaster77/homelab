@@ -15,7 +15,8 @@ state() { # <before|after>
   # Programs and libraries that can't find a library they need
   { find /usr/bin /usr/sbin /sbin /usr/local -type f -perm -u+x; find /usr/lib64 /usr/local -name '*.so*' -type f; } | sort -u |
     while read -r f; do ldd "$f" 2>/dev/null | sed -n "s#^\s*\(.*not found.*\)#$f: \1#p" || true; done > "$t/missing.$1"
-  for c in "longhorn-manager --version" "/longhorn-share-manager --version" "mount.nfs -V" "mount.cifs -V" \
+  for c in "longhorn-manager --version" "/longhorn-share-manager --version" "longhorn --version" "longhorn-instance-manager --version" \
+    "qemu-img --version" "mount.nfs -V" "mount.cifs -V" \
     "ganesha.nfsd -v" "mkfs.ext4 -V" "mkfs.xfs -V" "smartctl --version" "ip -V" "getent passwd root" "getent hosts localhost"; do
     command -v "${c%% *}" >/dev/null || continue
     echo "\$ $c"; { timeout 20 $c 2>&1 || echo "exit $?"; } | sed 's/^time="[^"]*"/time=.../'
