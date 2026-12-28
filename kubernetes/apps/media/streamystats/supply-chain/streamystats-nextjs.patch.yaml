@@ -8,20 +8,19 @@
 # Harbor is down (since 2026-12-15).
 # Rollback: set the image back to upstreamImage and sync.
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
-# new version and update `patched` (and the .txt files) in the same PR.
+# new version and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/fredrikburmester/streamystats-nextjs:v2.23.1
-# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
-sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.23.1-patched.20261227@sha256:4b1ed9e498b53fff92dfa4966545639acdcafcfa3c5a24fd015cda3c558c8147
-patchedOn: "2026-12-27"
-patcher: "copa v0.15.0 OS packages, then build-image supply-chain/drop-npm/Dockerfile (removes npm, unused at runtime)"
+upstreamImage: ghcr.io/fredrikburmester/streamystats-nextjs:v2.23.2
+source: registry.jupitertech.net/ghcr/fredrikburmester/streamystats-nextjs:v2.23.2@sha256:87d197b779b4ef7ffb9f1b6a045ecd6267da70a903e2523d2f83100f14287532
+patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.23.2-patched.20261228@sha256:595301626e2f7bcad93b2c236806096fb0ac96d03feb951c82194c52ab529204
+patchedOn: "2026-12-28"
+patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then drop-npm/Dockerfile (removes npm, unused at runtime)"
+osPatch: {}
+build:
+  context: drop-npm
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
   before: {fixable: 25}
   after: {fixable: 0}
   remaining: "none"
 check: "Web UI loads and shows Jellyfin statistics"
-files:
-  packages: streamystats-nextjs.packages.txt   # every OS package in the patched image
-  changes: streamystats-nextjs.changes.txt     # what the patch changed (- upstream, + ours)

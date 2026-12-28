@@ -8,20 +8,17 @@
 # Harbor is down (since 2026-12-15).
 # Rollback: set the image back to upstreamImage and sync.
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
-# new version and update `patched` (and the .txt files) in the same PR.
+# new version and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/fredrikburmester/streamystats-job-server:v2.23.1
-# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
-sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.23.1-patched.20261227@sha256:b5d9ce1aacc3c5a86e5969b900a859012bca345e818471f8357d463325828227
-patchedOn: "2026-12-27"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+upstreamImage: ghcr.io/fredrikburmester/streamystats-job-server:v2.23.2
+source: registry.jupitertech.net/ghcr/fredrikburmester/streamystats-job-server:v2.23.2@sha256:01880e71d217b4676e72f0fc6fa67f596189501b405c97f6023349a20dff0a96
+patched: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.23.2-patched.20261228@sha256:edf714961e74fed0349e7b6bac80ef272cb2e507afb9a3f83704e1f4707756ad
+patchedOn: "2026-12-28"
+patcher: "on GitHub: patch-image (copa v0.15.0, OS packages; Trivy 0.77.0)"
+osPatch: {}
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
   before: {fixable: 18}
   after: {fixable: 0}
   remaining: "none fixable (109 unfixed Debian 12 C/H findings remain)"
 check: "Job server Running; sync jobs run without errors"
-files:
-  packages: streamystats-job-server.packages.txt   # every OS package in the patched image
-  changes: streamystats-job-server.changes.txt     # what the patch changed (- upstream, + ours)
