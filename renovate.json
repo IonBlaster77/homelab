@@ -295,6 +295,11 @@
       "groupName": "kube-prometheus-stack"
     },
     {
+      "description": "Tetragon: the chart and its images (pinned by digest in values.yaml, MS-17) must move together.",
+      "matchFileNames": ["kubernetes/platform/security/tetragon/**"],
+      "groupName": "tetragon"
+    },
+    {
       "description": "Grafana Alloy: the alloy chart and its image (pinned by digest in values.yaml, MS-17) must move together.",
       "matchPackageNames": [
         "alloy",

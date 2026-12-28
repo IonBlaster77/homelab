@@ -51,6 +51,8 @@ stop honouring it on that date).
 | | longhorn-probes-no-setting | 4 CSI sidecars, CSI plugin, driver deployer, longhorn-manager | MS-07 | 7 | **2027-06-21** |
 | `exception-research-worker.yaml` | research-worker-sandbox | research-worker (Hermes' SSH sandbox: apk installs + sshd need root) | capabilities, privilege escalation, run as non-root, MS-13 | 4 | **2027-06-21** |
 | `exception-argo-builds.yaml` | argo-builds-rootless-buildkit | Image build pods, only while a build exists (rootless BuildKit) | capabilities, privilege escalation, seccomp | varies | 2027-12-25 |
+| `exception-tetragon.yaml` (added 2026-12-28) | tetragon-privileged | tetragon agent | 10 Pod Security rules | 10 per node | 2027-12-28 |
+| | tetragon-trial | tetragon agent | MS-07 (log sidecar), MS-13 (untested) | 2 | **2027-06-28** |
 | `exception-netpol-system-namespaces.yaml` | longhorn-no-default-deny | Namespace longhorn-system | MS-10 | 1 | 2027-12-23 |
 | | kube-system-no-default-deny | Namespace kube-system | MS-10 | 1 | 2027-12-23 |
 

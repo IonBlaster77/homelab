@@ -47,6 +47,7 @@ resources:
   - exceptions/exception-research-worker.yaml
   - exceptions/exception-netpol-system-namespaces.yaml
   - exceptions/exception-argo-builds.yaml
+  - exceptions/exception-tetragon.yaml
 # MS-07: the chart has no probe values for the reports controller, and it has
 # no health endpoint (checked live: 404). Its metrics page is ~3 MB, too heavy
 # to fetch every few seconds, so these only check that the port accepts

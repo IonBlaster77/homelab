@@ -1,0 +1,70 @@
+# Renders the Tetragon chart (helmCharts, needs the plugin's --enable-helm) plus
+# this folder's own manifests. app.yaml is deliberately NOT listed: it is
+# picked up by the root app.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: tetragon
+    repo: https://helm.cilium.io
+    version: 1.8.0
+    releaseName: tetragon
+    namespace: tetragon
+    valuesFile: values.yaml
+    includeCRDs: true
+resources:
+  - namespace.yaml
+  - networkpolicy.yaml
+patches:
+  # Settings the chart has no value for.
+  - target:
+      kind: DaemonSet
+      name: tetragon
+    patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: tetragon
+      spec:
+        template:
+          spec:
+            # MS-14: it looks up pods through the Kubernetes API.
+            automountServiceAccountToken: true
+            initContainers:
+              # MS-03
+              - name: mount-bpf-fs
+                securityContext:
+                  readOnlyRootFilesystem: true
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 16Mi
+                  limits:
+                    memory: 64Mi
+            containers:
+              # MS-07: ready once the agent's own health service says so.
+              - name: tetragon
+                readinessProbe:
+                  timeoutSeconds: 10
+                  periodSeconds: 30
+                  grpc:
+                    port: 6789
+                    service: liveness
+  # The chart's Role has no rules (nothing we enable adds any), so drop it.
+  - target:
+      kind: Role
+      name: tetragon
+    patch: |-
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: Role
+      metadata:
+        name: tetragon
+  - target:
+      kind: RoleBinding
+      name: tetragon
+    patch: |-
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: RoleBinding
+      metadata:
+        name: tetragon
