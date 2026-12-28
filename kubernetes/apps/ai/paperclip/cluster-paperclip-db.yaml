@@ -6,6 +6,10 @@ kind: Cluster
 metadata:
   name: paperclip-db
   namespace: paperclip
+  annotations:
+    # Paused (2026-12-29) while Paperclip itself is parked: CNPG removes the
+    # pods and keeps both volumes. To resume, see "Parked" in the README.
+    cnpg.io/hibernation: "on"
 spec:
   instances: 2
   # Pinned here so Renovate tracks it. Left unset, CNPG writes its default

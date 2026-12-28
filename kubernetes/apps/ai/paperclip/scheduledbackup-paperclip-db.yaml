@@ -10,6 +10,9 @@ metadata:
   name: paperclip-db-daily
   namespace: paperclip
 spec:
+  # Off while the database is paused (cluster-paperclip-db.yaml): there is no
+  # pod to back up. Remove together with the hibernation annotation.
+  suspend: true
   schedule: "0 0 16 * * *"
   backupOwnerReference: self
   cluster:
