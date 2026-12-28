@@ -1,7 +1,46 @@
-# Lists the manifests this folder adds next to the chart. app.yaml and
-# values.yaml are deliberately NOT listed: app.yaml is picked up by the root
-# app, and values.yaml is input to the chart, not a manifest.
+# Renders the Trivy Operator chart (helmCharts, needs the plugin's
+# --enable-helm) plus this folder's network policies. app.yaml is deliberately
+# NOT listed: it is picked up by the root app.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+helmCharts:
+  # The aquasecurity Helm repo, not the GHCR OCI copy: GHCR stops at 0.32.1.
+  # Stay well clear of the March 2026 compromised Trivy releases
+  # (CVE-2026-33634, Trivy 0.69.4-0.69.6).
+  - name: trivy-operator
+    repo: https://aquasecurity.github.io/helm-charts
+    version: 0.39.0
+    releaseName: trivy-operator
+    namespace: trivy-system
+    valuesFile: values.yaml
+    includeCRDs: true
 resources:
   - networkpolicy.yaml
+patches:
+  # The Trivy server runs on workers only, and rather not on talos4. Twice a day
+  # it downloads a new vulnerability database and unpacks it in /tmp, on the
+  # node's system disk: ~9 GB of writes in about two minutes. On talos1-3 etcd
+  # shares that disk: on 2026-12-28 (11:59am) this slowed talos1's etcd until it
+  # lost the leadership. talos4's system disk also holds Longhorn replicas and is
+  # slow under bursts (scanJobAffinity in values.yaml). The chart has no value
+  # for the server's affinity.
+  - target:
+      kind: StatefulSet
+      name: trivy-server
+    patch: |-
+      - op: add
+        path: /spec/template/spec/affinity
+        value:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: NotIn
+                      values: [talos4]
