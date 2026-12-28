@@ -39,8 +39,9 @@ TracingPolicies here, and blocking would need one.
   recorded commands, not log messages.
 - **Secrets in command lines are replaced with `*****`**, best effort: common
   forms like `--password x`, `TOKEN=x`, `user:x@host`, `curl -u`,
-  also inside `sh -c "…"`. A secret in
-  another form is stored as typed, and Loki has no login.
+  also inside `sh -c "…"` and with spaces in the value. A secret in another form
+  is stored as typed, and Loki has no login. Known gap: `-e "TOKEN=a b"` as one
+  quoted argument hides only the part before the space.
 
 ## Checks before adding the other control planes
 
