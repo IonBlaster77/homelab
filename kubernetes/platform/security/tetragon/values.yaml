@@ -77,14 +77,19 @@ tetragon:
   # Command lines can hold secrets and Loki has no login. Best effort: a secret
   # passed in a form not listed here is stored as is. One filter per line;
   # only the part in the capture group is replaced.
+  # curl, redis-cli and mysql come twice: run directly (`binary_regex`), and
+  # inside another program's command line, such as `sh -c "curl -u user:pass"`.
   redactionFilters: |-
     {"redact": ["(?i)(?:^|\\s)--?[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)[a-z0-9_-]*(?:\\s+|=)(\\S+)"]}
     {"redact": ["(?i)[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)[\"']?\\s*[=:]\\s*[\"']?([^\\s&\"']+)"]}
     {"redact": ["://[^/\\s:@]*:([^@\\s]+)@"]}
     {"redact": ["(?i)authorization[\"']?\\s*[:=]\\s*(?:(?:bearer|basic|token)\\s+)?([^\\s\"']+)"]}
-    {"binary_regex": ["(?:^|/)curl$"], "redact": ["(?:^|\\s)(?:-u|--user)(?:\\s+|=)?(\\S+)"]}
-    {"binary_regex": ["(?:^|/)(?:redis|valkey)-cli$"], "redact": ["(?:^|\\s)-a\\s+(\\S+)"]}
+    {"binary_regex": ["(?:^|/)curl$"], "redact": ["(?:^|\\s)(?:-[a-zA-Z]*[uU]\\s*|--(?:proxy-)?user(?:\\s+|=))(\\S+)"]}
+    {"binary_regex": ["(?:^|/)(?:redis|valkey)-cli$"], "redact": ["(?:^|\\s)(?:-a|--pass)\\s+(\\S+)"]}
     {"binary_regex": ["(?:^|/)(?:mysql|mariadb)[a-z-]*$"], "redact": ["(?:^|\\s)-p(\\S+)"]}
+    {"redact": ["\\bcurl\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s(?:-[a-zA-Z]*u\\s*|--user(?:\\s+|=))((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s\"';|])+)", "\\bcurl\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s(?:-[a-zA-Z]*U\\s*|--proxy-user(?:\\s+|=))((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s\"';|])+)"]}
+    {"redact": ["\\b(?:redis|valkey)-cli\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s(?:-a|--pass)\\s+((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s\"';|])+)"]}
+    {"redact": ["\\b(?:mysql|mariadb)[a-z-]*\\b(?:[^;|\\n]|;[^\\s;]|\\\\\\n)*?\\s-p((?:\\\\?\"[^\"]*\"|'[^']*'|[^\\s\"';|])+)"]}
 
   prometheus:
     # No pod label: every restart would add a new set of series.
