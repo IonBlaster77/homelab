@@ -14,6 +14,21 @@ decisions: [`docs/projects/agent-observability.md`](../../../../docs/projects/ag
 | **Storage** | `paperclip-data`, 10Gi Longhorn: config, workspaces, agent sessions, the Pi install |
 | **Secrets** | `paperclip-secrets` (SOPS): auth, agent-JWT, approval-signing and secrets-encryption keys |
 
+## Parked
+
+Paperclip has been off since 2026-11-29 (`replicas: 0`) and its database is
+paused since 2026-12-29 (CNPG hibernation): no database pods, both volumes and
+the backups in RustFS kept. Argo CD shows the app as `Suspended`; that is
+expected. To resume:
+
+1. Remove the `cnpg.io/hibernation` annotation (`cluster-paperclip-db.yaml`)
+   and `suspend: true` (`scheduledbackup-paperclip-db.yaml`). Merge, and wait
+   for `paperclip-db` to be healthy with 2 of 2 instances.
+2. Set `replicas: 1` in `deployment.yaml`, after checking for a newer image.
+
+Resume the database before any Postgres major upgrade: a paused cluster can't
+run one.
+
 ## How it's sandboxed
 
 Paperclip's adapters start agent CLIs as child processes **inside the server
