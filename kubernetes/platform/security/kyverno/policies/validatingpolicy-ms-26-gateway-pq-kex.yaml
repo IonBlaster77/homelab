@@ -19,13 +19,11 @@ metadata:
     policies.kyverno.io/severity: medium
     policies.kyverno.io/subject: Gateway
     policies.kyverno.io/description: >-
-      HTTPS/TLS Gateway listeners that terminate TLS must list X25519MLKEM768
-      first in tls.options cilium.io/tls-ecdh-curves. See
-      docs/projects/manifest-standards.md.
+      HTTPS/TLS Gateway listeners that terminate TLS must list X25519MLKEM768 first in tls.options cilium.io/tls-ecdh-curves. See docs/projects/manifest-standards.md.
     homelab/controls: NIST 800-53 SC-8, SC-8(1), SC-12, SC-13
 spec:
   validationActions:
-    - Audit
+    - Deny
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:
@@ -48,6 +46,4 @@ spec:
   validations:
     - expression: size(variables.missing) == 0
       messageExpression: >-
-        'MS-26: Gateway ' + object.metadata.name + ' listeners without ' +
-        'X25519MLKEM768 first in tls.options cilium.io/tls-ecdh-curves: ' +
-        variables.missing.join(', ')
+        'MS-26: Gateway ' + object.metadata.name + ' listeners without ' + 'X25519MLKEM768 first in tls.options cilium.io/tls-ecdh-curves: ' + variables.missing.join(', ')
