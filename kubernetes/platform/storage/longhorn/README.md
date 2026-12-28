@@ -54,8 +54,9 @@ The UI has no login of its own, so something else always has to ask.
    then http://localhost:8080.
 
 To change the emergency password: put a new one in Bitwarden, replace the hash
-in `secret-break-glass.sops.yaml` (`htpasswd -nB -C 8 breakglass`), merge. nginx
-reads it on the next request, about a minute after the sync.
+in `secret-break-glass.sops.yaml` (`htpasswd -nB -C 8 breakglass`), merge. After
+the sync, run `kubectl -n longhorn-system rollout restart deploy/longhorn-break-glass`:
+that also cancels the login cookies (8 hours) made from the old password.
 
 ## Gotchas
 

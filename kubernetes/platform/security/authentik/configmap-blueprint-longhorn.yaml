@@ -23,6 +23,13 @@ data:
           mode: proxy
           external_host: https://longhorn.jupitertech.net
           internal_host: http://longhorn-frontend.longhorn-system.svc.cluster.local
+          # Icons load without a login. Safari asks for them during the sign-in,
+          # and Authentik (2026.11.1) answers any request without a finished
+          # login by deleting the sign-in cookie: the login then ended on a
+          # blank page ("auth callback without a valid session cookie").
+          skip_path_regex: |-
+            ^/favicon\.ico$
+            ^/apple-touch-icon(-[0-9]+x[0-9]+)?(-precomposed)?\.png$
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       - model: authentik_core.application
