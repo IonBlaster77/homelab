@@ -9,7 +9,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: quay.io/cilium/tetragon:v1.8.0
 sourceProxy: registry.jupitertech.net/quay
-patched: registry.jupitertech.net/homelab/patched/tetragon:v1.8.0-patched.20261228
+patched: registry.jupitertech.net/homelab/patched/tetragon:v1.8.0-patched.20261228@sha256:3b60d336a00ccb57e3f50ea7c32ce2217e3e79292e68df6230187e7ceb94b13d
 patchedOn: "2026-12-28"
 patcher: "patch-image (OS packages), then patch-go: tetragon, tetra, gops (Trivy 0.77.0)"
 osPatch:
@@ -36,3 +36,14 @@ goRebuild:
   test: go test -timeout 3m ./cmd/... ./pkg/...
   # The upstream image's created time (2026-10-30T15:19:22Z)
   sourceDateEpoch: "1793373562"
+  results:
+    asIsRebuild: "all three byte-identical to upstream's"
+    tests: "no package fails only in the patched build; 16 fail in both (mostly tests that load BPF)"
+    builtOn: GitHub
+results:
+  # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
+  # After the OS packages: 6.
+  before: {fixable: 19}
+  after: {fixable: 0}
+  remaining: "1 Medium (otel/trace), 1 Low (x/sys)"
+check: "agents 2/2 with 0 restarts, no BPF load errors, events from every node in Loki"
