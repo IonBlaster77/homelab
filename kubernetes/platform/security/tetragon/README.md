@@ -38,7 +38,8 @@ TracingPolicies here, and blocking would need one.
 - **Left out of the daily log digest and Hermes' error summary:** these are
   recorded commands, not log messages.
 - **Secrets in command lines are replaced with `*****`**, best effort: common
-  forms like `--password x`, `TOKEN=x`, `user:x@host`, `curl -u`. A secret in
+  forms like `--password x`, `TOKEN=x`, `user:x@host`, `curl -u`,
+  also inside `sh -c "…"`. A secret in
   another form is stored as typed, and Loki has no login.
 
 ## Checks before adding the other control planes
