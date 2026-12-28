@@ -4,7 +4,8 @@
 # devel:tools repositories configured: a plain update could mix those in.
 set -euo pipefail
 want="glibc krb5 libexpat1 libldb2 libpython3_6m1_0 python3-base samba-client-libs
-libssh4 libssh-config shadow libsubid5 login_defs update-alternatives"
+libssh4 libssh-config shadow libsubid5 login_defs update-alternatives
+libpython3_11-1_0 python311-base"
 t=$(mktemp -d)
 
 state() { # <before|after>

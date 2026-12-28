@@ -1,0 +1,20 @@
+# Our patched copy of this third-party image: upstream's image with SUSE's
+# security updates (suse-updates/). Longhorn's own programs are unchanged, and so
+# is their one finding (golang.org/x/net): fixing that needs a rebuild.
+# How it works and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Not in use yet. Changing it restarts every longhorn-manager and starts a second
+# instance manager on each node; a volume moves over when its app restarts.
+# Rollback: set the image back to upstreamImage, restart the apps that moved.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: longhornio/longhorn-instance-manager:v1.13.1
+source: registry.jupitertech.net/dockerhub/longhornio/longhorn-instance-manager:v1.13.1@sha256:3525ad5b64c8de32d8d2f72a0660884140c4ea21adc0a6913f910cb7ae0475ce
+patched: registry.jupitertech.net/homelab/patched/longhorn-instance-manager:v1.13.1-patched.20261228
+patchedOn: "2026-12-28"
+patcher: "patch-go.sh github"
+build: {context: suse-updates}
+results:
+  # Critical/High, Trivy 0.77.0, upstream's image against ours.
+  before: {fixable: 18}
+  after: {fixable: 1}
+check: "Room on every node for a second instance manager (474m CPU; its priority evicts other pods). Then a throwaway volume: attach, write, snapshot, resize, rebuild a copy, back up, detach and reattach with the data unchanged"
