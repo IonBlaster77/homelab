@@ -1,0 +1,38 @@
+# We run a patched copy of this third-party image: Alpine's packages updated
+# (patch-image), and its three Go programs rebuilt from source with a newer Go
+# and golang.org/x/net (patch-go). The BPF programs are upstream's, untouched.
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/tetragon, same digest).
+# Rollback: set the image back to upstreamImage (digest below) and sync.
+# Upstream release: scan it first; go back to upstream if it has the fixes.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/cilium/tetragon:v1.8.0
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/tetragon:v1.8.0-patched.20261228
+patchedOn: "2026-12-28"
+patcher: "patch-image (OS packages), then patch-go: tetragon, tetra, gops (Trivy 0.77.0)"
+osPatch:
+  pkgTypes: os
+goRebuild:
+  upstream: registry.jupitertech.net/quay/cilium/tetragon:v1.8.0@sha256:5ed9088a1582131d71b06c98e0d549a37a71ae63ab13aabefc7a47553c822a9d
+  binary: /usr/bin/tetragon /usr/bin/tetra /usr/bin/gops
+  repo: https://github.com/cilium/tetragon.git
+  commit: "a5a667837d4b1ecd9018797994bb4e39b98702e1"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.3@sha256:e519d3b0a5b285e5aa53ab9eef02bc6bbb9cb04608389b743a136a9ce75f0d1e
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /go/src/github.com/cilium/tetragon
+  # gops is a separate project; upstream's Dockerfile builds it from this tag.
+  prepare: |
+    git clone -q --depth 1 --branch v0.3.29 https://github.com/google/gops.git /gops
+    test "$(git -C /gops rev-parse HEAD)" = a2d8f7790eac63a6668583a060cb45903410a91b
+  build: |
+    make VERSION=v1.8.0 TARGET_ARCH=amd64 tetragon tetra
+    cd /gops && go build -ldflags="-s -w" .
+  output: tetragon tetra /gops/gops
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  # Tests that load BPF can't run in the build sandbox; they fail in both builds.
+  test: go test -timeout 3m ./cmd/... ./pkg/...
+  # The upstream image's created time (2026-10-30T15:19:22Z)
+  sourceDateEpoch: "1793373562"
