@@ -83,6 +83,9 @@ singleBinary:
   replicas: 1
   persistence:
     enabled: true
+    # Off: with the chart's default, deleting the StatefulSet (needed for a
+    # volume resize) deletes the volume and every log with it.
+    enableStatefulSetAutoDeletePVC: false
     storageClass: longhorn-ssd
     size: 20Gi
   resources:
