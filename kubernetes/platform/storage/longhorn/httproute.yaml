@@ -1,9 +1,10 @@
-# HTTPRoute — Longhorn storage UI
+# HTTPRoute: https://longhorn.jupitertech.net -> Authentik -> the Longhorn UI
 #
-# Routes https://longhorn.jupitertech.net → longhorn-system/longhorn-frontend:80
-#
-# Cross-namespace backend: HTTPRoute is in "networking", Service is in "longhorn-system".
-# the ReferenceGrant in this folder authorises this.
+# The Longhorn UI has no login, so the route goes to Authentik's built-in proxy,
+# which asks for a sign-in and then forwards to longhorn-frontend (set up in
+# kubernetes/platform/security/authentik/configmap-blueprint-longhorn.yaml).
+# The ReferenceGrant for authentik-server is in that folder too.
+# If Authentik is down: https://10.77.20.51 (break-glass.yaml).
 
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -19,6 +20,6 @@ spec:
     - "longhorn.jupitertech.net"
   rules:
     - backendRefs:
-        - name: longhorn-frontend
-          namespace: longhorn-system
+        - name: authentik-server
+          namespace: authentik
           port: 80

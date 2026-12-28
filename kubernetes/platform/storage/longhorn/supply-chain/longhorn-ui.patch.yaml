@@ -22,4 +22,4 @@ results:
   before: {fixable: 8}
   after: {fixable: 0}
   remaining: "none"
-check: "Longhorn UI loads at http://10.77.20.51 and shows volumes; longhorn-ui pods Ready"
+check: "Longhorn UI loads at https://longhorn.jupitertech.net and shows volumes; longhorn-ui pods Ready"

@@ -368,7 +368,9 @@ kubectl get nodes.longhorn.io -n longhorn-system
 # Each node should show 2 disks scheduled
 ```
 
-Longhorn UI: **http://10.77.20.51** once its LoadBalancer service gets its IP.
+Longhorn UI: **https://10.77.20.51** (user `breakglass`, password in Bitwarden) once
+cert-manager is running. Before that:
+`kubectl -n longhorn-system port-forward svc/longhorn-frontend 8080:80`.
 
 ---
 
@@ -609,7 +611,7 @@ kubectl get applications -n argocd -o wide
 
 # LoadBalancer IPs assigned
 kubectl get svc -n argocd argocd-server-lan          # → 10.77.20.50
-kubectl get svc -n longhorn-system longhorn-frontend  # → 10.77.20.51
+kubectl get svc -n longhorn-system longhorn-break-glass  # → 10.77.20.51
 kubectl get svc -n adguard adguard-dns                # → 10.77.20.53
 kubectl get svc -n networking cilium-gateway-homelab-gateway  # → 10.77.20.60
 
@@ -649,7 +651,7 @@ kubectl get cluster -n monitoring
 | 10.77.20.15 | talos5 (worker, joined 2026-11-21) |
 | 10.77.20.16 | talos6 (worker, ThinkCentre M700, SSD tier only, joined 2026-11-21) |
 | 10.77.20.50 | ArgoCD UI (`https://10.77.20.50`) |
-| 10.77.20.51 | Longhorn UI (`http://10.77.20.51`) |
+| 10.77.20.51 | Longhorn UI, emergency login (`https://10.77.20.51`) |
 | 10.77.20.53 | AdGuard DNS (port 53 UDP+TCP) |
 | 10.77.20.60 | Cilium Gateway — all HTTPS services |
 

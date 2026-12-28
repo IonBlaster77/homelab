@@ -1,0 +1,30 @@
+# The Longhorn UI has no login, so only the two things that ask for one may
+# reach it: Authentik's proxy and the break-glass nginx. Homepage's status
+# check is the one exception. `kubectl port-forward` still works (it comes from
+# the pod's own node). Only the UI pods are covered: the managers' API (9500)
+# is still open inside the cluster.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: longhorn-ui-allow-login-proxies
+  namespace: longhorn-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app: longhorn-ui
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: authentik
+            app.kubernetes.io/name: authentik
+            app.kubernetes.io/component: server
+        - matchLabels:
+            io.kubernetes.pod.namespace: longhorn-system
+            app.kubernetes.io/name: longhorn-break-glass
+        - matchLabels:
+            io.kubernetes.pod.namespace: homepage
+            app.kubernetes.io/name: homepage
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
