@@ -1,6 +1,6 @@
-# Workers only for now (talos4-6). The control planes aren't tainted, so this
-# rule is what keeps the agent off them. They go last, one at a time: etcd
-# shares their system disk. README.md has the checks to pass first.
+# All workers (talos4-6), plus the control planes listed by name. They aren't
+# tainted, so this rule is what keeps the agent off the others. Add them one at a
+# time, the etcd leader last: etcd shares their system disk. Checks in README.md.
 affinity:
   nodeAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
@@ -8,6 +8,10 @@ affinity:
         - matchExpressions:
             - key: node-role.kubernetes.io/control-plane
               operator: DoesNotExist
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [talos2]
 # The chart default tolerates every taint.
 tolerations: []
 
