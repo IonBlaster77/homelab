@@ -126,6 +126,7 @@ Each rule has an ID that CI output, exceptions and the backfill tracker all use.
 | `MS-24 service-exposure` | No NodePort, no `externalIPs`; LoadBalancer only with a `homelab/exposure` reason and `allocateLoadBalancerNodePorts: false` | Services | Kyverno |
 | `MS-25 cert-key-strength` | cert-manager keys are ECDSA P-384/P-521 or RSA 3072+ (CNSA 1.0 sizes; NSA advisory PP-26-4956, Dec 2026). ML-DSA once cert-manager and the issuer support it | `cert-manager.io Certificate` | Kyverno |
 | `MS-26 gateway-pq-kex` | TLS-terminating Gateway listeners put hybrid post-quantum `X25519MLKEM768` (RFC 10024) first in `cilium.io/tls-ecdh-curves`; classical fallbacks allowed for old clients | `gateway.networking.k8s.io Gateway` | Kyverno |
+| `MS-27 toolbox-images` | Test and debug pods use our own `patched/nettools`, not public toolbox images (`nicolaka/netshoot` and similar), which are full of outdated packages | All containers | Kyverno |
 
 MS-13..MS-24 are the hardening set and MS-25..MS-26 the cryptography set: each policy's `homelab/controls`
 annotation names the NIST 800-53 controls (and Essential Eight strategy) it

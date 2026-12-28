@@ -319,8 +319,9 @@ Found along the way:
   default-deny policy by hand doesn't work, because self-heal recreates it.
   Apps with `prune: false` (cert-manager, cnpg) also need the policies
   deleted by hand after the revert.
-- **Testing policies:** netshoot's `nc` is OpenBSD (no `-e`), so use
-  `python3 -m http.server PORT` as the listener. A stand-in peer without
+- **Testing policies:** use our own `ghcr.io/ionblaster77/patched/nettools`
+  image, not netshoot (MS-27). Its `nc` is OpenBSD (no `-e`), so use
+  `httpd -f -p PORT -h DIR` as the listener. A stand-in peer without
   the target's labels is itself default-denied. To test API-server-to-webhook
   rules, use the pod proxy (`kubectl get --raw
   /api/v1/namespaces/NS/pods/POD:PORT/proxy/`): any HTTP error means it

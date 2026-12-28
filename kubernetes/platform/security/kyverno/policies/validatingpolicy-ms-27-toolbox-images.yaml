@@ -1,0 +1,52 @@
+# MS-27: no public network/debug toolbox images. They are popular for test pods
+# but rarely updated: netshoot v0.14 alone added 1,165 fixable Critical/High
+# findings to the dashboard (2026-12-28). Use our own instead, rebuilt with
+# current packages: ghcr.io/ionblaster77/patched/nettools
+# (platform/system/argo-workflows/supply-chain/nettools.patch.yaml).
+#
+# Matches by name, whichever registry or proxy the image comes through. It
+# can't judge an image that isn't listed: scan those before running them.
+#
+# pods/ephemeralcontainers covers `kubectl debug --image=... POD`.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-27-toolbox-images
+  annotations:
+    policies.kyverno.io/title: "MS-27 No public toolbox images"
+    policies.kyverno.io/category: Supply chain
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Test and debug pods use our own patched/nettools image, not a public
+      toolbox image such as nicolaka/netshoot. See
+      docs/projects/manifest-standards.md.
+    homelab/controls: >-
+      NIST 800-53 CM-7(5), RA-5, SI-2; Essential Eight patch applications
+spec:
+  # Audit first. To block: Deny, once the reports show only real toolboxes.
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+  variables:
+    - name: ctnrs
+      expression: >-
+        object.spec.containers +
+        object.spec.?initContainers.orValue([]) +
+        object.spec.?ephemeralContainers.orValue([])
+    - name: offenders
+      expression: >-
+        variables.ctnrs.filter(c, c.image.matches(
+          '(^|/)(nicolaka/netshoot|(praqma|wbitt)/network-multitool|(leodotcloud|rancherlabs)/swiss-army-knife|arunvelsriram/utils|amouat/network-utils|tutum/dnsutils|infoblox/dnstools|(e2e-test-images|kubernetes-e2e-test-images)/(jessie-)?dnsutils)([:@]|$)'
+        )).map(c, c.name + ' (' + c.image + ')')
+  validations:
+    - expression: size(variables.offenders) == 0
+      messageExpression: >-
+        'MS-27: public toolbox image, use ghcr.io/ionblaster77/patched/nettools instead: ' +
+        variables.offenders.join(', ')

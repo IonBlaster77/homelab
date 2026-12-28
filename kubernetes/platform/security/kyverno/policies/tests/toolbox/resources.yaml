@@ -1,0 +1,67 @@
+# Fixtures for MS-27: names that must match in every form, and near misses.
+apiVersion: v1
+kind: Pod
+metadata: {name: ours, namespace: fixtures}
+spec:
+  containers:
+    - {name: a, image: "ghcr.io/ionblaster77/patched/nettools:3.25-patched.20261228@sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    - {name: b, image: "busybox:1.38"}
+---
+# Similar names that are not the listed images
+apiVersion: v1
+kind: Pod
+metadata: {name: near-miss, namespace: fixtures}
+spec:
+  containers:
+    - {name: a, image: "ghcr.io/example/netshoot-exporter:1.0"}
+    - {name: b, image: "example/arunvelsriram-utils:1"}
+    - {name: c, image: "nicolaka/netshoot-extra:1"}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: short-name, namespace: fixtures}
+spec:
+  containers: [{name: a, image: nicolaka/netshoot}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: full-name, namespace: fixtures}
+spec:
+  containers: [{name: a, image: "docker.io/nicolaka/netshoot:v0.14"}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: through-harbor, namespace: fixtures}
+spec:
+  containers: [{name: a, image: "registry.jupitertech.net/dockerhub/nicolaka/netshoot@sha256:0000000000000000000000000000000000000000000000000000000000000000"}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: init-container, namespace: fixtures}
+spec:
+  initContainers: [{name: i, image: "wbitt/network-multitool:latest"}]
+  containers: [{name: a, image: "busybox:1.38"}]
+---
+# What `kubectl debug` leaves on a running pod
+apiVersion: v1
+kind: Pod
+metadata: {name: debugged, namespace: fixtures}
+spec:
+  containers: [{name: a, image: "busybox:1.38"}]
+  ephemeralContainers: [{name: debugger, image: "nicolaka/netshoot"}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: dnsutils, namespace: fixtures}
+spec:
+  containers: [{name: a, image: "registry.k8s.io/e2e-test-images/jessie-dnsutils:1.7"}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: test-deploy, namespace: fixtures}
+spec:
+  selector: {matchLabels: {app: t}}
+  template:
+    metadata: {labels: {app: t}}
+    spec:
+      containers: [{name: a, image: "docker.io/nicolaka/netshoot:v0.14"}]
