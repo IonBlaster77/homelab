@@ -10,7 +10,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/clickhouse/clickhouse-server:26.8.79.8
 source: registry.jupitertech.net/dockerhub/clickhouse/clickhouse-server:26.8.79.8@sha256:4a435aa6aa3ef2b836a9d55196a0e85f22a113627ecc0f056e283d575ae9ccc4
-patched: registry.jupitertech.net/homelab/patched/clickhouse-server:26.8.79.8-patched.20261228
+patched: registry.jupitertech.net/homelab/patched/clickhouse-server:26.8.79.8-patched.20261228@sha256:d424bf7fac12cc0cca57496737e4c211d2e63648e3f02c6aea9b0f2ceca90b6e
 patchedOn: "2026-12-28"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
 osPatch: {}
