@@ -1,0 +1,22 @@
+# Expected results for MS-27. Run from the parent folder:  kyverno test .
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: toolbox-policy
+policies:
+  - ../../validatingpolicy-ms-27-toolbox-images.yaml
+resources:
+  - resources.yaml
+results:
+  - policy: ms-27-toolbox-images
+    kind: Pod
+    resources: [fixtures/ours, fixtures/near-miss]
+    result: pass
+  - policy: ms-27-toolbox-images
+    kind: Pod
+    resources: [fixtures/short-name, fixtures/full-name, fixtures/through-harbor, fixtures/init-container, fixtures/debugged, fixtures/dnsutils]
+    result: fail
+  - policy: ms-27-toolbox-images
+    kind: Deployment
+    resources: [fixtures/test-deploy]
+    result: fail

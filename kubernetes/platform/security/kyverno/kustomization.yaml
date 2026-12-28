@@ -33,6 +33,7 @@ resources:
   - policies/validatingpolicy-ms-24-service-exposure.yaml
   - policies/validatingpolicy-ms-25-cert-key-strength.yaml
   - policies/validatingpolicy-ms-26-gateway-pq-kex.yaml
+  - policies/validatingpolicy-ms-27-toolbox-images.yaml
   # Reviewed exceptions (MS-12: reason + expiry). See exceptions/README.md.
   - exceptions/exception-cilium.yaml
   - exceptions/exception-longhorn-data-plane.yaml
