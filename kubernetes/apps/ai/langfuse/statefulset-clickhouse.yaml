@@ -27,6 +27,15 @@ spec:
     spec:
       serviceAccountName: clickhouse
       automountServiceAccountToken: false
+      # Workers only: pulling the 290 MB image onto a control plane's SATA disk
+      # stalls etcd (2026-12-28, talos3: the leader changed during the pull).
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       # The image's clickhouse user. Running as it directly (not as root)
       # makes the entrypoint skip its chown/su step; fsGroup makes the volume
       # writable.
