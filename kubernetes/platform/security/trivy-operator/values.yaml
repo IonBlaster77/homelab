@@ -170,10 +170,13 @@ trivy:
   # or talos3 had unrequested (82-85% requested), and with preemption off it
   # sat Pending ~2 h a day (2026-11-11). Scans are throttled by the 500m
   # limit anyway; 25m x 9 = 225m fits.
+  # 2026-12-28: hermes has 10 containers now, and 10 x 512Mi / 25m fitted no
+  # worker (talos5 was 84Mi and 4m short), so its scan never started. Most
+  # containers in one job are small, so 384Mi each still covers the real load.
   resources:
     requests:
-      cpu: 25m
-      memory: 512Mi
+      cpu: 20m
+      memory: 384Mi
     limits:
       cpu: 500m
       memory: 1Gi
