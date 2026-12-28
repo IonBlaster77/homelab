@@ -1,0 +1,100 @@
+# TRIAL: talos5 only (it runs Hermes and research-worker). To roll out to every
+# node, remove nodeSelector; the control planes go last (etcd shares their
+# system disk). README.md has the checks to pass first.
+nodeSelector:
+  kubernetes.io/hostname: talos5
+tolerations:
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
+
+# Required on Talos (upstream install guide).
+extraHostPathMounts:
+  - name: sys-kernel-tracing
+    mountPath: /sys/kernel/tracing
+    readOnly: false
+
+# The operator would only install the CRDs, so the chart does that instead.
+crds:
+  installMethod: helm
+tetragonOperator:
+  enabled: false
+
+tetragon:
+  image:
+    repository: quay.io/cilium/tetragon
+    # MS-17: pinned by digest.
+    tag: "v1.8.0@sha256:5ed9088a1582131d71b06c98e0d549a37a71ae63ab13aabefc7a47553c822a9d"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+  # The chart allows 30 seconds; loading the eBPF programs can take longer.
+  startupProbe:
+    timeoutSeconds: 60
+    failureThreshold: 18
+    grpc:
+      port: 6789
+      service: startup
+
+  # User IDs and capabilities on each event: shows privilege changes.
+  enableProcessCred: true
+
+  # ---- What reaches Loki ----
+  # Only process starts, only from these namespaces: the agents, and what is
+  # reachable through Cloudflare. Hubble already records network flows.
+  exportAllowList: |-
+    {"event_set":["PROCESS_EXEC"],"namespace":["hermes","research-worker","playwright-mcp","crawl4ai","cloudflared","authentik","nextcloud","matrix","forgejo","home-assistant","media","atlas"]}
+  exportDenyList: |-
+    {"health_check":true}
+  # Events a minute, per node. Anything above is dropped and counted in
+  # tetragon_export_ratelimit_events_dropped_total.
+  exportRateLimit: 300
+  # On the node's own disk (/var/log/tetragon): 60 MB at most.
+  exportFileMaxSizeMB: 10
+  exportFileMaxBackups: 5
+  # Command lines can hold secrets and Loki has no login. Best effort: a secret
+  # passed in a form not listed here is stored as is. One filter per line;
+  # only the part in the capture group is replaced.
+  redactionFilters: |-
+    {"redact": ["(?i)(?:^|\\s)--?[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)[a-z0-9_-]*(?:\\s+|=)(\\S+)"]}
+    {"redact": ["(?i)[a-z0-9_-]*(?:password|passwd|secret|token|api[-_]?key)[\"']?\\s*[=:]\\s*[\"']?([^\\s&\"']+)"]}
+    {"redact": ["://[^/\\s:@]*:([^@\\s]+)@"]}
+    {"redact": ["(?i)authorization[\"']?\\s*[:=]\\s*(?:(?:bearer|basic|token)\\s+)?([^\\s\"']+)"]}
+    {"binary_regex": ["(?:^|/)curl$"], "redact": ["(?:^|\\s)(?:-u|--user)(?:\\s+|=)?(\\S+)"]}
+    {"binary_regex": ["(?:^|/)(?:redis|valkey)-cli$"], "redact": ["(?:^|\\s)-a\\s+(\\S+)"]}
+    {"binary_regex": ["(?:^|/)(?:mysql|mariadb)[a-z-]*$"], "redact": ["(?:^|\\s)-p(\\S+)"]}
+
+  prometheus:
+    # No pod label: every restart would add a new set of series.
+    metricsLabelFilter: "namespace,workload,binary"
+    serviceMonitor:
+      enabled: true
+      # Prometheus only picks up monitors with this label.
+      extraLabels:
+        release: monitoring
+
+# Prints the export file to the pod's log, which Alloy already ships to Loki.
+export:
+  mode: stdout
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      memory: 64Mi
+  securityContext:
+    # Root, because the export file is readable by root only.
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+    seccompProfile:
+      type: RuntimeDefault
+  stdout:
+    image:
+      repository: quay.io/cilium/hubble-export-stdout
+      tag: "v1.1.1@sha256:cf701f96d1c8de30231792e35733e1ab07451e11751ef4f676f482836759da06"

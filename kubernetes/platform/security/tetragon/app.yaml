@@ -1,0 +1,31 @@
+# Tetragon: records what runs inside pods (process starts, with parent and
+# arguments), from the kernel through eBPF. Observe-only: it blocks nothing.
+# Trial on talos5 only. The upstream chart plus this folder in one app.
+# See README.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tetragon
+  namespace: argocd
+  annotations:
+    # Required with ServerSideApply, or Argo CD shows phantom OutOfSync.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: homelab
+  source:
+    repoURL: https://github.com/IonBlaster77/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/platform/security/tetragon
+    plugin:
+      name: sops-kustomize-v1.0
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tetragon
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The TracingPolicy CRDs are too large for a client-side apply annotation.
+      - ServerSideApply=true

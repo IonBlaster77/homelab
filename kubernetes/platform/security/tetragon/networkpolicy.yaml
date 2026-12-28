@@ -1,0 +1,13 @@
+# MS-10: default deny. The agent is on the host network, which these policies
+# don't reach, so this only covers a pod-network pod added here later.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tetragon-default-deny
+  namespace: tetragon
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}

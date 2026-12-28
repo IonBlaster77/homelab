@@ -1,0 +1,70 @@
+# Tetragon agent: loads eBPF programs into the node's kernel (MS-08).
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: tetragon-privileged
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      Tetragon records process activity from the node's kernel. Loading eBPF
+      programs needs root and SYS_ADMIN; it also needs the host network and
+      host paths (bpffs, tracefs, /proc, its export file), and a short
+      privileged init container that makes sure bpffs is mounted. The agent
+      container itself is not privileged. None of this can be removed without
+      removing Tetragon.
+    homelab/expires: "2027-12-28"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-12-28T00:00:00Z"
+  policyRefs:
+    - name: disallow-capabilities
+      kind: ValidatingPolicy
+    - name: disallow-capabilities-strict
+      kind: ValidatingPolicy
+    - name: disallow-host-namespaces
+      kind: ValidatingPolicy
+    - name: disallow-host-path
+      kind: ValidatingPolicy
+    - name: disallow-privilege-escalation
+      kind: ValidatingPolicy
+    - name: disallow-privileged-containers
+      kind: ValidatingPolicy
+    - name: require-run-as-nonroot
+      kind: ValidatingPolicy
+    - name: restrict-apparmor-profiles
+      kind: ValidatingPolicy
+    - name: restrict-seccomp-strict
+      kind: ValidatingPolicy
+    - name: restrict-volume-types
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'tetragon' && (object.metadata.name == 'tetragon' || object.metadata.name.startsWith('tetragon-'))
+---
+apiVersion: policies.kyverno.io/v1beta1
+kind: PolicyException
+metadata:
+  name: tetragon-trial
+  namespace: kyverno
+  annotations:
+    homelab/reason: >-
+      MS-13: whether the agent runs with a read-only root filesystem is
+      untested; try it after the talos5 trial. MS-07: the export-stdout
+      sidecar is a plain `tail` with no port, so there is nothing to probe (if
+      it exits, the kubelet restarts it). Six-month expiry to force the
+      read-only test.
+    homelab/expires: "2027-06-28"
+    homelab/tracking: "policy-remediation.md: Exceptions"
+spec:
+  expiresAt: "2027-06-28T00:00:00Z"
+  policyRefs:
+    - name: ms-07-probes
+      kind: ValidatingPolicy
+    - name: ms-13-readonly-rootfs
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: workloads
+      expression: >-
+        object.metadata.namespace == 'tetragon' && (object.metadata.name == 'tetragon' || object.metadata.name.startsWith('tetragon-'))
