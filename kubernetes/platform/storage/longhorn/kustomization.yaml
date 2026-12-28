@@ -169,38 +169,6 @@ patches:
       - op: replace
         path: /spec/updateStrategy
         value: {type: OnDelete}
-  # Patched manager and share manager (supply-chain/longhorn-*manager.patch.yaml).
-  # Only on this DaemonSet, not in values.yaml: there the same image also restarts
-  # the global manager, the driver deployer and the storage plug-in everywhere.
-  # The test lines make the render fail if a chart upgrade moves these fields.
-  - target:
-      kind: DaemonSet
-      name: longhorn-manager
-    patch: |-
-      - op: test
-        path: /spec/template/spec/containers/0/image
-        value: docker.io/longhornio/longhorn-manager:v1.13.1
-      - op: replace
-        path: /spec/template/spec/containers/0/image
-        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
-      - op: test
-        path: /spec/template/spec/containers/1/image
-        value: docker.io/longhornio/longhorn-share-manager:v1.13.1
-      - op: replace
-        path: /spec/template/spec/containers/1/image
-        value: ghcr.io/ionblaster77/patched/longhorn-share-manager:v1.13.1-patched.20261228@sha256:392d46d3bc4da3093a6cfa34f0b43dee2e9f4464db22bc727aea87b590a81a27
-      - op: test
-        path: /spec/template/spec/containers/0/command/8
-        value: docker.io/longhornio/longhorn-share-manager:v1.13.1
-      - op: replace
-        path: /spec/template/spec/containers/0/command/8
-        value: ghcr.io/ionblaster77/patched/longhorn-share-manager:v1.13.1-patched.20261228@sha256:392d46d3bc4da3093a6cfa34f0b43dee2e9f4464db22bc727aea87b590a81a27
-      - op: test
-        path: /spec/template/spec/containers/0/command/14
-        value: docker.io/longhornio/longhorn-manager:v1.13.1
-      - op: replace
-        path: /spec/template/spec/containers/0/command/14
-        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
   # MS-19: the chart gives a support-bundle ServiceAccount cluster-admin all
   # year for a feature used on the rare day a bundle is sent upstream. See
   # README.md "Support bundles" for how to bring it back for an hour.
