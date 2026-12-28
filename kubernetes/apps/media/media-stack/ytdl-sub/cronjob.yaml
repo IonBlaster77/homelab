@@ -7,6 +7,7 @@ metadata:
   namespace: media
 spec:
   schedule: "20 * * * *"
+  suspend: true
   timeZone: "Australia/Adelaide"
   # A first run over a long playlist can take hours.
   concurrencyPolicy: Forbid
