@@ -110,3 +110,101 @@ spec:
               routeros-patch-check can't log in to {{ $labels.device }} over the RouterOS API
               (TCP 8728). Check the device, its API service and the read-only user. Logs:
               kubectl -n monitoring logs deploy/routeros-patch-check
+    # Supply voltage of the router (CCR1036, 24 V internal PSU). Baseline read
+    # on 2026-12-28: average 22.6 V, moving between 22.3 and 22.9 V, already low
+    # for a 24 V supply. Sagging voltage is an early sign of failing PSU
+    # capacitors on this model. The thresholds are our own, set around that
+    # baseline (MikroTik publishes none): review them after a PSU swap.
+    # The "by (device)" matters: a new checker pod means new series, and
+    # without it the old and new ones clash.
+    - name: routeros-health
+      interval: 1m
+      rules:
+        - alert: RouterVoltageLow
+          expr: avg by (device) (avg_over_time(routeros_health_voltage_volts{device="router",stat="avg"}[10m])) < 22
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Router supply voltage is low: {{ $value | printf "%.1f" }} V'
+            description: >-
+              Juno's 10-minute average is below 22 V (it was 22.6 V on 2026-12-28, for a
+              24 V supply). The PSU is probably getting worse: get the spare CCR1036
+              ready and plan a PSU swap.
+        - alert: RouterVoltageCritical
+          expr: avg by (device) (avg_over_time(routeros_health_voltage_volts{device="router",stat="avg"}[5m])) < 21
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Router supply voltage is very low: {{ $value | printf "%.1f" }} V'
+            description: >-
+              Juno's PSU may be about to fail, which takes down the internet, inter-VLAN
+              routing and house DNS. Swap in the spare or replace the PSU now. Don't
+              reboot or power-cycle it first: it may not start again.
+        - alert: RouterVoltageHigh
+          expr: avg by (device) (avg_over_time(routeros_health_voltage_volts{device="router",stat="avg"}[5m])) > 25.5
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Router supply voltage is too high: {{ $value | printf "%.1f" }} V'
+            description: >-
+              Juno's supply is well above 24 V, so the PSU isn't regulating properly and
+              could damage the router. Check or replace the PSU.
+        - alert: RouterVoltageUnstable
+          expr: |
+            max by (device) (max_over_time(routeros_health_voltage_volts{device="router",stat="max"}[1h]))
+              -
+            min by (device) (min_over_time(routeros_health_voltage_volts{device="router",stat="min"}[1h]))
+              > 1.2
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Router supply voltage is unstable: it moved {{ $value | printf "%.1f" }} V within an hour'
+            description: >-
+              Juno's voltage normally moves by about 0.6 V. A wider swing points at
+              failing PSU or main board capacitors, or at dips in the mains supply.
+        - alert: RouterVoltageFalling
+          expr: |
+            avg by (device) (avg_over_time(routeros_health_voltage_volts{device="router",stat="avg"}[1d] offset 7d))
+              -
+            avg by (device) (avg_over_time(routeros_health_voltage_volts{device="router",stat="avg"}[1d]))
+              > 0.3
+          for: 6h
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Router supply voltage fell {{ $value | printf "%.1f" }} V in a week'
+            description: >-
+              Juno's daily average is dropping, so the PSU is getting worse even if it is
+              still above the low-voltage alert. Get the spare ready.
+        # Otherwise a RouterOS upgrade that renames the sensor would silently
+        # switch off every alert above.
+        - alert: RouterVoltageMissing
+          expr: |
+            routeros_stats_success{device="router"} == 1
+              unless on(device) routeros_health_voltage_volts{device="router"}
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Router voltage readings have stopped"
+            description: >-
+              The router answers but reports no voltage, so the voltage alerts can't
+              fire. Compare /system health print with collect_health in check.py.
+        # Only a change: a PSU that has been unplugged or dead for over a day
+        # stays quiet (the switch's psu1 already read "fail" on 2026-12-28).
+        - alert: RouterOSPowerSupplyFailed
+          expr: |
+            min by (device, psu) (routeros_health_psu_ok) == 0
+              and max by (device, psu) (max_over_time(routeros_health_psu_ok[1d])) == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.device }}: power supply {{ $labels.psu }} stopped working"
+            description: >-
+              It worked within the last day and now reports a failure or no input power.
+              Check its cable and outlet. The device may be running without a backup PSU.
