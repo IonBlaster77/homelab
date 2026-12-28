@@ -3,7 +3,8 @@
 # How it works, how to re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest. Runs from the GHCR copy
 # (ghcr.io/ionblaster77/patched/coredns, same digest).
-# Canary since 2026-12-28: only daemonset-coredns-canary.yaml (talos4) uses it.
+# On every node since 2026-12-28, after 18 hours as talos4's only CoreDNS (1.24
+# million lookups, no restarts).
 # Rollback: set the image back to upstreamImage (digest below) and sync. If DNS
 # trouble stops Argo CD: kubectl set image -n kube-system ds/coredns coredns=<upstream>.
 # Upstream release: scan it first; go back to upstream if it has the fix.
