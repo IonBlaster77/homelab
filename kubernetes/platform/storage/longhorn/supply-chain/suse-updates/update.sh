@@ -24,8 +24,9 @@ state() { # <before|after>
 
 state before
 zypper lr -u
-repo=$(zypper --xmlout lr -u | tr '\n' ' ' | sed 's/<repo /\n<repo /g' | grep 'https://updates.suse.com/SUSE/Products/SLE-BCI/' | sed -n 's/.* alias="\([^"]*\)".*/\1/p' | head -1)
-[ -n "$repo" ] || { echo "SUSE's own repository isn't configured in this image" >&2; exit 1; }
+repo=SLE_BCI
+zypper lr -u "$repo" | grep -E "^URI +: https://[a-z-]+\.suse\.com/SUSE/Products/SLE-BCI/" ||
+  { echo "$repo is not SUSE's own repository in this image" >&2; exit 1; }
 have=$(for p in $want; do rpm -q "$p" >/dev/null && echo "$p" || true; done)
 echo "repository: $repo; packages:" $have
 zypper -n refresh "$repo"
