@@ -18,7 +18,7 @@ state() { # <before|after>
   for c in "longhorn-manager --version" "/longhorn-share-manager --version" "mount.nfs -V" "mount.cifs -V" \
     "ganesha.nfsd -v" "mkfs.ext4 -V" "mkfs.xfs -V" "smartctl --version" "ip -V" "getent passwd root" "getent hosts localhost"; do
     command -v "${c%% *}" >/dev/null || continue
-    echo "\$ $c"; timeout 20 $c 2>&1 || echo "exit $?"
+    echo "\$ $c"; { timeout 20 $c 2>&1 || echo "exit $?"; } | sed 's/^time="[^"]*"/time=.../'
   done > "$t/run.$1"
 }
 
