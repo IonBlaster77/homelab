@@ -78,3 +78,35 @@ patches:
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 6
+# MS-20: the chart's migration hook Job may read and update every Kyverno
+# resource type ('*'). It only migrates these, the Job's --resource list. If a
+# chart upgrade adds one, the Job fails with "forbidden": add it here.
+  - target:
+      kind: ClusterRole
+      name: kyverno:migrate-resources
+    patch: |-
+      - op: test
+        path: /rules/0/apiGroups/0
+        value: kyverno.io
+      - op: replace
+        path: /rules/0/resources
+        value:
+          - globalcontextentries
+          - updaterequests
+      - op: test
+        path: /rules/1/apiGroups/0
+        value: policies.kyverno.io
+      - op: replace
+        path: /rules/1/resources
+        value:
+          - deletingpolicies
+          - generatingpolicies
+          - imagevalidatingpolicies
+          - mutatingpolicies
+          - namespaceddeletingpolicies
+          - namespacedgeneratingpolicies
+          - namespacedimagevalidatingpolicies
+          - namespacedmutatingpolicies
+          - namespacedvalidatingpolicies
+          - policyexceptions
+          - validatingpolicies

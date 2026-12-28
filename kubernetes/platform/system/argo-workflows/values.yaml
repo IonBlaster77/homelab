@@ -1,3 +1,17 @@
+# The hook Job that installs the full CRDs before every sync. Its image holds
+# the CRDs of its own version, so it must stay on the chart's version:
+# renovate.json groups them (MS-17). 14-day peak: 34 MiB (MS-03).
+crds:
+  upgradeJob:
+    image:
+      registry: quay.io
+      repository: argoproj/argo-workflows-crdinstaller
+      tag: "v4.1.8@sha256:35c6bdf8de524c8587edcefa716def88ebc14ac3124fcf80cbac9d3c9160d2e5"
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+
 # Workflow pods run in a SEPARATE namespace (argo-builds) rather than here,
 # because rootless BuildKit needs an Unconfined seccomp profile, which the
 # `restricted` profile this namespace enforces rejects outright (see
