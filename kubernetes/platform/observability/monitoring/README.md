@@ -57,8 +57,12 @@ kube-prometheus-stack:
   so those scrapes are disabled in `values.yaml`.
 - **The `ignoreDifferences` entry** in `app.yaml` hides a StatefulSet status
   field that newer Kubernetes adds, which otherwise shows as OutOfSync.
-- **The chart's admission-webhook Jobs** (hooks) re-run on every sync; if a
-  sync hangs, check those Jobs first.
+- **The operator's webhook certificate** (it checks PrometheusRules) comes
+  from cert-manager: Certificate `monitoring-kube-prometheus-admission`. If it
+  breaks, rules still apply but nobody checks them, and the operator's scrape
+  target may go down. To go back to the chart's own Jobs, revert and delete
+  the Secret of that name before syncing: they reuse an existing one, and its
+  `ca` key would no longer match.
 - **Grafana plugin preinstall is off** (`[plugins] preinstall_disabled`).
   Grafana 13 otherwise unregisters its bundled Prometheus/Loki plugins at
   startup to replace them, which fails on the chart's read-only root

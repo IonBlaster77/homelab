@@ -349,42 +349,6 @@ spec:
             - port: "6443"
               protocol: TCP
 ---
-# Chart job, runs on each sync.
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: admission-create
-  namespace: monitoring
-spec:
-  endpointSelector:
-    matchLabels:
-      app: kube-prometheus-stack-admission-create
-  egress:
-    - toEntities:
-        - kube-apiserver
-      toPorts:
-        - ports:
-            - port: "6443"
-              protocol: TCP
----
-# Chart job, runs on each sync.
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: admission-patch
-  namespace: monitoring
-spec:
-  endpointSelector:
-    matchLabels:
-      app: kube-prometheus-stack-admission-patch
-  egress:
-    - toEntities:
-        - kube-apiserver
-      toPorts:
-        - ports:
-            - port: "6443"
-              protocol: TCP
----
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
