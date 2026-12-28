@@ -6,7 +6,12 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: longhornio/longhorn-manager:v1.13.1
 source: registry.jupitertech.net/dockerhub/longhornio/longhorn-manager:v1.13.1@sha256:3f09dedea6a8615ec696c934361d0c152494d1e6336da92e1f90d748b20e5ff9
-patched: registry.jupitertech.net/homelab/patched/longhorn-manager:v1.13.1-patched.20261228
+patched: registry.jupitertech.net/homelab/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
 patchedOn: "2026-12-28"
 patcher: "patch-go.sh github"
 build: {context: suse-updates}
+results:
+  # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 13}
+  after: {fixable: 0}
+check: "On one node first: longhorn-manager Ready, no errors in its log, all volumes healthy; a test volume can be created, attached, snapshotted, resized and deleted"
