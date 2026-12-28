@@ -1,0 +1,11 @@
+# Our own network test image: Alpine plus the usual tools (nettools/Dockerfile).
+# Use it for temporary test pods instead of nicolaka/netshoot.
+# How builds work: docs/projects/image-patching.md. Not a Kubernetes manifest.
+# To refresh: new date in `patched`, then scripts/ops/patch-go.sh github <this file>.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/library/alpine:3.25
+source: registry.jupitertech.net/dockerhub/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+patched: registry.jupitertech.net/homelab/patched/nettools:3.25-patched.20261228
+patchedOn: "2026-12-28"
+patcher: "patch-go.sh github"
+build: {context: nettools}
