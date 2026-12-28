@@ -12,14 +12,16 @@
 # drop-librespot/Dockerfile FROM the new digest and update `patched` and
 # deployment.yaml in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/music-assistant/server:2.11.2
-sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.11.2-patched.20261225@sha256:434cd60d01cca8d2e531eaf351dcda491de01f70dd6ea98fa6ab5eed5069d680
-patchedOn: "2026-12-25"
-patcher: "build-image supply-chain/drop-librespot/Dockerfile"
+upstreamImage: ghcr.io/music-assistant/server:2.11.3
+source: registry.jupitertech.net/ghcr/music-assistant/server:2.11.3@sha256:76c2bbd2aad8557a600a68861ab917f5cbe181daf041500a77a3e6481628744c
+patched: registry.jupitertech.net/homelab/patched/music-assistant-server:2.11.3-patched.20261228@sha256:ef1d70a2de66e175b65b42185144c0a5ee4b7f1ccd462c2e930fe0a8eb9206a7
+patchedOn: "2026-12-28"
+patcher: "drop-librespot/Dockerfile, on GitHub"
+build:
+  context: drop-librespot
 results:
   # Critical/High fixable findings, Trivy 0.77.0.
-  before: {fixable: 50}
+  before: {fixable: 48}
   after: {fixable: 1}
   remaining: "one Python library (setuptools): upstream"
 check: "https://music.jupitertech.net loads; all providers load in the pod log"

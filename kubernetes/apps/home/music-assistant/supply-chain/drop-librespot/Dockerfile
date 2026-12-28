@@ -9,6 +9,7 @@
 # back to the upstream image first.
 #
 # FROM: upstream, pinned by digest.
-FROM registry.jupitertech.net/ghcr/music-assistant/server:2.11.2@sha256:07fb767987d2589d797416bd5616b72c6f7833776becfeb35bff03117c2effdb
+ARG BASE=registry.jupitertech.net/ghcr/music-assistant/server:2.11.3@sha256:76c2bbd2aad8557a600a68861ab917f5cbe181daf041500a77a3e6481628744c
+FROM ${BASE}
 USER root
 RUN set -eu; test -f /usr/local/bin/go-librespot; rm /usr/local/bin/go-librespot
