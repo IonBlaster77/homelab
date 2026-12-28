@@ -158,6 +158,17 @@ patches:
                   readOnlyRootFilesystem: true
                   capabilities:
                     drop: [ALL]
+  # TEMPORARY, patched manager trial on talos4 (since 2026-12-28): managers
+  # restart only when their pod is deleted, so one node can go first. The chart
+  # default restarts all six at once. While this is here, a new manager image or
+  # setting reaches a node only after its longhorn-manager pod is deleted.
+  - target:
+      kind: DaemonSet
+      name: longhorn-manager
+    patch: |-
+      - op: replace
+        path: /spec/updateStrategy
+        value: {type: OnDelete}
   # MS-19: the chart gives a support-bundle ServiceAccount cluster-admin all
   # year for a feature used on the rare day a bundle is sent upstream. See
   # README.md "Support bundles" for how to bring it back for an hour.
