@@ -7,7 +7,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: longhornio/longhorn-engine:v1.13.1
 source: registry.jupitertech.net/dockerhub/longhornio/longhorn-engine:v1.13.1@sha256:292e7aedc43c47c5a8d2625b8ec84287cce455c1d864c8a869d0a10b38d0342d
-patched: registry.jupitertech.net/homelab/patched/longhorn-engine:v1.13.1-patched.20261228
+patched: registry.jupitertech.net/homelab/patched/longhorn-engine:v1.13.1-patched.20261228@sha256:af538a35b8cb3c8993a9d860f7e24aa5f0eb05600e6529590a1f3dc73c2ef0a3
 patchedOn: "2026-12-28"
 patcher: "patch-go.sh github"
 build: {context: suse-updates}
