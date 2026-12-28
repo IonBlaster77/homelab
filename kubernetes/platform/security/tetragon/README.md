@@ -5,8 +5,8 @@ itself: which program, with which arguments, as which user, started by what. It
 watches from the node's kernel through eBPF, so apps need no changes. **It only records.** There are no
 TracingPolicies here, and blocking would need one.
 
-**Status: workers only** (talos5 since 2026-12-28, then talos4 and talos6). The
-control planes come next, one at a time.
+**Status: all workers** (since 2026-12-28) **and talos2**, the first control plane
+(added late 2026-12-28). talos3 and talos1 come next, one at a time.
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ control planes come next, one at a time.
   forms like `--password x`, `TOKEN=x`, `user:x@host`, `curl -u`. A secret in
   another form is stored as typed, and Loki has no login.
 
-## Checks before adding the control planes
+## Checks before adding the other control planes
 
 After about a day on the workers. First 17 minutes on talos5: about 700 events a
 minute, 5.5 KB each before compression, none dropped, agent at 304 MiB:
