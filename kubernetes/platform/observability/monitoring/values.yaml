@@ -166,6 +166,19 @@ prometheusOperator:
     registry: quay.io
     repository: prometheus-operator/prometheus-operator
     tag: "v0.96.0@sha256:a723905fc35f36f63aad2cfbf2487d284fc0f5250ab64995581798a4750aabb0"
+  # The two hook Jobs that make the admission webhook's certificate on every
+  # sync. Digest inside the tag, not in `sha`, so Renovate moves both
+  # (MS-17). 14-day peak: 4 MiB (MS-03).
+  admissionWebhooks:
+    patch:
+      image:
+        registry: ghcr.io
+        repository: jkroepke/kube-webhook-certgen
+        tag: "1.11.4@sha256:47ee819f8729d47e80fb1b030e1e28e751b78e77422192bbc929dc87ab01136d"
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
   resources:
     requests:
       cpu: 10m

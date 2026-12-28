@@ -76,3 +76,11 @@ patches:
       - op: add
         path: /spec/template/spec/automountServiceAccountToken
         value: true
+# Same for the hook Job that applies the CRDs.
+  - target:
+      kind: Job
+      name: argo-workflows-crd-install
+    patch: |-
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: true

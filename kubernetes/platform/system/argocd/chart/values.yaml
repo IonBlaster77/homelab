@@ -363,6 +363,14 @@ argo-cd:
       limits:
         memory: 256Mi
 
+  # The hook Job that makes sure Redis has a password, before every sync. It
+  # calls the Kubernetes API (MS-14). 14-day peak: 22 MiB (MS-03).
+  redisSecretInit:
+    automountServiceAccountToken: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
   redis:
     # On the 8.10 line (#584, 2026-11-22), ahead of chart 10.18.2's default
     # 8.6.4-alpine and matching Argo CD v3.6.2's own install manifest
