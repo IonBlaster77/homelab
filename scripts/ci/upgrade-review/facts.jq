@@ -22,6 +22,9 @@ def allcontainers: ((.initContainers // []) + (.containers // []))[];
 # CloudNativePG databases: the operator makes the pods, so the image is in
 # spec.imageName (or a catalog), not in a pod template.
 def cnpg: .kind == "Cluster" and ((.apiVersion // "") | startswith("postgresql.cnpg.io/"));
+# JSON with sorted keys: the same settings listed in another order (a chart
+# moved from Helm to Kustomize rendering) are not a change.
+def canon: walk(if type == "object" then to_entries | sort_by(.key) | from_entries else . end) | tojson;
 def core: if . == "" then "core" else . end;
 
 [ .[] | select(type == "object" and .kind != null and .metadata.name != null) | id as $id | . as $o
@@ -36,7 +39,7 @@ def core: if . == "" then "core" else . end;
       # pod template, to tell which workloads restart
       ( ($o | tmpl) as $t
         | if $t and ($o | hook | not) then
-            { c: "template", k: $id, v: ($t | tojson),
+            { c: "template", k: $id, v: ($t | canon),
               info: { kind: $o.kind,
                       strategy: (if $o.kind == "Deployment" then ($o.spec.strategy.type // "RollingUpdate")
                                  elif ($o.kind | IN("StatefulSet", "DaemonSet")) then ($o.spec.updateStrategy.type // "RollingUpdate")
@@ -48,7 +51,7 @@ def core: if . == "" then "core" else . end;
       # CNPG databases restart when these change
       ( if ($o | cnpg) then
           { c: "template", k: $id,
-            v: ({i: $o.spec.imageName, c: $o.spec.imageCatalogRef, r: $o.spec.resources} | tojson),
+            v: ({i: $o.spec.imageName, c: $o.spec.imageCatalogRef, r: $o.spec.resources} | canon),
             info: { kind: "CNPG",
                     strategy: ($o.spec.primaryUpdateMethod // "restart"),
                     replicas: ($o.spec.instances // 1),
@@ -57,25 +60,25 @@ def core: if . == "" then "core" else . end;
 
       # fields the API server refuses to change in place
       ( if ($o.kind | IN("Deployment", "StatefulSet", "DaemonSet", "ReplicaSet")) then
-          {c: "immutable", k: "\($id) spec.selector", v: ($o.spec.selector | tojson)}
+          {c: "immutable", k: "\($id) spec.selector", v: ($o.spec.selector | canon)}
         else empty end ),
       ( if $o.kind == "StatefulSet" then
-          {c: "immutable", k: "\($id) spec.volumeClaimTemplates", v: ([$o.spec.volumeClaimTemplates[]? | {n: .metadata.name, s: .spec}] | tojson)},
-          {c: "immutable", k: "\($id) spec.serviceName", v: ($o.spec.serviceName | tojson)},
-          {c: "immutable", k: "\($id) spec.podManagementPolicy", v: (($o.spec.podManagementPolicy // "OrderedReady") | tojson)}
+          {c: "immutable", k: "\($id) spec.volumeClaimTemplates", v: ([$o.spec.volumeClaimTemplates[]? | {n: .metadata.name, s: .spec}] | canon)},
+          {c: "immutable", k: "\($id) spec.serviceName", v: ($o.spec.serviceName | canon)},
+          {c: "immutable", k: "\($id) spec.podManagementPolicy", v: (($o.spec.podManagementPolicy // "OrderedReady") | canon)}
         else empty end ),
       ( if $o.kind == "Job" and ($o | hook | not) then
-          {c: "immutable", k: "\($id) spec.template", v: ($o.spec.template | tojson)}
+          {c: "immutable", k: "\($id) spec.template", v: ($o.spec.template | canon)}
         else empty end ),
       ( if $o.kind == "PersistentVolumeClaim" then
           {c: "immutable", k: "\($id) spec.storageClassName/accessModes/volumeName",
-           v: ({a: $o.spec.accessModes, s: $o.spec.storageClassName, n: $o.spec.volumeName} | tojson)}
+           v: ({a: $o.spec.accessModes, s: $o.spec.storageClassName, n: $o.spec.volumeName} | canon)}
         else empty end ),
       ( if $o.kind == "Service" and (($o.spec.clusterIP // "") != "") then
-          {c: "immutable", k: "\($id) spec.clusterIP", v: ($o.spec.clusterIP | tojson)}
+          {c: "immutable", k: "\($id) spec.clusterIP", v: ($o.spec.clusterIP | canon)}
         else empty end ),
       ( if ($o.kind | IN("ConfigMap", "Secret")) and $o.immutable == true then
-          {c: "immutable", k: "\($id) data (immutable: true)", v: ([$o.data, $o.binaryData, $o.stringData] | tojson)}
+          {c: "immutable", k: "\($id) data (immutable: true)", v: ([$o.data, $o.binaryData, $o.stringData] | canon)}
         else empty end ),
 
       # persistent state, for the rollback cost

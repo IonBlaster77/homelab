@@ -12,10 +12,10 @@
 # Images CI can't pull: Harbor (registry.jupitertech.net) is LAN-only.
 #   - Proxy-cache paths are scanned at their upstream registry
 #     (registry.jupitertech.net/dockerhub/x -> docker.io/x, /ghcr/ -> ghcr.io, /quay/ -> quay.io).
-#   - Our patched images (homelab/patched/...) are scanned as their upstream
-#     image, read from the *.patch.yaml whose `patched` is that image ([base-ref]
-#     for the old side). The patch file's own before/after results show what
-#     patching removes on top.
+#   - Our patched images (homelab/patched/... in Harbor, and their private GHCR
+#     copies ghcr.io/ionblaster77/patched/...) are scanned as their upstream
+#     image, read from the image's *.patch.yaml ([base-ref] for the old side).
+#     The note adds that file's own before/after counts: what patching removes.
 #
 # MAX_SCANS (default 10) caps distinct images scanned per run. TRIVY_CACHE_DIR
 # is honoured. KEV/EPSS lookups are best effort: without network the findings
@@ -32,19 +32,33 @@ trap 'rm -rf "$WORK"' EXIT
 : > "$OUT"
 count_scans() { find "$WORK" -maxdepth 1 \( -name '*.scan.json' -o -name '*.scan.err' \) | wc -l; }
 
+patch_file() { # patched image, git ref ("" = working tree) -> its *.patch.yaml
+  local img=$1 ref=$2 name tag f p
+  name=${img##*/patched/}; name=${name%%@*}; tag=${name#*:}; name=${name%%:*}
+  files() { git grep -l -E "$1" ${ref:+"$ref"} -- '*.patch.yaml' 2>/dev/null | sed "s|^$ref:||"; }
+  # Same digest; else same name and tag (a copy rebuilt under its tag); else the
+  # same name, patched from the same upstream version.
+  if [[ $img == *@sha256:* ]]; then f=$(files "^patched: .*@${img##*@}" | head -1); fi
+  [ -n "${f:-}" ] || f=$(files "^patched: .*/patched/${name//./\\.}:${tag//./\\.}(@|\$)" | head -1)
+  if [ -z "$f" ]; then
+    while IFS= read -r p; do
+      [ -n "$p" ] && [ "$(show "$p" "$ref" | yq '.upstreamImage // "" | sub("@.*", "") | sub(".*:", "")')" = "${tag%-patched.*}" ] && { f=$p; break; }
+    done < <(files "^patched: .*/patched/${name//./\\.}[:@]")
+  fi
+  echo "$f"
+}
+show() { if [ -n "$2" ]; then git show "$2:$1"; else cat "$1"; fi; }
+
 resolve() { # image side(old|new) -> "scan-ref<TAB>note" (empty ref: can't scan)
-  local img=$1 side=$2 f up rest
+  local img=$1 side=$2 ref="" f up counts rest
   case $img in
-    registry.jupitertech.net/homelab/patched/*)
-      if [ "$side" = old ] && [ -n "$BASE" ]; then
-        f=$(git grep -l -F "$img" "$BASE" -- '*.patch.yaml' 2>/dev/null | head -1)
-        f=${f#"$BASE":}
-        up=$([ -n "$f" ] && git show "$BASE:$f" | yq '.upstreamImage // ""')
-      else
-        f=$(git grep -l -F "$img" -- '*.patch.yaml' 2>/dev/null | head -1)
-        up=$([ -n "$f" ] && yq '.upstreamImage // ""' "$f")
-      fi
-      if [ -n "$up" ]; then printf '%s\t%s\n' "$up" "patched image: scanned its upstream \`$up\` (see \`$f\` for what patching removes)"
+    registry.jupitertech.net/homelab/patched/*|ghcr.io/ionblaster77/patched/*|registry.jupitertech.net/ghcr/ionblaster77/patched/*)
+      [ "$side" = old ] && ref=$BASE
+      f=$(patch_file "$img" "$ref")
+      up=$([ -n "$f" ] && show "$f" "$ref" | yq '.upstreamImage // ""')
+      if [ -n "$up" ]; then
+        counts=$(show "$f" "$ref" | yq '.results | select(.before.fixable != null and .after.fixable != null) | "\(.before.fixable) → \(.after.fixable)"')
+        printf '%s\t%s\n' "$up" "$side is our patched image: scanned its upstream \`$up\`. ${counts:+Patching took its fixable Critical/High findings from $counts }(\`$f\`)."
       else printf '\t%s\n' "patched image with no matching *.patch.yaml"; fi ;;
     registry.jupitertech.net/dockerhub/*) rest=${img#registry.jupitertech.net/dockerhub/}; printf 'docker.io/%s\t\n' "$rest" ;;
     registry.jupitertech.net/ghcr/*) rest=${img#registry.jupitertech.net/ghcr/}; printf 'ghcr.io/%s\t\n' "$rest" ;;
