@@ -39,16 +39,13 @@ stop honouring it on that date).
 | `exception-cilium.yaml` | cilium-privileged | cilium, cilium-envoy, cilium-operator | 14 Pod Security rules | 30 | 2027-11-29 |
 | | cilium-writable-root | cilium, cilium-envoy | MS-13 | 2 | 2027-06-21 |
 | `exception-longhorn-data-plane.yaml` | longhorn-data-plane | longhorn-manager, CSI plugin, engine image, 4 CSI sidecars, daily/hourly/weekly backup, instance managers (one per node) | 8 Pod Security rules, MS-13, MS-14 | ~160 | 2027-11-29 |
-| `exception-alloy.yaml` | alloy-node-logs | alloy | 6 rules (host path, root) | 6 | 2027-11-29 |
+| `exception-alloy.yaml` | alloy-node-logs | alloy | host path, volume types (non-root since 2026-12-26) | 2 | 2027-11-29 |
 | `exception-node-exporter.yaml` | node-exporter-host | node-exporter | host namespaces, host path, host ports, volume types | 4 | 2027-11-29 |
 | `exception-talos-control-plane.yaml` | talos-control-plane | kube-apiserver, kube-controller-manager, kube-scheduler mirror pods on talos1-3 | host namespaces, host path, host probes, volume types | 33 | 2027-12-13 |
-| `exception-music-assistant.yaml` | music-assistant-hostnetwork | music-assistant | host namespaces, non-root (2026-12-21, PTP ports) | 2 | 2027-11-29 |
 | `exception-gluetun.yaml` | gluetun-vpn | qbittorrent (gluetun) | capabilities, host path, volume types, non-root, MS-13 (2026-12-21) | 5 | 2027-11-29 |
-| `exception-probes.yaml` | probes-no-chart-setting | hubble-ui (backend) | MS-07 | 1 | **2027-06-15** |
-| | probes-nothing-to-probe | node-uncordon (pause), unpackerr (web server off) | MS-07 | 2 | 2027-12-15 |
+| `exception-probes.yaml` | probes-nothing-to-probe | node-uncordon (pause), unpackerr (web server off) | MS-07 | 2 | 2027-12-15 |
 | `exception-rbac.yaml` | rbac-wildcards-by-design | argocd-application-controller, argocd-server, longhorn-role, Role longhorn | MS-20 | 4 | 2027-11-29 |
-| | operators-read-secrets | cert-manager ×6, CNPG, Barman Cloud, cilium-operator, trivy-operator, Prometheus operator, longhorn-role, longhorn-csi-secret-role | MS-22 | 13 | 2027-11-29 |
-| `exception-api-users.yaml` | cnpg-instance-api-token | every CNPG Postgres pod (matched by its controller owner, a postgresql.cnpg.io Cluster) | MS-14 | 40 pods / 20 clusters | 2027-12-21 |
+| | operators-read-secrets | cert-manager ×6, CNPG, Barman Cloud, cilium-operator, Prometheus operator, longhorn-role, longhorn-csi-secret-role | MS-22 | 12 | 2027-11-29 |
 | `exception-longhorn-hardening.yaml` | longhorn-image-digest | everything on Longhorn's own images (all components except the UI) | MS-17 | ~30 | **2027-06-21** |
 | | longhorn-requests-no-setting | instance managers, engine image, 4 recurring jobs, longhorn-manager (pre-pull init) | MS-03 | 12 | **2027-06-21** |
 | | longhorn-probes-no-setting | 4 CSI sidecars, CSI plugin, driver deployer, longhorn-manager | MS-07 | 7 | **2027-06-21** |
@@ -59,13 +56,12 @@ stop honouring it on that date).
 
 ## Decisions to check
 
-0. **MS-14 for API users (2026-12-21).** The token is needed and already
-   mounted; only the explicit field is missing, and the CNPG Cluster CRD
-   can't set it. (Six chart-managed controllers were excepted too until
-   2026-12-26, when kustomize patches set the field instead.) CNPG pods
-   match on the controller owner reference, so a pod that only copies CNPG's labels or name still fails
-   (tested with look-alike pods, and `kyverno apply --cluster` per namespace:
-   only the intended pods moved Fail -> Skip).
+0. **MS-14 for API users** has no exception any more. Six chart-managed
+   controllers got the field through kustomize patches on 2026-12-26. CNPG
+   Postgres pods set it themselves since operator 1.31.0 (2026-12-27): the
+   automatic mount is off and the token comes from a projected volume. If the
+   operator is ever rolled back to 1.30, those pods fail MS-14 again (audit
+   only).
 
 1. **Longhorn UI, global-manager, driver-deployer** were excepted for the
    restricted settings the chart has no values for. Fixed 2026-12-26: the
@@ -77,23 +73,26 @@ stop honouring it on that date).
    probed. Everything with a usable endpoint got a real probe instead:
    Argo CD, Grafana's sidecars, Hermes' agent and Alloy's own container.
    On 2026-12-26 cert-manager, Kyverno's reports controller and the Argo
-   Workflows controller got real probes too (kustomize patches), and Alloy's
-   config-reloader was removed, which leaves only hubble-ui. Tested with
+   Workflows controller got real probes too (kustomize patches), Alloy's
+   config-reloader was removed, and hubble-ui moved out of the Cilium chart
+   to get its backend probed. Tested with
    `kyverno apply --cluster -n <ns> -e exception-probes.yaml`: exactly the
    8 intended results moved Fail -> Skip; monitoring, argocd and hermes were
    unchanged.
-3. **gluetun** is excepted per workload, so the qbittorrent container is
-   also covered for the same four rules (it doesn't need them today).
+3. **gluetun** is excepted per workload, but only while every other container
+   in the pod is non-root, read-only and without capabilities (a match
+   condition since 2026-12-26). `cilium-privileged` has the same kind of guard
+   for cilium-operator.
    MS-13 was added on 2026-12-21: gluetun edits `/etc/passwd` and
    `/etc/resolv.conf` at startup. The qbittorrent container runs read-only.
    `cilium-writable-root` (MS-13, agent and Envoy) matches by exact
    DaemonSet name or Pod owner, so the read-only operator and hubble-ui
    aren't covered. Tested with `kyverno apply`: a writable copy of the
    operator still fails MS-13.
-4. **music-assistant and gluetun** are excepted only for what their design
-   needs. Both now include run-as-root as well: gluetun since batch 9 (its
-   NET_ADMIN), and music-assistant since 2026-12-21 (the AirPlay 2 PTP ports
-   319/320 on the host network). music-assistant runs with a read-only root.
+4. **music-assistant** was excepted for `hostNetwork` (AirPlay discovery) and
+   root (AirPlay 2's clock ports) until 2026-12-26. It had no speakers, so it
+   moved to the pod network, non-root. AirPlay speakers may bring an exception
+   back: see its README. **gluetun** needs root for its NET_ADMIN (batch 9).
 5. **Longhorn MS-03/07/13/14/17 (decided 2026-12-21).** Excepted where
    neither the chart nor a Longhorn setting can change them
    (`exception-longhorn-hardening.yaml`, 6-month expiry: re-check at each

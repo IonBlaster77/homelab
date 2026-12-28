@@ -4,9 +4,12 @@ loki:
   # still ships 3.6.11), so chart bumps never move Loki. Pinned here so
   # Renovate raises image PRs (its helm-values manager needs repository+tag).
   image:
-    repository: grafana/loki
-    # MS-17: pinned by digest; Renovate updates tag and digest together.
-    tag: "3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e"
+    # Our patched copy (supply-chain/loki.patch.yaml, which Renovate tracks),
+    # pinned by digest (MS-17). Rollback: docker.io grafana/loki
+    # 3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    registry: ghcr.io
+    repository: ionblaster77/patched/loki
+    tag: "3.7.11-patched.20261226@sha256:e18806867cb34252a38a45cdc777dc2d9d3404cdc42e17a14f8d92a15871b387"
   # MS-07: the chart sets readiness (/ready) but no liveness. TCP on the HTTP
   # port, not /ready: /ready fails while Loki replays its WAL after a restart,
   # and a liveness restart then would only start the replay over.
@@ -109,7 +112,7 @@ gateway:
 sidecar:
   image:
     repository: kiwigrid/k8s-sidecar
-    tag: "2.19.0@sha256:5d45a588f541d2bd6c1009c790f3e8c26d50c50a97c34ac4aac22cb66cce8d73"  # MS-17
+    tag: "2.20.0@sha256:938a2115249efe1b4505444844760222303ea0965f6a640944f83612c819006a"  # MS-17
   # MS-22: watch ConfigMaps only (no loki_rule Secret exists; none of either
   # kind today). Bound to the ConfigMaps-only ClusterRole below.
   rules:

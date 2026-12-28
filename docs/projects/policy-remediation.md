@@ -353,7 +353,7 @@ Starting point: Atlas 94.76% (4,813 pass / 266 fail) at 2:14am ACDT. Merged
 |---|---|---|
 | unpackerr (#1102) | Read-only root, `/tmp` emptyDir (256Mi). The live pod wrote nothing outside `/data` | 1 |
 | music-assistant (#1103) | Default-deny CNP. The pod is `hostNetwork` and the Cilium host firewall is off, so the policy doesn't reach it; it clears MS-10 for the namespace | 1 |
-| MS-14 exceptions (#1104, #1108) | `cnpg-instance-api-token`: CNPG instance pods, matched by a controller ownerReference to a `postgresql.cnpg.io` Cluster (pods with only CNPG labels don't match). `api-users-no-chart-setting`: argo-workflows server and controller, the CNPG operator and barman plugin, metrics-server, alloy (removed 2026-12-26: kustomize patches set the field) | ~29 |
+| MS-14 exceptions (#1104, #1108) | `cnpg-instance-api-token`: CNPG instance pods, matched by a controller ownerReference to a `postgresql.cnpg.io` Cluster (pods with only CNPG labels don't match; removed 2026-12-27: operator 1.31.0 sets the field). `api-users-no-chart-setting`: argo-workflows server and controller, the CNPG operator and barman plugin, metrics-server, alloy (removed 2026-12-26: kustomize patches set the field) | ~29 |
 | Longhorn (#1105) | MS-03/07/13/14/17 where neither the chart nor a Longhorn setting can change them (6-month expiry, re-check on each Longhorn upgrade; the UI, driver deployer and global manager were fixed 2026-12-26) | ~85 |
 | Prometheus, Alertmanager (#1106) | MS-17: the operator renders tag-only images (exception removed 2026-12-26: both pinned) | 2 |
 
@@ -707,6 +707,13 @@ support-bundle binding (removed 2026-12-26), Argo CD and Longhorn wildcard roles
 operators that read Secrets. Each has a reason and expires 2027-11-29,
 except Longhorn UI/global-manager/driver-deployer (fixed 2026-12-26 by
 kustomize patches, exception removed).
+
+Reduced from 24 to 19 on 2026-12-26: explicit API tokens, Longhorn's
+non-disk pods and support-bundle binding, hubble-ui's probes and Music
+Assistant (non-root, pod network) were fixed and their exceptions removed. Alloy (non-root now), Trivy (no global Secret
+access), gluetun and cilium-operator (only while hardened) were narrowed.
+Down to 18 on 2026-12-27: CNPG 1.31.0 sets the token field on its own pods.
+The table in the exceptions README is the current list.
 
 Still to fix rather than except: MS-22 for Grafana's sidecar, Loki, alloy,
 kube-state-metrics and argo-workflows-server (they need named Secrets, one

@@ -8,7 +8,7 @@
 # the app runs.
 #
 # FROM: the image deployed before this step, pinned.
-FROM registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.23.0-patched.20261219@sha256:7b160bf04ea14a46798e2f450cfd7db54fd64cbc471aa7dd5819927bd385504c
+FROM registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.23.1-patched.20261227-os@sha256:03c9de2ddbccc4876e5807f2f8e70ffb234934e346a2979d558d95bb26382d02
 USER root
 RUN set -eu; test -d /usr/local/lib/node_modules/npm; \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx; \

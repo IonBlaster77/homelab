@@ -11,6 +11,13 @@ controller:
       operator: Exists
       effect: NoSchedule
 
+global:
+  podSecurityContext:
+    runAsNonRoot: true
+    supplementalGroups: [0]
+    seccompProfile:
+      type: RuntimeDefault
+
 alloy:
   extraEnv:
     - name: NODE_NAME
@@ -26,8 +33,16 @@ alloy:
     extra:
       - name: storage
         mountPath: /tmp/alloy
+  # The image's own user (473). Container logs are 0640 root:root on every node,
+  # so group root (podSecurityContext below) is what lets it read them.
   securityContext:
+    runAsNonRoot: true
+    runAsUser: 473
+    runAsGroup: 473
+    allowPrivilegeEscalation: false
     readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
   # MS-07. The chart already sets readiness (/-/ready). Liveness uses the
   # same endpoint, not /-/healthy: /-/healthy fails whenever any component is
   # unhealthy (e.g. loki.write while Loki is down), and a restart can't fix
@@ -128,13 +143,16 @@ alloy:
 
 # MS-17: alloy's image pinned by digest. renovate.json groups it with the chart.
 image:
-  registry: docker.io
-  repository: grafana/alloy
-  tag: v1.23.0
+  # Our patched copy (supply-chain/alloy.patch.yaml). Rollback: docker.io
+  # grafana/alloy v1.23.0, digest
+  # sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+  registry: ghcr.io
+  repository: ionblaster77/patched/alloy
+  tag: v1.23.0-patched.20261227b
   # The chart puts the tag into the app.kubernetes.io/version label, which
   # cannot hold "@sha256:...", so the digest goes in its own field (the chart
   # then pulls repository@digest).
-  digest: "sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74"
+  digest: "sha256:46bb768f6b5c3aec075e58b391538698f6bea7edc29c3594a4839292004b495b"
 
 # Off (2026-12-26): the chart can't give the sidecar probes (MS-07), and it
 # isn't needed. With it off, the chart puts a hash of the config on the pods,

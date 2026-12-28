@@ -12,12 +12,15 @@ resources:
   limits:
     memory: 200Mi
 
-# MS-17: the plugin's own image pinned by digest; renovate.json groups it
-# with the chart.
+# MS-17: the plugin's own image pinned by digest: our patched copy of v0.16.0
+# (supply-chain/plugin-barman-cloud.patch.yaml). Changing it restarts only the
+# plugin, not the databases.
+# Rollback: ghcr.io/cloudnative-pg/plugin-barman-cloud
+# v0.16.0@sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882
 image:
   registry: ghcr.io
-  repository: cloudnative-pg/plugin-barman-cloud
-  tag: "v0.16.0@sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882"
+  repository: ionblaster77/patched/plugin-barman-cloud
+  tag: "v0.16.0-patched.20261226@sha256:605709a0d189f6ae778fd8257ab48a0460e87d7bbaeddff1428f23d3f4619f61"
 # The sidecar the plugin injects into every Postgres pod: our patched copy of
 # v0.16.0 (supply-chain/plugin-barman-cloud-sidecar.patch.yaml), from GHCR so
 # databases can start while Harbor is down. Any change here rolls every CNPG

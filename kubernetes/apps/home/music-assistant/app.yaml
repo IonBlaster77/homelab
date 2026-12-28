@@ -1,6 +1,6 @@
 # Music Assistant: the audio engine for the whole-home zoned audio project
-# (docs/projects/zoned-audio.md). Runs hostNetwork pinned to talos4 because
-# AirPlay needs LAN multicast in both directions; see README.md.
+# (docs/projects/zoned-audio.md). Runs on the pod network; see README.md for
+# what speakers will need.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

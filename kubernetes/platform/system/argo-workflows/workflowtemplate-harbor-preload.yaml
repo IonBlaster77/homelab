@@ -39,7 +39,7 @@ spec:
       - name: extra-images
         value: >-
           ghcr.io/siderolabs/kubelet:v1.36.8
-          factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.9
+          factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.15.0
   templates:
     - name: main
       steps:
@@ -57,7 +57,8 @@ spec:
     # step filters and de-duplicates it.
     - name: inventory
       container:
-        image: registry.k8s.io/kubectl:v1.37.4@sha256:ffa73f706fa1bd37dee6b5300670334b0275a8754ac263f7623b1ff51e219c21
+        # Patched copy: ../kube-system/supply-chain/kubectl.patch.yaml
+        image: ghcr.io/ionblaster77/patched/kubectl:v1.37.4-patched.20261226@sha256:7c9c58ebb84493c2bd5ab75e41f6dc46834fd21d909cb81988913adcdceaf7f2
         command: [kubectl]
         args:
           - get
@@ -87,7 +88,7 @@ spec:
         - ip: 10.77.20.60
           hostnames: [registry.jupitertech.net]
       container:
-        image: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+        image: ghcr.io/ionblaster77/patched/crane:v0.22.1-debug-patched.20261227@sha256:bb831825370d2aafd2214f621af5bdf1f65107586da950d7132fa78238dd22ab
         command: [/busybox/sh, -c]
         args:
           - |

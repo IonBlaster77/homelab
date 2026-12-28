@@ -1,16 +1,25 @@
 # Second step of the FlareSolverr patch (docs/projects/image-patching.md).
-# Built with the build-image WorkflowTemplate; not deployed on its own.
+# Built on top of the image with updated system packages; not deployed on its own.
 #
-# copa updates the chromium, chromium-common and chromium-driver packages
-# together, but FlareSolverr does not run the packaged driver: its Dockerfile
-# moves /usr/bin/chromedriver to /app/chromedriver at build time. The updated
-# package puts a new /usr/bin/chromedriver back and leaves the old copy in /app,
-# and a driver whose major version differs from Chromium's refuses to start.
-# This layer moves the new driver to where FlareSolverr looks for it.
-#
-# FROM: the patch-python result (itself on top of the copa result), pinned by digest.
-FROM registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-py.20261222@sha256:cbfa6ae4b7aeeff59be74a47e6cbdf435836ab1cb25b023f5dacd95a54a5c45c
+# 1. Python: certifi, urllib3 and setuptools updated (setuptools bundles old
+#    wheel and jaraco.context copies). They unpack in a throwaway stage.
+# 2. selenium-manager, Selenium's driver downloader (a Rust program with an old
+#    zip library, for three systems), is removed: Selenium only runs it when no
+#    driver path is given, and FlareSolverr always gives /app/chromedriver.
+# 3. chromedriver: the updated chromium-driver package puts a new driver in
+#    /usr/bin, but FlareSolverr runs the copy its own Dockerfile moved to /app,
+#    and a driver whose major version differs from Chromium's refuses to start.
+#    Move the new one there; stop if the versions differ.
+ARG BASE=registry.jupitertech.net/ghcr/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+FROM ${BASE} AS libs
 USER root
+RUN pip install --no-cache-dir --no-deps --no-compile --only-binary :all: --target /new certifi==2026.11.20 urllib3==2.8.1 setuptools==84.2.1 && rm -rf /new/bin
+FROM ${BASE}
+USER root
+RUN set -eu; cd /usr/local/lib/python3.11/site-packages; ls -d certifi urllib3 setuptools; \
+    rm -rf certifi certifi-*.dist-info urllib3 urllib3-*.dist-info setuptools setuptools-*.dist-info pkg_resources _distutils_hack distutils-precedence.pth; \
+    rm selenium/webdriver/common/linux/selenium-manager selenium/webdriver/common/macos/selenium-manager selenium/webdriver/common/windows/selenium-manager.exe selenium/webdriver/common/selenium-manager.cdx.json
+COPY --from=libs /new/ /usr/local/lib/python3.11/site-packages/
 RUN set -eu; \
     browser=$(chromium --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'); \
     driver=$(/usr/bin/chromedriver --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'); \
@@ -18,5 +27,6 @@ RUN set -eu; \
     [ "$browser" = "$driver" ]; \
     mv /usr/bin/chromedriver /app/chromedriver; \
     chown flaresolverr:flaresolverr /app/chromedriver; \
-    /app/chromedriver --version
+    /app/chromedriver --version; \
+    cd /app; PYTHONDONTWRITEBYTECODE=1 python -c "import certifi, urllib3, requests, selenium.webdriver, undetected_chromedriver; print(certifi.__version__, urllib3.__version__)"
 USER flaresolverr

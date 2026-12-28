@@ -43,7 +43,7 @@ spec:
         # non-root user, and an emptyDir is always created root-owned. This
         # makes a 1032-owned directory that qbittorrent mounts as /run (subPath).
         - name: make-run-dir
-          image: ghcr.io/linuxserver/qbittorrent:5.3.2_v2.1.3-ls496@sha256:9bcd82a33cb07a1e22b132f3cc68bb3ac999442da8bed17728d5cf1f4b3eb5af
+          image: ghcr.io/linuxserver/qbittorrent:5.3.2_v2.1.3-ls497@sha256:5f60c84225b8798b5e5d80773b5f9788858062ae925984be76718bea912f32a7
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             runAsNonRoot: true
@@ -65,11 +65,11 @@ spec:
               memory: 32Mi
       containers:
         - name: gluetun
-          # Our patched copy of qmcgaw/gluetun:v3.41.3: OS packages (Copacetic) and
-          # gluetun itself rebuilt from source with Go 1.26.12 and fixed Go
-          # libraries (patch-go). Fixable Critical/High 56 -> 0 (2026-12-23).
+          # Our patched copy of qmcgaw/gluetun:v3.41.4: OS packages (Copacetic) and
+          # gluetun itself rebuilt from source with Go 1.27.5 and fixed Go
+          # libraries (patch-go). Fixable Critical/High 36 -> 0 (2026-12-27).
           # Upstream, results, rollback: supply-chain/gluetun.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/gluetun:v3.41.3-patched.20261223@sha256:518d5a242c3ffc66cb01e2bf5a89d32d58db832ea13ba0453629a97f5baa0601
+          image: ghcr.io/ionblaster77/patched/gluetun:v3.41.4-patched.20261227@sha256:bb603f5ae9e652128d15b09cb98c66252dcca2dce8ac6c5f0c931d1978a9ebc5
           # Clean the pod's network namespace before every gluetun start; it
           # outlives container restarts.
           # 1. IPv6 off: gluetun has no IPv6 setting. It counts IPv6 as working
@@ -172,7 +172,7 @@ spec:
               memory: 512Mi
               cpu: 500m
         - name: qbittorrent
-          image: ghcr.io/linuxserver/qbittorrent:5.3.2_v2.1.3-ls496@sha256:9bcd82a33cb07a1e22b132f3cc68bb3ac999442da8bed17728d5cf1f4b3eb5af
+          image: ghcr.io/linuxserver/qbittorrent:5.3.2_v2.1.3-ls497@sha256:5f60c84225b8798b5e5d80773b5f9788858062ae925984be76718bea912f32a7
           securityContext:
             runAsNonRoot: true
             runAsUser: 1032

@@ -26,6 +26,7 @@ If Cilium breaks, *everything* breaks at once: pod networking, AdGuard DNS
 | `ciliumloadbalancerippool.yaml` | `homelab-pool`: 10.77.20.50–99 for LoadBalancer Services (with the VLAN 20 address map) |
 | `ciliuml2announcementpolicy.yaml` | How those IPs are announced on the LAN (ARP from one node per IP) |
 | `ciliumbgp.yaml` | BGP peering to the MikroTik (BGP control plane v2: ClusterConfig, PeerConfig, Advertisement; see its comments) |
+| `hubble-ui.yaml` | The Hubble UI, kept out of the chart so its backend can have probes. Compare with the chart's `templates/hubble-ui/` on each Cilium upgrade |
 | `httproute-hubble.yaml`, `referencegrant-hubble.yaml` | `hubble.jupitertech.net` → Hubble UI |
 | `issuer-hubble-ca.yaml` | cert-manager CA chain (self-signed Issuer → 10-year `hubble-ca` → CA Issuer) that signs Hubble's mTLS certs |
 

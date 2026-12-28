@@ -126,7 +126,7 @@ machine:
         # The disk used for installations.
         disk: /dev/sda
         # Allows for supplying the image used to perform the installation.
-        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.9
+        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.15.0
         # Indicates if the installation disk should be wiped at installation time.
         wipe: false
         # Indicates if legacy GRUB bootloader should use kernel cmdline from the UKI instead of building it on the host.
@@ -456,8 +456,8 @@ sops:
             THhqZmpvN2czR3NNQXNscEFETG1uNWMKDAkR6J0Qwih9AiLTee1Clx/UIWxuwzpd
             N2m4LUkVU4+v3buDVbYB5mo5iRsrH5UOQyYNEtw5DqVYpBHlmKfF8g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:45:09Z"
-    mac: ENC[AES256_GCM,data:Vr8gktDFAjbnARNSbzJLDZgAD7GjwmmmCPigkAJoSOsTN+Ttd6Yl6uV1M0aUQa6HEPNlTqt3nE3GZ6l7oF2z53ZCVHcyOlPZ9s6REJ3RaRz0aTPl764iu5re7fRe7mgbM1ZUNTh2EBu2Bf0hbcjKn68JsuQnxvYsrvbooM8Snfc=,iv:6ySTlOnfO1wCA3YX5ZLQA/Ew8Gb7hymutPpWD1sIRBQ=,tag:hqe6sRCVIgxXoxvpzm7ERQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:LzvY6qfb3B4vdA/mpPwmSchEPcwLQ+DXNFeI7WdQTnu7JklZkTkXFkZ9ROHKJtnWUg+QmtyeOT11yqz7hsIceOi5QPJkbPwdqmfdnIiB96WfOUR9eEej7Op+pDHz1wr7PueN6GxotN436gQxNGlvNGOJbA742SHD9X1sR5unZr8=,iv:HjRfjeI3SCM6hP3toYJs3SZxiujpKBizBgCJ/S9au7o=,tag:rsLZtCK3iqoCfAaVoio6dA==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
 ---
@@ -479,7 +479,7 @@ sops:
             THhqZmpvN2czR3NNQXNscEFETG1uNWMKDAkR6J0Qwih9AiLTee1Clx/UIWxuwzpd
             N2m4LUkVU4+v3buDVbYB5mo5iRsrH5UOQyYNEtw5DqVYpBHlmKfF8g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:45:09Z"
-    mac: ENC[AES256_GCM,data:Vr8gktDFAjbnARNSbzJLDZgAD7GjwmmmCPigkAJoSOsTN+Ttd6Yl6uV1M0aUQa6HEPNlTqt3nE3GZ6l7oF2z53ZCVHcyOlPZ9s6REJ3RaRz0aTPl764iu5re7fRe7mgbM1ZUNTh2EBu2Bf0hbcjKn68JsuQnxvYsrvbooM8Snfc=,iv:6ySTlOnfO1wCA3YX5ZLQA/Ew8Gb7hymutPpWD1sIRBQ=,tag:hqe6sRCVIgxXoxvpzm7ERQ==,type:str]
+    lastmodified: "2026-12-27T15:56:01Z"
+    mac: ENC[AES256_GCM,data:LzvY6qfb3B4vdA/mpPwmSchEPcwLQ+DXNFeI7WdQTnu7JklZkTkXFkZ9ROHKJtnWUg+QmtyeOT11yqz7hsIceOi5QPJkbPwdqmfdnIiB96WfOUR9eEej7Op+pDHz1wr7PueN6GxotN436gQxNGlvNGOJbA742SHD9X1sR5unZr8=,iv:HjRfjeI3SCM6hP3toYJs3SZxiujpKBizBgCJ/S9au7o=,tag:rsLZtCK3iqoCfAaVoio6dA==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1

@@ -12,13 +12,16 @@
 upstreamImage: docker.io/khak1s/arr-dashboard:2.25.4
 sourceProxy: registry.jupitertech.net/dockerhub
 upstreamDigest: sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
-patched: registry.jupitertech.net/homelab/patched/arr-dashboard:2.25.4-patched.20261222@sha256:a160e8614f0ec6172d42a84c34fd15be133bd5ecb87c6979365ac2bf127a3013
-patchedOn: "2026-12-22"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0)"
+source: registry.jupitertech.net/dockerhub/khak1s/arr-dashboard:2.25.4@sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
+patched: registry.jupitertech.net/homelab/patched/arr-dashboard:2.25.4-patched.20261227@sha256:51781ea962bab90e81f90dea08277d6ac7a945ca48feccd798404f5e34a33f2b
+patchedOn: "2026-12-27"
+patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then node-libs/Dockerfile"
+osPatch: {}
+build:
+  context: node-libs
 changed: "busybox 1.37.0-r32 -> r35"
 results:
-  # Critical/High fixable findings, from the patch-image verify step.
+  # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 8}
-  after: {fixable: 2}
-  remaining: "mysql2 and parse5 (npm, in the API's node_modules): upstream"
+  after: {fixable: 0}
 check: "Pod ready, sign-in page loads, no database errors in the log"

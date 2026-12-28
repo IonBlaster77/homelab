@@ -20,9 +20,8 @@ spec:
       automountServiceAccountToken: false
       serviceAccountName: playwright-mcp-sa
       restartPolicy: Always
-      # Lets both the initContainer and main container write into the shared
-      # emptyDir volumes as non-root UID 1000, so the npm/browser install
-      # step never needs root+chown. Keeps this namespace at full `restricted`
+      # Lets the container write into its emptyDir volumes as non-root UID
+      # 1000. Keeps this namespace at full `restricted`
       # enforcement (unlike hermes' namespace, which is relaxed to `baseline`
       # for its SSH sidecar) — nothing in this pod ever runs as root.
       securityContext:
@@ -39,77 +38,15 @@ spec:
                     operator: In
                     values: ["talos3", "talos4"]
 
-      initContainers:
-        # @playwright/mcp has no official pre-built image, so it's installed
-        # at pod start from npm into a shared emptyDir, then exec'd as
-        # non-root from the main container. Must run on the SAME base image
-        # as the main container so the browser binary downloaded here matches
-        # what the main container's OS libraries expect.
-        #
-        # Confirmed interactively against this exact image (digest below) on
-        # 2026-10-12: `--browser chromium` resolves to a channel actually
-        # named "chrome-for-testing" internally, which is NOT pre-installed
-        # in the base image and is NOT fetched by a generic `playwright
-        # install chromium` — it needs @playwright/mcp's own
-        # `install-browser chrome-for-testing` subcommand, or the server
-        # fails every browser_navigate call with "Browser not installed".
-        - name: install-playwright-mcp
-          resources:
-            requests:
-              cpu: 50m
-              memory: 256Mi
-          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261222@sha256:310953ae391ea98c394c2a957c7a3c2e308940a78bbe285d332a3472638b9935
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-            seccompProfile:
-              type: RuntimeDefault
-          env:
-            - name: HOME
-              value: /home/pwuser
-            - name: PLAYWRIGHT_BROWSERS_PATH
-              value: /opt/pw-cache
-          command:
-            - sh
-            - -c
-            - |
-              set -e
-              # Pinned to the version that was running when @latest was
-              # retired (2026-10-15). Bump deliberately; the browser build
-              # installed below follows this version.
-              # renovate: datasource=npm depName=@playwright/mcp
-              npm install -g @playwright/mcp@0.0.88 --prefix /opt/pw-mcp
-              npx --prefix /opt/pw-mcp @playwright/mcp install-browser chrome-for-testing
-          volumeMounts:
-            - name: pw-mcp-bin
-              mountPath: /opt/pw-mcp
-            - name: pw-cache
-              mountPath: /opt/pw-cache
-            - name: pw-output
-              mountPath: /opt/pw-output
-            - name: pw-home
-              mountPath: /home/pwuser
-            - name: tmp
-              mountPath: /tmp
-
       volumes:
-        - name: pw-mcp-bin
-          emptyDir: {}
-        - name: pw-cache
-          emptyDir: {}
         # Downloads/screenshots land here, never on a volume shared with
         # Hermes — a malicious download has no automatic path to execution.
         - name: pw-output
           emptyDir: {}
         - name: pw-home
           emptyDir: {}
-        # MS-13: both containers run with a read-only root; npm, the browser
-        # download and Chromium's temporary profiles (--isolated) use /tmp.
+        # MS-13: the root is read-only; Chromium's temporary profiles
+        # (--isolated) use /tmp.
         - name: tmp
           emptyDir:
             sizeLimit: 1Gi
@@ -135,7 +72,9 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
-          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261222@sha256:310953ae391ea98c394c2a957c7a3c2e308940a78bbe285d332a3472638b9935
+          # Our patched copy, with the MCP server and its browser built in
+          # (supply-chain/playwright.patch.yaml).
+          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261228@sha256:3302aff5d3b1411b83cf0df1913e7da9a89d3d80d2ce6632d713827e51e3b096
           imagePullPolicy: IfNotPresent
           env:
             - name: HOME
@@ -190,11 +129,6 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           volumeMounts:
-            - name: pw-mcp-bin
-              mountPath: /opt/pw-mcp
-              readOnly: true
-            - name: pw-cache
-              mountPath: /opt/pw-cache
             - name: pw-output
               mountPath: /opt/pw-output
             - name: pw-home

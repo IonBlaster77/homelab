@@ -1,0 +1,20 @@
+# We run a patched copy of this third-party image: crane
+# rebuilt from the release source with current Go, on the current distroless base.
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/crane, same digest).
+# Rollback: set the image back to `source`'s upstream (same version) and sync.
+# Upstream release: update the tag and commit in crane/Dockerfile.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: gcr.io/go-containerregistry/crane/debug:v0.22.1
+source: registry.jupitertech.net/gcr/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+patched: registry.jupitertech.net/homelab/patched/crane:v0.22.1-debug-patched.20261227@sha256:bb831825370d2aafd2214f621af5bdf1f65107586da950d7132fa78238dd22ab
+patchedOn: "2026-12-27"
+patcher: "docker build of the folder below, on GitHub"
+build:
+  context: crane
+results:
+  # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 16}
+  after: {fixable: 0}
+check: "harbor-preload and warm-ghcr runs work"

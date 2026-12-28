@@ -30,14 +30,17 @@ kubeControllerManager:
 
 # node-exporter must run on control-plane nodes too
 prometheus-node-exporter:
-  # MS-17: pinned by digest. The parent chart sets image.distroless, which
-  # appends "-distroless" to the tag, so the tag stays plain and the digest
-  # goes in the subchart's own digest field.
+  # Our patched copy (supply-chain/node-exporter.patch.yaml), pinned by digest
+  # (MS-17). distroless: false only stops the chart appending "-distroless" to
+  # the tag, which already has it. Rollback: quay.io prometheus/node-exporter
+  # v1.13.1 (distroless: true), digest
+  # sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3
   image:
-    registry: quay.io
-    repository: prometheus/node-exporter
-    tag: v1.13.1
-    digest: "sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3"
+    registry: ghcr.io
+    repository: ionblaster77/patched/node-exporter
+    tag: v1.13.1-distroless-patched.20261226
+    distroless: false
+    digest: "sha256:e6fb56dc70ed5a91e835c84d39c4df1040ee4ec3281dd98ee6128fd5bb652653"
   tolerations:
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
@@ -201,10 +204,13 @@ prometheus:
     # MS-17: pinned by digest. The operator needs a plain version, and the
     # chart copies the tag into it unless `version` is set, so keep `version`
     # equal to the tag without the digest (renovate.json bumps both together).
+    # Our patched copy (supply-chain/prometheus.patch.yaml). Rollback: quay.io
+    # prometheus/prometheus v3.17.0-distroless@sha256:
+    # 733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7
     image:
-      registry: quay.io
-      repository: prometheus/prometheus
-      tag: "v3.17.0-distroless@sha256:733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7"
+      registry: ghcr.io
+      repository: ionblaster77/patched/prometheus
+      tag: "v3.17.0-distroless-patched.20261226@sha256:667997c6b9559db215326a60dabe94e7098d5d7222c0f999e026bac6cb6105c8"
     # renovate: datasource=github-releases depName=prometheus/prometheus
     version: v3.17.0-distroless
     # MS-07: the operator adds the config-reloader sidecar with no probes. It
@@ -283,15 +289,17 @@ grafana:
   # MS-17: Grafana, its sidecars and the dashboard downloader pinned by digest
   # (tag@digest, so Renovate updates both).
   # Grafana itself is our copy without the bundled data source plugins we don't
-  # use (supply-chain/grafana.patch.yaml): only Prometheus and Loki are left.
+  # use (supply-chain/grafana.patch.yaml): only Prometheus and Loki are left,
+  # rebuilt with a fixed Go.
   image:
     registry: ghcr.io
     repository: ionblaster77/patched/grafana
-    tag: "13.4.1-distroless-patched.20261225@sha256:d6db77e0e257afaed110a51e4e26e8d8e79d384814abaac8eacf534e2fd80a5a"
+    tag: "13.4.1-distroless-patched.20261227@sha256:c8de22e718bd72de6fca7cbf19391534175bceb7bb9fe87c062545005e32e761"
   downloadDashboardsImage:
-    registry: docker.io
-    repository: curlimages/curl
-    tag: "8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
+    # Patched copy: argo-workflows/supply-chain/curl.patch.yaml
+    registry: ghcr.io
+    repository: ionblaster77/patched/curl
+    tag: "8.24.0-patched.20261227@sha256:79ba1ef504b4693976ccb4de7d18d8f0800f4bf58ad6dbc06f25702eb0e67625"
   # ~760 MiB typical, 801 MiB peak. Default priority: dashboards can wait.
   resources:
     requests:
@@ -310,7 +318,7 @@ grafana:
     image:  # MS-17: pinned by digest
       registry: quay.io
       repository: kiwigrid/k8s-sidecar
-      tag: "2.19.0@sha256:5d45a588f541d2bd6c1009c790f3e8c26d50c50a97c34ac4aac22cb66cce8d73"
+      tag: "2.20.0@sha256:938a2115249efe1b4505444844760222303ea0965f6a640944f83612c819006a"
     # MS-22: ConfigMaps only (nothing comes from a Secret); see
     # clusterrole-grafana-sidecar.yaml.
     # MS-07. Both sidecars serve /healthz on $HEALTH_PORT, which defaults to
@@ -390,6 +398,9 @@ grafana:
     # Keep the versions bundled in the (pinned) image instead.
     plugins:
       preinstall_disabled: true
+      # We rebuilt these two with a fixed Go (supply-chain/drop-plugins), so
+      # Grafana's signature no longer matches them. Remove with that image.
+      allow_loading_unsigned_plugins: prometheus,loki
     # Default timezone for every user and for dashboards that don't pin
     # their own (Grafana stores times in UTC and converts for display).
     date_formats:
@@ -458,10 +469,13 @@ alertmanager:
     # MS-17: pinned by digest. The operator needs a plain version, and the
     # chart copies the tag into it unless `version` is set, so keep `version`
     # equal to the tag without the digest (renovate.json bumps both together).
+    # Our patched copy (supply-chain/alertmanager.patch.yaml). Rollback: quay.io
+    # prometheus/alertmanager v0.35.1-distroless@sha256:
+    # 5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983
     image:
-      registry: quay.io
-      repository: prometheus/alertmanager
-      tag: "v0.35.1-distroless@sha256:5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983"
+      registry: ghcr.io
+      repository: ionblaster77/patched/alertmanager
+      tag: "v0.35.1-distroless-patched.20261226@sha256:4d35df487d78fe54fdfcf9c3f2475cdafcb59027cfaa29cfb785c0e54b43eefe"
     # renovate: datasource=github-releases depName=prometheus/alertmanager
     version: v0.35.1-distroless
     # MS-07: the operator adds the config-reloader sidecar with no probes. It

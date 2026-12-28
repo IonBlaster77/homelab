@@ -1,0 +1,22 @@
+# We run a patched copy of this third-party image (Langfuse's trace store):
+# upstream's image with its fixable Ubuntu packages updated by Copacetic; the
+# ClickHouse version is unchanged, so the way back is just the old image.
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/clickhouse-server, same digest).
+# Rollback: set the image back to upstreamImage (digest below) and sync.
+# Upstream release: scan it first; go back to upstream if it has the fixes. LTS
+# versions only (renovate.json, docs/runbooks/clickhouse-upgrade.md).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/clickhouse/clickhouse-server:26.8.78.4
+source: registry.jupitertech.net/dockerhub/clickhouse/clickhouse-server:26.8.78.4@sha256:4abf69786999f661e72d661aef0b4366d8b5c6742dd192f2a7db9e287507483e
+patched: registry.jupitertech.net/homelab/patched/clickhouse-server:26.8.78.4-patched.20261228@sha256:465aaff6bbd5fcd0dac013a9517216e54e43e31492ae7b5b5292e72501ac6159
+patchedOn: "2026-12-28"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
+osPatch: {}
+results:
+  # Fixable Critical/High as the cluster's reports rate them (Ubuntu's own rating: 0). No new findings.
+  before: {fixable: 11}
+  after: {fixable: 0}
+  remaining: "none"
+check: "Pod ready; same row counts as before; new traces arrive"

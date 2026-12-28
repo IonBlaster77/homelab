@@ -28,7 +28,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: unpackerr
-          image: golift/unpackerr:v1.1.1@sha256:47eadf047bafaa7a7033a667673b75aec9926ea07c2fa786294a3a244ccae11f
+          # Patched copy: supply-chain/unpackerr.patch.yaml. Rollback:
+          # golift/unpackerr:v1.1.1@sha256:47eadf047bafaa7a7033a667673b75aec9926ea07c2fa786294a3a244ccae11f
+          image: ghcr.io/ionblaster77/patched/unpackerr:v1.1.1-patched.20261226@sha256:7d57233e7c8f5e433f246154c771d5f9b6b6ba1cd9fb81141933387b9f38cffd
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -1,0 +1,51 @@
+# We run a patched copy of this third-party image: upstream's image with
+# its fixable OS packages updated (patch-image), then its Go program rebuilt from
+# source with a newer golang.org/x/net (patch-go).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/alloy, same digest).
+# Rollback: set the image back to `goRebuild.upstream`'s upstream (same version) and sync.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/grafana/alloy:v1.23.0
+patched: registry.jupitertech.net/homelab/patched/alloy:v1.23.0-patched.20261227b@sha256:46bb768f6b5c3aec075e58b391538698f6bea7edc29c3594a4839292004b495b
+patchedOn: "2026-12-27"
+patcher: "patch-image (copa v0.15.0), then patch-go: /usr/bin/alloy (Trivy 0.77.0), run on GitHub"
+osPatch: {}
+goRebuild:
+  upstream: registry.jupitertech.net/dockerhub/grafana/alloy:v1.23.0@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+  binary: /usr/bin/alloy
+  repo: https://github.com/grafana/alloy.git
+  commit: "79c9f9a8a312938a5652662fea82b92b7e69f752"
+  # Upstream's own build image (Go 1.27.5, already fixed; also Node and zig).
+  goImageAsIs: registry.jupitertech.net/dockerhub/grafana/alloy-build-image:v0.1.40@sha256:475ef033a339fd7974a9772965d1fddbaf7288aa71e8d95ce0ee7280a2dbd501
+  goImage: registry.jupitertech.net/dockerhub/grafana/alloy-build-image:v0.1.40@sha256:475ef033a339fd7974a9772965d1fddbaf7288aa71e8d95ce0ee7280a2dbd501
+  workdir: /src/alloy
+  # Go stamps the commit into the program; the web page is embedded in it.
+  prepare: |
+    git init -q .
+    git fetch -q --no-tags --depth 1 https://github.com/grafana/alloy.git 79c9f9a8a312938a5652662fea82b92b7e69f752
+    git update-ref --no-deref HEAD 79c9f9a8a312938a5652662fea82b92b7e69f752
+    git reset -q
+    cp -r internal/web/ui /ui
+    cd /ui; npm ci --no-audit --no-fund; npm run build
+    rm -rf /src/alloy/internal/web/ui/dist; cp -r /ui/dist /src/alloy/internal/web/ui/dist
+    rm -rf /ui /root/.npm
+  # Upstream's make target. It also brings collector/go.mod, the module that is
+  # built, in line with the bumped root module.
+  build: |
+    make alloy RELEASE_BUILD=1 VERSION=v1.23.0 SKIP_UI_BUILD=1 GO_TAGS="netgo embedalloyui promtail_journal_enabled" BUILDER_USER=root BUILDER_HOST=buildkitsandbox BUILD_DATE=2026-12-14T10:20:49Z
+  output: build/alloy
+  cgo: "1"
+  fixes: golang.org/x/net@v0.64.0
+  # The parts we use: Kubernetes discovery, log files and events, Loki.
+  test: go test -short -timeout 20m ./internal/component/loki/... ./internal/component/discovery/... ./internal/component/local/... ./internal/component/common/... ./internal/service/http/... ./internal/runtime/...
+  sourceDateEpoch: "1797245449"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "all pass in the patched build"
+    builtOn: GitHub (40 minutes)
+results:
+  # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 3}
+  after: {fixable: 0}
+check: "New log lines from every node in Loki"

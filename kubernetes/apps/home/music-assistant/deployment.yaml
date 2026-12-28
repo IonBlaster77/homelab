@@ -5,10 +5,8 @@ metadata:
   namespace: music-assistant
 spec:
   replicas: 1
-  # Single RWO PVC and a single hostNetwork port binding — two pods can neither
-  # share the volume nor bind the same host ports. Recreate is mandatory, not a
-  # preference. (RollingUpdate here would deadlock exactly as in task #36, with
-  # the added twist of a host port conflict.)
+  # Single RWO PVC: two pods can't share it, so a rolling update would
+  # deadlock. Recreate is mandatory, not a preference.
   strategy:
     type: Recreate
   selector:
@@ -21,59 +19,83 @@ spec:
     spec:
       serviceAccountName: music-assistant
       automountServiceAccountToken: false
+      # Non-root on the pod network since 2026-12-26 (it was root with
+      # hostNetwork). README.md says what to add before the first speakers.
+      # fsGroup gives uid 1000 the files that were written as root.
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
-      # See namespace.yaml for the full reasoning. Short version: AirPlay needs
-      # LAN multicast in both directions, and a pod-network container cannot get
-      # it by any arrangement of reflectors.
-      hostNetwork: true
-      # REQUIRED with hostNetwork. The default (ClusterFirst) silently falls back
-      # to the node's resolv.conf when hostNetwork is set, so in-cluster names
-      # stop resolving. ClusterFirstWithHostNet keeps kube-dns in the path, which
-      # MA needs to reach Home Assistant by service name.
-      dnsPolicy: ClusterFirstWithHostNet
-      # hostNetwork binds to whichever node the pod lands on, so its LAN address
-      # is the node's. Pin it: ESP32 firmware, AirPlay device pairings and MA's
-      # advertised stream URLs all end up referencing that address, and letting
-      # it move would silently break every zone.
-      #
-      # talos4 is the only worker and the least loaded node (22% CPU / 25% mem
-      # as of 2026-08-16). Its address is 10.77.20.14.
-      nodeSelector:
-        kubernetes.io/hostname: talos4
+      # Workers first: the image is large, and pulling it onto a control plane
+      # slows etcd's disk.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      initContainers:
+        # Music Assistant resets the mode of its private keys, which only a
+        # file's owner may do. Replaces a key owned by someone else (root,
+        # before 2026-12-26, or a restored backup) with a copy uid 1000 owns.
+        - name: own-keys
+          image: ghcr.io/ionblaster77/patched/music-assistant-server:2.11.2-patched.20261225@sha256:434cd60d01cca8d2e531eaf351dcda491de01f70dd6ea98fa6ab5eed5069d680
+          command:
+            - sh
+            - -ec
+            - |
+              for f in /data/webrtc_private_key.pem /data/sendspin/identity.key; do
+                if [ -f "$f" ] && [ ! -O "$f" ]; then
+                  (umask 077; cat "$f" > "$f.new")
+                  mv -f "$f.new" "$f"
+                fi
+              done
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
       containers:
         - name: music-assistant
           # Our copy without the unused Spotify helper, go-librespot
           # (supply-chain/music-assistant-server.patch.yaml). Adding a Spotify
           # provider needs the upstream image back.
           image: ghcr.io/ionblaster77/patched/music-assistant-server:2.11.2-patched.20261225@sha256:434cd60d01cca8d2e531eaf351dcda491de01f70dd6ea98fa6ab5eed5069d680
-          # No `ports:` block — with hostNetwork these are informational only,
-          # and MA opens a range of ephemeral stream ports that cannot be
-          # meaningfully enumerated here. The web UI/API is on 8095.
+          ports:
+            - name: http
+              containerPort: 8095
           env:
             - name: TZ
               value: Australia/Adelaide
+            # The image's home, /root, is closed to uid 1000.
+            - name: HOME
+              value: /tmp
           securityContext:
-            # hostNetwork plus NET_BIND_SERVICE are the ONLY elevated things this
-            # pod takes. Everything else stays locked down, which is the point of
-            # the "label is the floor, not the posture" note in namespace.yaml.
-            privileged: false
             allowPrivilegeEscalation: false
             # Read-only root (MS-13): outside /data it writes only /tmp and
             # Python bytecode caches (skipped quietly when unwritable). A
             # provider whose packages aren't in the image can't be installed
-            # at runtime any more. Root stays (PTP below); see
-            # exception-music-assistant.yaml.
+            # at runtime any more.
             readOnlyRootFilesystem: true
+            # AirPlay 2's PTP clock (UDP 319/320) needs no capability here: any
+            # user may bind low ports in a pod's own network.
             capabilities:
               drop: ["ALL"]
-              # AirPlay 2's PTP clock daemon must bind UDP 319/320 (privileged
-              # ports). The image runs as root, but with ALL dropped even root
-              # gets "Permission denied" and MA falls back to NTP timing, so
-              # multi-room AirPlay 2 sync can drift (seen on every start since
-              # at least 2.10.9). Nothing else on the node uses 319/320.
-              add: ["NET_BIND_SERVICE"]
           volumeMounts:
             - name: data
               mountPath: /data

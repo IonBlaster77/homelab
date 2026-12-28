@@ -1,13 +1,12 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  # Postgres (CloudNativePG) with point-in-time recovery to RustFS
-  - cluster-arr-dashboard-db.yaml
-  - podmonitor-arr-dashboard-db.yaml
+  # RustFS key, used by the Postgres 17 cluster below. The ObjectStore is the
+  # retired Postgres 18 cluster's backup history
   - secret-arr-dashboard-db-backup.sops.yaml
   - objectstore-arr-dashboard-db.yaml
-  - scheduledbackup-arr-dashboard-db.yaml
-  # Postgres 17 cluster for 2.25 (see cluster-arr-dashboard-pg17.yaml)
+  # Postgres (CloudNativePG) with point-in-time recovery to RustFS, on 17 for
+  # 2.25 (see cluster-arr-dashboard-pg17.yaml)
   - cluster-arr-dashboard-pg17.yaml
   - podmonitor-arr-dashboard-pg17.yaml
   - objectstore-arr-dashboard-db-pg17.yaml
