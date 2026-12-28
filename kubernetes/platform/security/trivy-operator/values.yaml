@@ -290,6 +290,10 @@ trivy:
   # ignorePolicy is a wildcard, and the workload of a Deployment is its
   # ReplicaSet. Rego v1 syntax, tested with Trivy 0.77.0.
   #
+  # False alarms are dropped here too (checked one by one 2026-12-28), each
+  # tied to its package and version, never to a CVE or package alone. A rule
+  # needed by crawl4ai or flaresolverr must be in both policies.
+  #
   # Everywhere: linux-libc-dev only ships kernel headers for compiling.
   # Containers run on the Talos host kernel, so the kernel CVEs Debian
   # attaches to it (2,455 in crawl4ai, 1,636 in hermes) never apply.
@@ -301,6 +305,38 @@ trivy:
     default ignore := false
 
     ignore if input.PkgName == "linux-libc-dev"
+
+    # CoreDNS records its version as v0.0.0-<date>, so every old CoreDNS flaw
+    # matches. We run 1.15.0: drop only flaws fixed before that. One fixed in
+    # 1.15.1 or later still shows, and so do flaws in its libraries.
+    ignore if {
+      input.PkgName == "github.com/coredns/coredns"
+      startswith(input.InstalledVersion, "v0.0.0-")
+      regex.match(`^1\.([0-9]|1[0-4])\.[0-9]+$`, input.FixedVersion)
+    }
+
+    # pip's own parts list names setuptools 70.3.0, which isn't installed. An
+    # installed copy has a PkgPath and still shows.
+    ignore if {
+      input.VulnerabilityID == "CVE-2025-47273"
+      input.PkgName == "setuptools"
+      input.InstalledVersion == "70.3.0"
+      not input.PkgPath
+    }
+
+    # Hermes calls itself 0.0.0; we run 0.23.x and this was fixed in 0.16.0.
+    ignore if {
+      input.VulnerabilityID == "CVE-2026-53869"
+      input.PkgName == "hermes-agent"
+      input.InstalledVersion == "0.0.0"
+    }
+
+    # A flaw in the OpenSSH server. Only the client package is skipped, so an
+    # affected openssh-server still shows.
+    ignore if {
+      input.VulnerabilityID == "CVE-2026-123158"
+      input.PkgName == "openssh-client"
+    }
   # crawl4ai and flaresolverr are still too big after that. On these two only,
   # also drop what the alerts and the ServiceMonitor relabel already drop
   # (unfixed Medium/Low/Unknown), and Chromium's duplicates: Debian lists each
@@ -317,6 +353,15 @@ trivy:
     default ignore := false
 
     ignore if input.PkgName == "linux-libc-dev"
+
+    # pip's own parts list names setuptools 70.3.0, which isn't installed. An
+    # installed copy has a PkgPath and still shows.
+    ignore if {
+      input.VulnerabilityID == "CVE-2025-47273"
+      input.PkgName == "setuptools"
+      input.InstalledVersion == "70.3.0"
+      not input.PkgPath
+    }
 
     ignore if input.PkgName in {"chromium-common", "chromium-driver"}
 

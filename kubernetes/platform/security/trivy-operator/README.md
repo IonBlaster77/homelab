@@ -78,6 +78,18 @@ Add an entry under `trivy.ignoreFile.vulnerabilities` in `values.yaml`, by PR:
 After `expired_at` the finding comes back. Ignored findings disappear from the
 next scan of each image (within a day, or delete the report to rescan now).
 
+### False alarms
+
+Wrong matches go in `trivy.ignorePolicy` instead, as a Rego rule. Tie each rule
+to the package and version (or fixed version) that makes the match wrong, never
+to a CVE or a package alone. Test it before the PR, with a scan of the image:
+
+```bash
+trivy convert --ignore-policy rules.rego --format json -o after.json scan.json
+```
+
+When CoreDNS moves past 1.15.x, raise the version in its rule.
+
 ## Useful commands
 
 ```bash
