@@ -51,7 +51,7 @@ minute, 5.5 KB each before compression, none dropped, agent at 304 MiB:
 | Events arrive | Run `id` in research-worker, then search Loki | It shows up with pod and parent |
 | Redaction works | Run `echo --password test123` with `/bin/echo` there | Loki shows `*****` |
 | Memory | Grafana | Well under the 1Gi limit |
-| Log volume | `sum(bytes_over_time({namespace="tetragon"}[24h]))` in Loki | Loki compresses to about a quarter. 14 days of all six nodes must fit its 20Gi volume, with ~6 GB already used; otherwise grow it |
+| Log volume | `sum(bytes_over_time({namespace="tetragon"}[24h]))` in Loki | Loki compresses to about a quarter. 14 days of all six nodes must fit its 40Gi volume, with ~6 GB already used; otherwise grow it |
 | Loki memory | Grafana, `loki-0` (1.0 of 2 GiB on 2026-12-28) | Stays below ~1.6 GiB: pattern detection also reads these events |
 | Drops | `tetragon_export_ratelimit_events_dropped_total` | Rare; otherwise deny the noisy program, not its namespace |
 

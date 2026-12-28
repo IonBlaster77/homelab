@@ -25,9 +25,10 @@ tetragonOperator:
 
 tetragon:
   image:
-    repository: quay.io/cilium/tetragon
+    # Patched copy: supply-chain/tetragon.patch.yaml (rollback in its header).
+    repository: ghcr.io/ionblaster77/patched/tetragon
     # MS-17: pinned by digest.
-    tag: "v1.8.0@sha256:5ed9088a1582131d71b06c98e0d549a37a71ae63ab13aabefc7a47553c822a9d"
+    tag: "v1.8.0-patched.20261228@sha256:3b60d336a00ccb57e3f50ea7c32ce2217e3e79292e68df6230187e7ceb94b13d"
   resources:
     requests:
       cpu: 50m
