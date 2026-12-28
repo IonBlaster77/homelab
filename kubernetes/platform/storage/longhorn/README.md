@@ -89,3 +89,4 @@ nothing is missing:
   Longhorn can't be downgraded, and goes one minor version at a time. After
   the chart upgrade, every existing volume's engine upgrades by itself, one
   volume per node at a time (`concurrentAutomaticEngineUpgradePerNodeLimit: 1`).
+  Set to 0 since 2026-12-28 for a patched-engine test; back to 1 before an upgrade.
