@@ -69,6 +69,10 @@ PR setting `replicas: 0` on these Deployments under
 bazarr jellyfin nzbget qbittorrent radarr sonarr unpackerr
 ```
 
+In the same PR, set `suspend: true` on the `ytdl-sub` CronJob. It mounts
+`media-nfs` too and runs at :20 every hour. Suspending doesn't stop a job
+that is already running, so let that finish first.
+
 (Cross-check this list against step 1's `Used By:` output — new *arr
 apps or renamed deployments can add or drop consumers of `media-nfs`
 over time.)
