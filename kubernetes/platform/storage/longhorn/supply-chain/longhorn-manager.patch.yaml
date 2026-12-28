@@ -1,0 +1,12 @@
+# Our patched copy of this third-party image: upstream's image with SUSE's
+# security updates (suse-updates/). Longhorn's own program is unchanged.
+# How it works and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Rollback: set the image back to upstreamImage (same Longhorn version).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: longhornio/longhorn-manager:v1.13.1
+source: registry.jupitertech.net/dockerhub/longhornio/longhorn-manager:v1.13.1@sha256:3f09dedea6a8615ec696c934361d0c152494d1e6336da92e1f90d748b20e5ff9
+patched: registry.jupitertech.net/homelab/patched/longhorn-manager:v1.13.1-patched.20261228
+patchedOn: "2026-12-28"
+patcher: "patch-go.sh github"
+build: {context: suse-updates}
