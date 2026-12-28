@@ -45,7 +45,7 @@ spec:
         # file's owner may do. Replaces a key owned by someone else (root,
         # before 2026-12-26, or a restored backup) with a copy uid 1000 owns.
         - name: own-keys
-          image: ghcr.io/ionblaster77/patched/music-assistant-server:2.11.2-patched.20261225@sha256:434cd60d01cca8d2e531eaf351dcda491de01f70dd6ea98fa6ab5eed5069d680
+          image: ghcr.io/ionblaster77/patched/music-assistant-server:2.11.3-patched.20261228@sha256:ef1d70a2de66e175b65b42185144c0a5ee4b7f1ccd462c2e930fe0a8eb9206a7
           command:
             - sh
             - -ec
@@ -75,7 +75,7 @@ spec:
           # Our copy without the unused Spotify helper, go-librespot
           # (supply-chain/music-assistant-server.patch.yaml). Adding a Spotify
           # provider needs the upstream image back.
-          image: ghcr.io/ionblaster77/patched/music-assistant-server:2.11.2-patched.20261225@sha256:434cd60d01cca8d2e531eaf351dcda491de01f70dd6ea98fa6ab5eed5069d680
+          image: ghcr.io/ionblaster77/patched/music-assistant-server:2.11.3-patched.20261228@sha256:ef1d70a2de66e175b65b42185144c0a5ee4b7f1ccd462c2e930fe0a8eb9206a7
           ports:
             - name: http
               containerPort: 8095
