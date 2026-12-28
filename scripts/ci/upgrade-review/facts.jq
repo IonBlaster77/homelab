@@ -4,6 +4,7 @@
 #
 #   image      k "<object> <container>"   v image reference
 #   template   k "<object>"               v pod template (JSON), info: kind/strategy/replicas
+#                                         (CNPG Cluster: the fields that roll its pods)
 #   immutable  k "<object> <field>"       v field value (JSON); changes Argo CD can't apply in place
 #   security   k "<object>"               v one fact line; compared as a set (added / removed)
 #   state      k "<object>"               v kind of persistent state (PVC, StatefulSet volumes, CNPG database)
@@ -18,6 +19,9 @@ def tmpl:
   else null end;
 def pod: if .kind == "Pod" then .spec else (tmpl | if . then .spec else null end) end;
 def allcontainers: ((.initContainers // []) + (.containers // []))[];
+# CloudNativePG databases: the operator makes the pods, so the image is in
+# spec.imageName (or a catalog), not in a pod template.
+def cnpg: .kind == "Cluster" and ((.apiVersion // "") | startswith("postgresql.cnpg.io/"));
 def core: if . == "" then "core" else . end;
 
 [ .[] | select(type == "object" and .kind != null and .metadata.name != null) | id as $id | . as $o
@@ -25,6 +29,9 @@ def core: if . == "" then "core" else . end;
   | (
       # images
       ( if $p then $p | allcontainers | {c: "image", k: "\($id) \(.name)", v: .image} else empty end ),
+      ( if ($o | cnpg) and $o.spec.imageName then
+          {c: "image", k: "\($id) postgres", v: $o.spec.imageName}
+        else empty end ),
 
       # pod template, to tell which workloads restart
       ( ($o | tmpl) as $t
@@ -37,6 +44,16 @@ def core: if . == "" then "core" else . end;
                       replicas: (if ($o.kind | IN("Deployment", "StatefulSet", "ReplicaSet")) then ($o.spec.replicas // 1) else null end),
                       maxSurge: (if $o.kind == "Deployment" then ($o.spec.strategy.rollingUpdate.maxSurge // "25%") else null end) } }
           else empty end ),
+
+      # CNPG databases restart when these change
+      ( if ($o | cnpg) then
+          { c: "template", k: $id,
+            v: ({i: $o.spec.imageName, c: $o.spec.imageCatalogRef, r: $o.spec.resources} | tojson),
+            info: { kind: "CNPG",
+                    strategy: ($o.spec.primaryUpdateMethod // "restart"),
+                    replicas: ($o.spec.instances // 1),
+                    maxSurge: null } }
+        else empty end ),
 
       # fields the API server refuses to change in place
       ( if ($o.kind | IN("Deployment", "StatefulSet", "DaemonSet", "ReplicaSet")) then
@@ -65,7 +82,7 @@ def core: if . == "" then "core" else . end;
       ( if $o.kind == "PersistentVolumeClaim" then {c: "state", k: $id, v: "PVC"} else empty end ),
       ( if $o.kind == "StatefulSet" and (($o.spec.volumeClaimTemplates // []) | length > 0) then
           {c: "state", k: $id, v: "StatefulSet volumes"} else empty end ),
-      ( if $o.kind == "Cluster" and (($o.apiVersion // "") | startswith("postgresql.cnpg.io/")) then
+      ( if ($o | cnpg) then
           {c: "state", k: $id, v: "CNPG database"} else empty end ),
 
       # security-relevant facts, compared as a set

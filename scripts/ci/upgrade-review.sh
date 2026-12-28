@@ -14,9 +14,10 @@
 #   Run from the repo root.
 #
 # Per changed app (upgrade-review/facts.jq + report.jq):
-#   images      container images that change (old → new)
+#   images      container images that change (old → new), CNPG databases' too
 #   restarts    workloads whose pod template changes, with strategy and
-#               replicas; Recreate or a single replica means downtime
+#               replicas; Recreate or a single replica means downtime, and so
+#               does a CNPG database (short interruption at the switchover)
 #   immutable   fields the API server won't change in place (selectors,
 #               StatefulSet volumeClaimTemplates/serviceName, non-hook Job
 #               templates, PVC class/modes, Service clusterIP, immutable
@@ -109,6 +110,7 @@ if [ -s "$WORK/pairs.tsv" ] && [ "${SCAN_IMAGES:-1}" = 1 ] && command -v trivy >
   bash "$LIB/image-scan.sh" "$WORK/pairs.tsv" "$WORK/scan.jsonl" "$BASE_REF" >&2
 fi
 : > "$WORK/results2.json"
+echo '{}' > "$WORK/shown.json" # image pair -> first app that lists its CVEs
 while IFS= read -r r; do
   app=$(jq -r .app <<< "$r")
   jq -c .image_pairs <<< "$r" > "$WORK/ip.json"
@@ -116,7 +118,11 @@ while IFS= read -r r; do
   if [ "$(jq length "$WORK/ip.json")" -gt 0 ] && command -v gh >/dev/null; then
     mig=$(bash "$LIB/migrations.sh" "$app" "$WORK/ip.json") || mig='{"configured": false, "checks": []}'
   fi
-  jq -c --argjson mig "$mig" --slurpfile scans <(jq -c --arg a "$app" 'select(.app == $a)' "$WORK/scan.jsonl") \
+  jq -c --arg a "$app" --slurpfile shown "$WORK/shown.json" \
+     'select(.app == $a) | . + {shown_in: $shown[0]["\(.old) \(.new)"]}' "$WORK/scan.jsonl" > "$WORK/appscan.jsonl"
+  jq -cs --arg a "$app" --slurpfile shown "$WORK/shown.json" \
+     '(map({("\(.old) \(.new)"): $a}) | add // {}) + $shown[0]' "$WORK/appscan.jsonl" > "$WORK/shown.new" && mv "$WORK/shown.new" "$WORK/shown.json"
+  jq -c --argjson mig "$mig" --slurpfile scans "$WORK/appscan.jsonl" \
      '. + {migrations: $mig, vulns: $scans} | . as $r | $r' <<< "$r" | jq -c -f "$LIB/extras.jq" >> "$WORK/results2.json"
 done < "$WORK/results.json"
 mv "$WORK/results2.json" "$WORK/results.json"
