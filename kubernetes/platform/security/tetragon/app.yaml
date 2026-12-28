@@ -1,6 +1,6 @@
 # Tetragon: records what runs inside pods (process starts, with parent and
 # arguments), from the kernel through eBPF. Observe-only: it blocks nothing.
-# Trial on talos5 only. The upstream chart plus this folder in one app.
+# Workers only so far. The upstream chart plus this folder in one app.
 # See README.md.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

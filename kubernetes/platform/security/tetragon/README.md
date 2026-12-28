@@ -5,8 +5,8 @@ itself: which program, with which arguments, as which user, started by what. It
 watches from the node's kernel through eBPF, so apps need no changes. **It only records.** There are no
 TracingPolicies here, and blocking would need one.
 
-**Status: trial on talos5 only** (since 2026-12-28). talos5 runs Hermes and
-research-worker, the pods most worth watching.
+**Status: workers only** (talos5 since 2026-12-28, then talos4 and talos6). The
+control planes come next, one at a time.
 
 | | |
 |---|---|
@@ -40,9 +40,10 @@ research-worker, the pods most worth watching.
   forms like `--password x`, `TOKEN=x`, `user:x@host`, `curl -u`. A secret in
   another form is stored as typed, and Loki has no login.
 
-## Checks before adding nodes
+## Checks before adding the control planes
 
-After about a day on talos5:
+After about a day on the workers. First 17 minutes on talos5: about 700 events a
+minute, 5.5 KB each before compression, none dropped, agent at 304 MiB:
 
 | Check | How | Pass |
 |---|---|---|
@@ -54,8 +55,8 @@ After about a day on talos5:
 | Loki memory | Grafana, `loki-0` (1.0 of 2 GiB on 2026-12-28) | Stays below ~1.6 GiB: pattern detection also reads these events |
 | Drops | `tetragon_export_ratelimit_events_dropped_total` | Rare; otherwise deny the noisy program, not its namespace |
 
-Then the other workers, and control planes one at a time (etcd shares their
-disk).
+Then the control planes one at a time (etcd shares their disk). They have no
+taint: the affinity in `values.yaml` is what keeps the agent off them.
 
 ## Gotchas
 
