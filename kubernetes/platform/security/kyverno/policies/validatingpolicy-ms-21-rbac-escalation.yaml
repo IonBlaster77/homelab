@@ -22,8 +22,9 @@ metadata:
       NIST 800-53 AC-6, AC-6(10), AC-3; Essential Eight restrict
       administrative privileges
 spec:
+  # Blocks since 2026-12-29 (README.md, "What blocks").
   validationActions:
-    - Audit
+    - Deny
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:

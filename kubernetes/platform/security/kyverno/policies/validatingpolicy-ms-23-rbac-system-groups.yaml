@@ -20,8 +20,9 @@ metadata:
       docs/projects/manifest-standards.md.
     homelab/controls: NIST 800-53 AC-14, AC-6, IA-2, AC-3
 spec:
+  # Blocks since 2026-12-29 (README.md, "What blocks").
   validationActions:
-    - Audit
+    - Deny
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:

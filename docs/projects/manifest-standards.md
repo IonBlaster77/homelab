@@ -477,6 +477,8 @@ backfill batch, and it is the same list as `oom-protection.md` step 2.
 6. **Backfill PRs** (oom-protection step 2 first). Move `POLICY_MODE` to
    `no-regress`, then `touched`.
 7. **Global enforce:** CI `enforce`, then cluster policies to `Enforce` rule by rule.
+   Started in the cluster ahead of CI on 2026-12-29, with seven policies nothing broke
+   (list: "What blocks" in the Kyverno README).
 
 ## Open decisions
 

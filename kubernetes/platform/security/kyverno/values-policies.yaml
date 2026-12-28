@@ -9,8 +9,13 @@
 # label says.
 podSecurityStandard: restricted
 
-# Report only. Moving to Enforce is phase 3 of the ratchet, rule by rule.
+# Report only, except the policies listed below (phase 3 of the ratchet, rule
+# by rule; see README.md, "What blocks").
 validationFailureAction: Audit
+validationFailureActionByPolicy:
+  disallow-host-process: Enforce
+  disallow-proc-mount: Enforce
+  restrict-sysctls: Enforce
 
 # Belt and braces: Kyverno also forces Ignore on every webhook
 # (features.forceFailurePolicyIgnore in values.yaml).
