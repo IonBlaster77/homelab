@@ -1,0 +1,18 @@
+# Our patched copy of this third-party image: upstream's image with Ubuntu's
+# security updates (ubuntu-updates/). Cilium's own programs are unchanged.
+# How it works and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# NOT DEPLOYED: test on one worker first (update strategy OnDelete), and keep the
+# old image on that node for the rollback.
+# The proxy version belongs to the Cilium release: take it from the chart, not
+# from the newest upstream tag.
+upstreamImage: quay.io/cilium/cilium-envoy:v1.39.6-1797429936-be3ad306cce229ce1db92133f22896ce20ebaae8
+source: registry.jupitertech.net/quay/cilium/cilium-envoy:v1.39.6-1797429936-be3ad306cce229ce1db92133f22896ce20ebaae8@sha256:1e8c95f83ea8b4837790e8277d0cacf585e8dfca29bcb0807967bc1a2c6e8411
+patched: registry.jupitertech.net/homelab/patched/cilium-envoy:v1.39.6-1797429936-patched.20261229
+patchedOn: "2026-12-29"
+patcher: "patch-go.sh github"
+build: {context: ubuntu-updates}
+results:
+  # Critical/High, Trivy 0.77.0, upstream's image against ours.
+  before: {fixable: 2}
+check: "One worker for a day: Gateway pages through that node load; then the others one at a time"
