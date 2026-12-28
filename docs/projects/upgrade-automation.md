@@ -77,8 +77,9 @@ table (vulns, rollback):
     exploitation in the next 30 days). A KEV fix means merge now.
   - Harbor is LAN-only, so CI scans proxy-cache paths at their upstream
     registry.
-  - A patched image is scanned as its upstream, found through its
-    `*.patch.yaml`. The patch file's own results show what patching removes.
+  - A patched image (Harbor or its private GHCR copy) is scanned as its
+    upstream, found through its `*.patch.yaml`. The review also shows that
+    file's before and after counts: what patching removes.
   - A Renovate bump of a patch file's `upstreamImage` gets an old vs new
     upstream scan too.
   - At most 10 images are scanned per PR. When one image change hits several
