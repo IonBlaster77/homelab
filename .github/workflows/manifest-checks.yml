@@ -4,6 +4,11 @@ name: manifest-checks
 #
 #   render    every Application rendered as Argo CD would (scripts/ci/render-apps.sh)
 #   validate  kubeconform -strict on the rendered objects, CRDs included
+#   kyverno   the rendered objects against the repo's own Kyverno policies
+#             (scripts/ci/kyverno-policies.sh). ENFORCED: what a Deny policy
+#             would refuse in the cluster fails the check here. Policies,
+#             modes and exceptions are read from the rendered Kyverno app, so
+#             nothing here changes when they do.
 #   repo      repo-specific checks from past incidents (scripts/ci/repo-lint.sh)
 #   diff      PRs only: rendered before/after, posted as one PR comment that
 #             is updated in place
@@ -21,7 +26,7 @@ name: manifest-checks
 #   sops-mac  SOPS files edited without sops, which then can't be opened
 #             (scripts/ci/sops-mac.sh). ENFORCED, like client-skew.
 #
-# ADVISORY for now (all but client-skew and sops-mac): failing steps show as warnings and in the PR comment, and
+# ADVISORY for now (all but kyverno, client-skew and sops-mac): failing steps show as warnings and in the PR comment, and
 # the check stays green. Set ENFORCE to "true" to make failures fail the
 # check (then name the jobs in a ruleset to block merges; task #11).
 
@@ -110,6 +115,13 @@ jobs:
         continue-on-error: true
         run: bash scripts/ci/validate-rendered.sh "$RUNNER_TEMP/rendered" | tee "$RUNNER_TEMP/validate.txt"
 
+      # continue-on-error so the diff and the PR comment still come out; the
+      # last step of this job fails it.
+      - name: Kyverno policies
+        id: kyverno
+        continue-on-error: true
+        run: bash scripts/ci/kyverno-policies.sh "$RUNNER_TEMP/rendered" "$RUNNER_TEMP/kyverno.md"
+
       - name: Repo checks
         id: repo
         continue-on-error: true
@@ -167,12 +179,14 @@ jobs:
               [ -s "$RUNNER_TEMP/review.md" ] && cat "$RUNNER_TEMP/review.md"
             fi
             echo
-            echo "### Checks (advisory)"
+            [ -s "$RUNNER_TEMP/kyverno.md" ] && cat "$RUNNER_TEMP/kyverno.md"
+            echo "### Checks (advisory, except Kyverno)"
             echo
             echo "| check | result |"
             echo "|---|---|"
             echo "| render all apps | $(icon "${{ steps.render.outcome }}") ${{ steps.render.outcome }} |"
             echo "| kubeconform -strict | $(icon "${{ steps.validate.outcome }}") $(tail -1 "$RUNNER_TEMP/validate.txt" 2>/dev/null || echo "${{ steps.validate.outcome }}") |"
+            echo "| Kyverno policies (enforced) | $(icon "${{ steps.kyverno.outcome }}") ${{ steps.kyverno.outcome }} |"
             echo "| repo checks | $(icon "${{ steps.repo.outcome }}") ${{ steps.repo.outcome }} |"
             echo "| upgrade review (immutable fields, values drift) | $(icon "${{ steps.review.outcome }}") ${{ steps.review.outcome }} |"
             echo
@@ -205,6 +219,13 @@ jobs:
           for o in "${{ steps.render.outcome }}" "${{ steps.validate.outcome }}" "${{ steps.repo.outcome }}"; do
             [ "$o" = success ] || [ "$o" = skipped ] || exit 1
           done
+
+      # Not advisory (ENFORCE doesn't apply): the cluster would refuse it.
+      - name: Enforce Kyverno policies
+        if: always() && steps.kyverno.outcome != 'success'
+        run: |
+          echo "Kyverno would refuse this change, or the check could not run: see the Kyverno policies step"
+          exit 1
 
   lint:
     runs-on: ubuntu-latest
