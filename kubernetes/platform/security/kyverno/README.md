@@ -1,9 +1,9 @@
 # Kyverno
 
-Policy engine for the cluster's manifest standards. **Phase 0: audit only.**
-It checks every live object against the rules below and writes the results
-as `PolicyReport` objects. It never blocks or changes anything: every
-policy is `validationActions: [Audit]` and every webhook fails open.
+Policy engine for the cluster's manifest standards. It checks every live
+object against the rules below and writes the results as `PolicyReport`
+objects. Most policies only report; a first group also blocks (see "What
+blocks"). Every webhook fails open.
 
 Trivy Operator answers "what known vulnerabilities are in our images?".
 Kyverno answers "is what we deploy configured the way we said it would be?".
@@ -70,7 +70,7 @@ Hardening Guide describe. Trivy Operator's `ClusterComplianceReport`
 |---|---|
 | `app.yaml` | Argo CD Application, two sources: the policies chart, and this folder (which renders the engine chart). Server-Side Apply |
 | `values.yaml` | Engine: GHCR images, fail-open webhooks, admission reports off, exceptions only from this namespace, background/cleanup controllers off, 2 admission replicas, reports controller on workers only, sizing |
-| `values-policies.yaml` | Pod Security Standards set to `restricted`, Audit |
+| `values-policies.yaml` | Pod Security Standards set to `restricted`; Audit, except the three that block |
 | `policies/` | Our own CEL `ValidatingPolicy` rules (MS-xx) |
 | `policies/tests/` | `kyverno test` fixtures: a passing and a failing resource per rule, plus edge cases. Not applied to the cluster. `tests/hardening/` holds the MS-13..MS-24 set, `tests/toolbox/` MS-27, `tests/crypto/` MS-25 (MS-26 is checked with `kyverno apply --crd-paths`, see that folder) |
 | `rbac.yaml` | Read-only ClusterRoles aggregated into the reports and admission controllers: RBAC objects (MS-19..MS-23) and CiliumNetworkPolicies (MS-10) |
@@ -116,6 +116,31 @@ MS-10 is the exception (it needs the live cluster):
 cd kubernetes/platform/security/kyverno/policies && \
   kyverno apply validatingpolicy-ms-10-netpol.yaml --cluster --cluster-wide-resources -t
 ```
+
+## What blocks
+
+Since 2026-12-29 these refuse a bad object instead of only reporting it. They
+were picked because nothing in the cluster broke them, old ReplicaSets
+included, and they need no exception:
+
+| Policy | Refuses |
+|---|---|
+| `ms-09-image-tag` | An image with no tag or digest, or `:latest` |
+| `ms-19-rbac-cluster-admin` | A new binding to `cluster-admin` |
+| `ms-21-rbac-escalation` | A role with `escalate`, `bind` or `impersonate` |
+| `ms-23-rbac-system-groups` | A grant to anonymous or to every logged-in user |
+| `disallow-host-process`, `disallow-proc-mount`, `restrict-sysctls` | Windows host processes, an unmasked `/proc`, unsafe sysctls |
+
+- **What you see:** `kubectl` prints the policy's message. In Argo CD the app
+  fails to sync with the same message, and what was running keeps running.
+  CI doesn't run these policies, so the PR itself stays green.
+- **What is never blocked:** `kube-system`, `longhorn-system` and
+  `cnpg-system` pods, and anything while Kyverno is down.
+- **Debug pods** need a tag: `kubectl debug node/talos4 --image=busybox:1.37`.
+- **If a rule is in the way,** set it back to `Audit` in its file (or remove
+  its line in `values-policies.yaml`) and merge. In an emergency,
+  `kubectl patch validatingpolicies.policies.kyverno.io <name> --type=merge -p '{"spec":{"validationActions":["Audit"]}}'`
+  works straight away, but only until Argo CD's self-heal puts it back.
 
 ## Gotchas
 

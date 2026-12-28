@@ -80,7 +80,9 @@ reads it on the next request, about a minute after the sync.
   cluster. Never set it to `true` unless you really mean to uninstall.
 - **Support bundles need cluster-admin back first.** The chart binds the
   `longhorn-support-bundle` ServiceAccount to cluster-admin permanently; we
-  drop that binding (MS-19). To make a bundle, run
+  drop that binding, and Kyverno's `ms-19-rbac-cluster-admin` now refuses it.
+  To make a bundle, set that policy to `Audit` first (PR, see Kyverno's
+  README, "What blocks"), and back to `Deny` afterwards. Then run
   `kubectl create clusterrolebinding longhorn-support-bundle --clusterrole=cluster-admin --serviceaccount=longhorn-system:longhorn-support-bundle`,
   generate and download it, then
   `kubectl delete clusterrolebinding longhorn-support-bundle`.

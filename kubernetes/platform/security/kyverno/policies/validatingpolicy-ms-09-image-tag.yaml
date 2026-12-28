@@ -16,8 +16,9 @@ metadata:
       Every container image must carry a digest or an explicit tag other than
       `latest`. See docs/projects/manifest-standards.md.
 spec:
+  # Blocks since 2026-12-29 (README.md, "What blocks").
   validationActions:
-    - Audit
+    - Deny
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:

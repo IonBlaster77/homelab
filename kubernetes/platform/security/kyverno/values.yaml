@@ -2,9 +2,8 @@
 # README.md and docs/projects/manifest-standards.md for why. Chart:
 # kyverno/kyverno, version pinned in kustomization.yaml.
 #
-# Phase 0 of the manifest-standards ratchet: AUDIT ONLY. Nothing here can
-# block an API request: every webhook fails open, and every policy in this
-# app is `validationActions: [Audit]`.
+# Most policies only report (`validationActions: [Audit]`); the few that block
+# are listed in README.md, "What blocks". Every webhook fails open.
 
 global:
   image:

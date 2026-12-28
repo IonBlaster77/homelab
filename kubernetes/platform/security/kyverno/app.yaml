@@ -1,6 +1,6 @@
 # Kyverno: policy engine for the manifest standards (MS-xx rules in
-# docs/projects/manifest-standards.md). Phase 0, AUDIT ONLY: it reports what
-# breaks the standards as PolicyReports and never blocks anything. Two
+# docs/projects/manifest-standards.md). It reports what breaks the standards
+# as PolicyReports; a first group of policies also blocks (README.md). Two
 # sources: the upstream Pod Security Standards policies, and this folder (the
 # engine chart, our own policies, network policies). See README.md.
 apiVersion: argoproj.io/v1alpha1
