@@ -86,8 +86,8 @@ singleBinary:
     # Off: with the chart's default, deleting the StatefulSet (needed for a
     # volume resize) deletes the volume and every log with it.
     enableStatefulSetAutoDeletePVC: false
-    storageClass: longhorn-ssd
-    size: 20Gi
+    storageClass: longhorn-nvme-double
+    size: 40Gi
   resources:
     requests:
       cpu: 100m

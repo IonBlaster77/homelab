@@ -10,7 +10,7 @@ LogQL, e.g. `{namespace="media", pod=~"jellyfin.*"} |= "error"`.
 | **URL** | None directly. In-cluster `loki.logging.svc:3100`; browse it through Grafana's Explore view |
 | **Chart** | [`loki`](https://github.com/grafana/loki/tree/main/production/helm/loki) from `grafana.github.io/helm-charts`, version pinned in `app.yaml` |
 | **Namespace** | `logging` (shared with Alloy, which owns the namespace manifest) |
-| **Storage** | `storage-loki-0`, 20Gi Longhorn (`longhorn-ssd`), from the StatefulSet template: chunks + TSDB index |
+| **Storage** | `storage-loki-0`, 40Gi Longhorn (`longhorn-nvme-double`: NVMe, 2 copies, off the SSD etcd shares), from the StatefulSet template: chunks + TSDB index |
 | **Depends on** | Longhorn. Fed by Alloy; read by Grafana and infra-mcp |
 
 ## Files
