@@ -1,0 +1,10 @@
+# Signs the certificate of the Prometheus operator's admission webhook
+# (prometheusOperator.admissionWebhooks in values.yaml). Self-signed is enough:
+# cert-manager puts the certificate into the webhook configurations itself.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: prometheus-operator-webhook
+  namespace: monitoring
+spec:
+  selfSigned: {}

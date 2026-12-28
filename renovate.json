@@ -287,8 +287,6 @@
         "prometheus/node-exporter",
         "prometheus-operator/prometheus-operator",
         "prometheus-operator/prometheus-config-reloader",
-        "ghcr.io/jkroepke/kube-webhook-certgen",
-        "jkroepke/kube-webhook-certgen",
         "quay.io/prometheus/prometheus",
         "prometheus/prometheus",
         "quay.io/prometheus/alertmanager",
