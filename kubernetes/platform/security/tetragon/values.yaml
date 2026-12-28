@@ -44,18 +44,21 @@ tetragon:
   enableProcessCred: true
 
   # ---- What reaches Loki ----
-  # Only process starts, only from these namespaces: the agents, and what is
-  # reachable through Cloudflare. Hubble already records network flows.
+  # Every process start on the node: all pods in every namespace, and the
+  # node's own processes (events with no pod). Only Kubernetes health checks are
+  # left out. If something proves too noisy, deny that program, not its whole
+  # namespace. Hubble already records network flows.
   exportAllowList: |-
-    {"event_set":["PROCESS_EXEC"],"namespace":["hermes","research-worker","playwright-mcp","crawl4ai","cloudflared","authentik","nextcloud","matrix","forgejo","home-assistant","media","atlas"]}
+    {"event_set":["PROCESS_EXEC"]}
   exportDenyList: |-
     {"health_check":true}
   # Events a minute, per node. Anything above is dropped and counted in
   # tetragon_export_ratelimit_events_dropped_total.
-  exportRateLimit: 300
-  # On the node's own disk (/var/log/tetragon): 60 MB at most.
-  exportFileMaxSizeMB: 10
-  exportFileMaxBackups: 5
+  exportRateLimit: 2000
+  # On the node's own disk (/var/log/tetragon): 150 MB at most. 50 MB files, so
+  # a busy node doesn't rotate faster than the sidecar can read.
+  exportFileMaxSizeMB: 50
+  exportFileMaxBackups: 2
   # Command lines can hold secrets and Loki has no login. Best effort: a secret
   # passed in a form not listed here is stored as is. One filter per line;
   # only the part in the capture group is replaced.

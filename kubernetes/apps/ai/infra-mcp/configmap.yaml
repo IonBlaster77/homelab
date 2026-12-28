@@ -310,7 +310,9 @@ data:
         Uses a noise-filtered match (whole-word error/fatal/panic, info/debug lines excluded)."""
         hours = max(1, min(int(hours), 72))
         def run():
-            sel = '{namespace=~".+"} ' + ERROR_FILTER
+            # Not Tetragon's events: they are recorded commands, so `grep error`
+            # would count as an error.
+            sel = '{namespace=~".+", container!="export-stdout"} ' + ERROR_FILTER
             now = _loki_vector(f"sum by (namespace) (count_over_time({sel} [{hours}h]))")
             prev = _loki_vector(f"sum by (namespace) (count_over_time({sel} [{hours}h] offset {hours}h))")
             rows = [{"namespace": ns, "count": now.get(ns, 0), "previous": prev.get(ns, 0)}

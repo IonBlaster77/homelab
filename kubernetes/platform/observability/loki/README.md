@@ -18,7 +18,7 @@ LogQL, e.g. `{namespace="media", pod=~"jellyfin.*"} |= "error"`.
 | File | What it is |
 |---|---|
 | `app.yaml` | Argo CD Application: the upstream chart plus this repo as `$values`. Uses Server-Side Apply |
-| `values.yaml` | Single-binary mode, filesystem storage, TSDB schema v13, 30-day retention, everything else disabled |
+| `values.yaml` | Single-binary mode, filesystem storage, TSDB schema v13, 30-day retention (14 for Tetragon's process events), everything else disabled |
 
 There are no manifests here: everything comes from the chart.
 
@@ -29,7 +29,8 @@ There are no manifests here: everything comes from the chart.
   homelab doesn't need them. Scaling up later means object storage first.
 - **Retention is enforced by the compactor** (`retention_enabled: true`,
   `retention_period: 720h`). Without the compactor setting, the period alone
-  deletes nothing.
+  deletes nothing. `retention_stream` shortens it to 14 days for Tetragon's
+  events only.
 - **Logs older than 7 days are rejected on ingest** (`reject_old_samples`),
   so backfilling old logs won't work.
 - **Don't change `schemaConfig` in place.** To move to a new schema, add a
