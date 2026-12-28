@@ -19,7 +19,7 @@ to Harbor is that scan jobs pull images through Harbor's pull-through cache.
 | | |
 |---|---|
 | **URL** | None. Detail in Grafana: [Trivy Operator Dashboard](https://grafana.jupitertech.net/d/ycwPj724k); summary on Homepage → Patch Ops → Vulnerabilities |
-| **Chart** | [`trivy-operator`](https://github.com/aquasecurity/trivy-operator) from `aquasecurity.github.io/helm-charts`, version pinned in `app.yaml` |
+| **Chart** | [`trivy-operator`](https://github.com/aquasecurity/trivy-operator) from `aquasecurity.github.io/helm-charts`, version pinned in `kustomization.yaml` |
 | **Namespace** | `trivy-system` (PSA baseline, warn restricted) |
 | **Storage** | 5Gi PVC (default class) for the Trivy server's vulnerability database |
 | **Depends on** | Harbor proxy cache (`registry.jupitertech.net`), `mirror.gcr.io` (databases, check bundle), Prometheus, Alertmanager → Matrix |
@@ -29,9 +29,9 @@ to Harbor is that scan jobs pull images through Harbor's pull-through cache.
 
 | File | What it is |
 |---|---|
-| `app.yaml` | Argo CD Application with two sources: the chart, and this folder. Server-Side Apply |
+| `app.yaml` | Argo CD Application for this folder. Server-Side Apply |
 | `values.yaml` | Built-in Trivy server, 2 scans at a time (one per node), scan jobs on workers only and not talos4, Harbor mirrors, per-CVE metrics, accepted-risk list |
-| `kustomization.yaml` | Lists this folder's own manifests |
+| `kustomization.yaml` | Renders the chart, adds the network policies, and keeps the Trivy server on workers (its database update would slow etcd's disk) |
 | `networkpolicy.yaml` | Default deny, plus DNS, API server, Harbor VIP, HTTPS out, intra-namespace, and Prometheus scrapes |
 
 Elsewhere:

@@ -1,6 +1,6 @@
 # Trivy Operator values. Only the settings we change from the chart defaults;
 # see README.md for why each one is set. Chart: aquasecurity/trivy-operator,
-# version pinned in app.yaml.
+# version pinned in kustomization.yaml.
 
 operator:
   # Scale to 0 to pause scanning during cluster-wide maintenance (it was

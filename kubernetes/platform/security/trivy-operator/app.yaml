@@ -14,25 +14,14 @@ metadata:
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: homelab
-  sources:
-    # The aquasecurity Helm repo, not the GHCR OCI copy: GHCR stops at 0.32.1.
-    # Chart 0.38.1 = operator 0.36.1 with Trivy 0.76.1, well clear of the
-    # March 2026 compromised releases (CVE-2026-33634, Trivy 0.69.4-0.69.6).
-    - repoURL: https://aquasecurity.github.io/helm-charts
-      chart: trivy-operator
-      targetRevision: 0.39.0
-      helm:
-        releaseName: trivy-operator
-        valueFiles:
-          - $values/kubernetes/platform/security/trivy-operator/values.yaml
-    # This folder: applies its own manifests (network policies) and, as ref
-    # "values", supplies values.yaml to the chart above.
-    - repoURL: https://github.com/IonBlaster77/homelab.git
-      targetRevision: HEAD
-      path: kubernetes/platform/security/trivy-operator
-      ref: values
-      plugin:
-        name: sops-kustomize-v1.0
+  # Single source: Kustomize renders the chart (helmCharts in
+  # kustomization.yaml) inside the sops-kustomize plugin, so it can be patched.
+  source:
+    repoURL: https://github.com/IonBlaster77/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/platform/security/trivy-operator
+    plugin:
+      name: sops-kustomize-v1.0
   destination:
     server: https://kubernetes.default.svc
     namespace: trivy-system
