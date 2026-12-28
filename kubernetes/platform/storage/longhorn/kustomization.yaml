@@ -158,9 +158,11 @@ patches:
                   readOnlyRootFilesystem: true
                   capabilities:
                     drop: [ALL]
-  # Same patched manager image for the global manager. The driver deployer and
-  # the storage plug-in still run upstream's: changing the deployer's image makes
-  # it delete and recreate the plug-in on all nodes at once.
+  # Same patched manager image for the global manager and the driver deployer.
+  # The deployer passes --manager-image on to the storage plug-in (DaemonSet
+  # longhorn-csi-plugin, not in Git). If the plug-in runs another image, the
+  # deployer deletes and recreates it on all nodes at once. To avoid that, switch
+  # the plug-in by hand first, one node at a time (OnDelete), then change this.
   - target:
       kind: Deployment
       name: longhorn-global-manager
@@ -171,9 +173,30 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/image
         value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
+  - target:
+      kind: Deployment
+      name: longhorn-driver-deployer
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/image
+        value: docker.io/longhornio/longhorn-manager:v1.13.1
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
+      - op: test
+        path: /spec/template/spec/containers/0/command/4
+        value: docker.io/longhornio/longhorn-manager:v1.13.1
+      - op: replace
+        path: /spec/template/spec/containers/0/command/4
+        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
+      - op: test
+        path: /spec/template/spec/initContainers/0/image
+        value: docker.io/longhornio/longhorn-manager:v1.13.1
+      - op: replace
+        path: /spec/template/spec/initContainers/0/image
+        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
   # Patched manager and share manager (supply-chain/longhorn-*manager.patch.yaml).
-  # Not in values.yaml: there the same image also changes the driver deployer,
-  # which restarts the storage plug-in everywhere.
+  # Not in values.yaml: there one bump would restart everything together.
   # The test lines make the render fail if a chart upgrade moves these fields.
   - target:
       kind: DaemonSet
