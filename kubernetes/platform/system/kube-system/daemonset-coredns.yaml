@@ -149,8 +149,8 @@ spec:
                 path: Corefile
             name: coredns
           name: config-volume
-  # A new pod must stay ready this long before the rollout moves to the next node.
-  minReadySeconds: 120
+  # No minReadySeconds: with maxSurge the DaemonSet controller doesn't recheck when
+  # that wait ends, so the rollout stalls on every node (seen 2026-12-28).
   updateStrategy:
     type: RollingUpdate
     rollingUpdate:
