@@ -34,7 +34,7 @@ rc=0; zypper -n update --no-recommends --repo "$repo" $have || rc=$?
 case $rc in 0 | 102 | 103) ;; *) exit "$rc" ;; esac # 102/103: "restart needed", fine in an image
 state after
 
-echo "== package changes"; diff "$t/pkgs.before" "$t/pkgs.after" | grep '^[<>]' || { echo "nothing was updated" >&2; exit 1; }
+echo "== package changes"; { diff "$t/pkgs.before" "$t/pkgs.after" || true; } | grep '^[<>]' || { echo "nothing was updated" >&2; exit 1; }
 echo "== new config files left aside"; find /etc /usr/etc -name '*.rpmnew' -o -name '*.rpmsave' 2>/dev/null || true
 for k in vendor own missing run; do
   diff "$t/$k.before" "$t/$k.after" || { echo "changed unexpectedly: $k" >&2; exit 1; }
