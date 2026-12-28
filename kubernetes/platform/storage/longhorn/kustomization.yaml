@@ -158,9 +158,22 @@ patches:
                   readOnlyRootFilesystem: true
                   capabilities:
                     drop: [ALL]
+  # Same patched manager image for the global manager. The driver deployer and
+  # the storage plug-in still run upstream's: changing the deployer's image makes
+  # it delete and recreate the plug-in on all nodes at once.
+  - target:
+      kind: Deployment
+      name: longhorn-global-manager
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/image
+        value: docker.io/longhornio/longhorn-manager:v1.13.1
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
   # Patched manager and share manager (supply-chain/longhorn-*manager.patch.yaml).
-  # Only on this DaemonSet, not in values.yaml: there the same image also restarts
-  # the global manager, the driver deployer and the storage plug-in everywhere.
+  # Not in values.yaml: there the same image also changes the driver deployer,
+  # which restarts the storage plug-in everywhere.
   # The test lines make the render fail if a chart upgrade moves these fields.
   - target:
       kind: DaemonSet
