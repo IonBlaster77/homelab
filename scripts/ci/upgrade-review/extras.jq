@@ -3,6 +3,8 @@
 # rollback cost. Input: one result object. Output: the object plus
 #   vuln_fixed, vuln_fixed_kev, vuln_introduced, vuln_introduced_critical,
 #   vuln_scanned, mig_changed, rollback ("migrations"|"data"|"clean"), md2.
+# A scan with .shown_in set had its CVE tables printed under that app already
+# (one image change can hit many apps, and the PR comment has a size limit).
 
 def code: "`" + . + "`";
 def img: sub("@sha256:(?<d>[0-9a-f]{12})[0-9a-f]+"; "@sha256:\(.d)…");
@@ -21,6 +23,8 @@ def ncve: map(.id) | unique | length;
 | (.migrations // {configured: false, checks: []}) as $mg
 | ($v | map(.fixed[]) | unique_by([.id, .pkg])) as $fixed
 | ($v | map(.introduced[]) | unique_by([.id, .pkg])) as $intro
+| ($v | map(select(.shown_in == null) | .fixed[]) | unique_by([.id, .pkg])) as $tfixed
+| ($v | map(select(.shown_in == null) | .introduced[]) | unique_by([.id, .pkg])) as $tintro
 | ([$mg.checks[].paths[] | select(.changed == true)] | length > 0) as $migchg
 | ([$mg.checks[].paths[]] | length > 0 and all(.changed == false)) as $migclean
 | ((.image_pairs // []) | length == 0) as $noimg
@@ -36,13 +40,13 @@ def ncve: map(.id) | unique | length;
     md2: ([
       ( if ($v | length) > 0 then
           "**Vulnerabilities** (Critical/High CVEs, Trivy; 🔥 = on CISA's known-exploited list, EPSS = chance of exploitation in 30 days)",
-          ( $v[] | "- \(if .old != "" then (.old | img | code) else "(none)" end) → \(if .new != "" then (.new | img | code) else "(removed)" end): \(c(.old_counts)) → \(c(.new_counts))\(if .old_counts and .new_counts then ", **\(.fixed | ncve) fixed**\(if (.fixed | map(select(.kev)) | ncve) > 0 then " (🔥 \(.fixed | map(select(.kev)) | ncve) known exploited)" else "" end), **\(.introduced | ncve) introduced**" else "" end)\(if .note != "" then ". " + .note else "" end)\(if .error != "" then ". ⚠️ not scanned: " + .error else "" end)" ),
+          ( $v[] | "- \(if .old != "" then (.old | img | code) else "(none)" end) → \(if .new != "" then (.new | img | code) else "(removed)" end): \(c(.old_counts)) → \(c(.new_counts))\(if .old_counts and .new_counts then ", **\(.fixed | ncve) fixed**\(if (.fixed | map(select(.kev)) | ncve) > 0 then " (🔥 \(.fixed | map(select(.kev)) | ncve) known exploited)" else "" end), **\(.introduced | ncve) introduced**" else "" end)\(if .shown_in and ((.fixed + .introduced) | length > 0) then " (CVEs listed under \(.shown_in))" else "" end)\(if .note != "" then ". " + .note else "" end)\(if .error != "" then ". ⚠️ not scanned: " + .error else "" end)" ),
           "",
-          ( if ($intro | length) > 0 then
-              "<details open><summary>⚠️ Introduced (\($intro | ncve) CVEs)</summary>", "", ($intro | table(20)), "</details>", ""
+          ( if ($tintro | length) > 0 then
+              "<details open><summary>⚠️ Introduced (\($tintro | ncve) CVEs)</summary>", "", ($tintro | table(20)), "</details>", ""
             else empty end ),
-          ( if ($fixed | length) > 0 then
-              "<details><summary>Fixed (\($fixed | ncve) CVEs)</summary>", "", ($fixed | table(20)), "</details>", ""
+          ( if ($tfixed | length) > 0 then
+              "<details><summary>Fixed (\($tfixed | ncve) CVEs)</summary>", "", ($tfixed | table(20)), "</details>", ""
             else empty end )
         else empty end ),
       ( if ($mg.checks | length) > 0 then

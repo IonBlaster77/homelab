@@ -54,8 +54,8 @@ table and these facts for each changed app:
 
 | Check | What it reports | Why |
 |---|---|---|
-| Images | Which container images actually change (old → new) | The real effect of a chart bump |
-| Restarts and downtime | Workloads whose pod template changes, with strategy and replicas. Downtime is flagged for `Recreate`, a single-replica Deployment with `maxSurge: 0`, and a single-replica StatefulSet | Plan the timing |
+| Images | Which container images actually change (old → new), including PostgreSQL images in CNPG `Cluster` objects | The real effect of a chart bump |
+| Restarts and downtime | Workloads whose pod template changes, with strategy and replicas. Downtime is flagged for `Recreate`, a single-replica Deployment with `maxSurge: 0`, a single-replica StatefulSet, and a CNPG database (short interruption when the primary moves) | Plan the timing |
 | Immutable fields | Changes Argo CD can't apply in place: workload `selector`, StatefulSet `volumeClaimTemplates`/`serviceName`/`podManagementPolicy`, non-hook Job templates, PVC class and access modes, Service `clusterIP`, `immutable: true` ConfigMaps and Secrets | The sync fails until someone recreates the object |
 | Security changes | New or wider RBAC rules and bindings, privileged containers, privilege escalation, added capabilities, root user, host namespaces, hostPath volumes, new containers, ports, service account changes | Upgrades that quietly widen access |
 | Values drift | For chart version bumps: our overrides on keys the new chart no longer has (silently ignored), plus defaults that changed | A renamed key passes render and kubeconform and still loses a setting |
@@ -81,7 +81,8 @@ table (vulns, rollback):
     `*.patch.yaml`. The patch file's own results show what patching removes.
   - A Renovate bump of a patch file's `upstreamImage` gets an old vs new
     upstream scan too.
-  - At most 10 images are scanned per PR.
+  - At most 10 images are scanned per PR. When one image change hits several
+    apps, its CVE tables are shown once, under the first.
 - **Migrations** (`upgrade-review/migrations.sh`): for apps whose
   `upgrade.yaml` lists `risk.migrations`, the upstream migration paths are
   compared between the old and new release tags. The check compares content

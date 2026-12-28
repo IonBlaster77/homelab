@@ -22,11 +22,13 @@ $base[0] as $b | $head[0] as $h
 | ($b | kv("template")) as $bt
 | [ $h | m("template")[] | select($bt[.k] != null and $bt[.k] != .v)
     # Downtime: Recreate; a single-replica Deployment that can't surge a new
-    # pod first (maxSurge 0); a single-replica StatefulSet (pod replaced in place).
+    # pod first (maxSurge 0); a single-replica StatefulSet (pod replaced in
+    # place); a CNPG database (connections drop when the primary moves).
     | (.info.maxSurge | tostring) as $surge
     | . + {down: ((.info.kind == "Deployment"
                    and (.info.strategy == "Recreate" or (.info.replicas <= 1 and ($surge == "0" or $surge == "0%"))))
-                  or (.info.kind == "StatefulSet" and .info.replicas <= 1))} ] as $rs
+                  or (.info.kind == "StatefulSet" and .info.replicas <= 1)
+                  or .info.kind == "CNPG")} ] as $rs
 
 # immutable fields that change
 | ($b | kv("immutable")) as $bm
@@ -57,7 +59,9 @@ $base[0] as $b | $head[0] as $h
       else empty end ),
     ( if ($rs | length) > 0 then
         "**Restarts**",
-        ( $rs[] | "- \(.k | code) (\([.info.strategy, (if .info.replicas then "\(.info.replicas) replica\(if .info.replicas == 1 then "" else "s" end)" else null end)] | map(select(.)) | join(", ")))\(if .info.kind == "CronJob" then ": next run only" elif .down then " ⚠️ downtime while it restarts" else "" end)" ),
+        ( $rs[] | if .info.kind == "CNPG" then
+              "- \(.k | code) (database, \(.info.replicas) instance\(if .info.replicas == 1 then "" else "s" end)) ⚠️ \(if .info.replicas == 1 then "down while it restarts" elif .info.strategy == "switchover" then "restarts one instance at a time, then a short interruption at the switchover" else "restarts one instance at a time, then a short interruption while the primary restarts" end)"
+            else "- \(.k | code) (\([.info.strategy, (if .info.replicas then "\(.info.replicas) replica\(if .info.replicas == 1 then "" else "s" end)" else null end)] | map(select(.)) | join(", ")))\(if .info.kind == "CronJob" then ": next run only" elif .down then " ⚠️ downtime while it restarts" else "" end)" end ),
         ""
       else empty end ),
     ( if ($imm | length) > 0 then
