@@ -133,7 +133,13 @@ included, and they need no exception:
 
 - **What you see:** `kubectl` prints the policy's message. In Argo CD the app
   fails to sync with the same message, and what was running keeps running.
-  CI doesn't run these policies, so the PR itself stays green.
+- **CI checks it first.** `scripts/ci/kyverno-policies.sh` (in
+  `manifest-checks`) runs every policy against the rendered apps and fails the
+  PR on what a `Deny` policy would refuse; `Audit` findings are listed in the PR
+  comment. It reads the policies, their mode, the exceptions, the exempt
+  namespaces and the Kyverno version from this app, so adding a policy or
+  switching one to `Deny` needs no CI change. MS-10 needs the live cluster and
+  is skipped there.
 - **What is never blocked:** `kube-system`, `longhorn-system` and
   `cnpg-system` pods, and anything while Kyverno is down.
 - **Debug pods** need a tag: `kubectl debug node/talos4 --image=busybox:1.37`.

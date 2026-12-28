@@ -58,7 +58,7 @@ while about 45% is in use. Standards stop that from happening again in each new 
 
 - **CI is the real gate.** It checks the rendered output from
   `scripts/ci/render-apps.sh`, so Helm defaults count, not just what the values file
-  says. A new step in `.github/workflows/manifest-checks.yml` runs the Kyverno CLI
+  says. A step in `.github/workflows/manifest-checks.yml` runs the Kyverno CLI
   next to kubeconform and repo-lint.
 - **Admission is the backstop.** It catches what CI can't see: pods that operators
   create (CNPG, Longhorn, Prometheus, Trivy scan jobs, Argo Workflows) and anything
