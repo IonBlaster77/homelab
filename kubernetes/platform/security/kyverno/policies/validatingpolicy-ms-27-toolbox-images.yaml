@@ -7,7 +7,10 @@
 # Matches by name, whichever registry or proxy the image comes through. It
 # can't judge an image that isn't listed: scan those before running them.
 #
-# pods/ephemeralcontainers covers `kubectl debug --image=... POD`.
+# `kubectl debug --image=... POD` is reported by the background scan, which reads
+# the whole pod. Don't add pods/ephemeralcontainers here while this is Audit: the
+# reports controller may not read it, so the policy never becomes ready.
+# Blocking those too needs it (plus that permission, see ../rbac.yaml).
 apiVersion: policies.kyverno.io/v1beta1
 kind: ValidatingPolicy
 metadata:
@@ -33,7 +36,7 @@ spec:
       - apiGroups: [""]
         apiVersions: [v1]
         operations: [CREATE, UPDATE]
-        resources: [pods, pods/ephemeralcontainers]
+        resources: [pods]
   variables:
     - name: ctnrs
       expression: >-
