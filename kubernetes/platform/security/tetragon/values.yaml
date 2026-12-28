@@ -1,12 +1,15 @@
-# TRIAL: talos5 only (it runs Hermes and research-worker). To roll out to every
-# node, remove nodeSelector; the control planes go last (etcd shares their
-# system disk). README.md has the checks to pass first.
-nodeSelector:
-  kubernetes.io/hostname: talos5
-tolerations:
-  - key: node-role.kubernetes.io/control-plane
-    operator: Exists
-    effect: NoSchedule
+# Workers only for now (talos4-6). The control planes aren't tainted, so this
+# rule is what keeps the agent off them. They go last, one at a time: etcd
+# shares their system disk. README.md has the checks to pass first.
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: DoesNotExist
+# The chart default tolerates every taint.
+tolerations: []
 
 # Required on Talos (upstream install guide).
 extraHostPathMounts:
