@@ -29,7 +29,6 @@ bootstrap RBAC and so on). This app manages three things:
 | `kustomization.yaml` | Lists the manifests below |
 | `configmap-coredns.yaml` | The Corefile: cluster names first, everything else forwarded to AdGuard (10.77.20.53), falling back to the router |
 | `daemonset-coredns.yaml` | CoreDNS itself: a DaemonSet, one pod per node (was a 2-replica Deployment until 2026-12-09), our patched copy (`supply-chain/coredns.patch.yaml`) |
-| `daemonset-coredns-canary.yaml` | **Temporary** (since 2026-12-28): trial of the patched CoreDNS on talos4. Removed once the normal DaemonSet is back on talos4 |
 | `service-kube-dns.yaml` | The cluster DNS Service, pinned to 10.96.0.10 (every pod's resolver); node-local (`internalTrafficPolicy: Local`) |
 | `rbac-coredns.yaml` | CoreDNS's ServiceAccount plus read-only list/watch on Services, EndpointSlices, Pods, Namespaces |
 | `serviceaccount-`, `clusterrole-`, `clusterrolebinding-node-uncordon.yaml` | Permission to `get` and `patch` nodes, nothing else |
