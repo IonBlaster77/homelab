@@ -29,8 +29,8 @@ control planes come next, one at a time.
 ## What is stored
 
 - **Every process start on the node:** all pods in every namespace, plus the
-  node's own processes (no pod name on the event). Only Kubernetes health checks
-  are left out. Network flows are Hubble's job.
+  node's own processes (no pod name on the event). Left out: Kubernetes health
+  checks, and Longhorn's constant `nsenter -V` (it only prints a version). Network flows are Hubble's job.
 - **At most 2,000 events a minute per node.** The rest are lost but counted.
 - **Kept 14 days** (`retention_stream` in `../../observability/loki/values.yaml`);
   other logs keep 30.
