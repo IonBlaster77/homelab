@@ -126,7 +126,7 @@ machine:
         # The disk used for installations.
         disk: /dev/sda
         # Allows for supplying the image used to perform the installation.
-        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.14.9
+        image: factory.talos.dev/metal-installer/203464d7568ceebc8d7d6f16811629d1722c3e1a4d4f2979c85587f19367f17b:v1.15.0
         # Indicates if the installation disk should be wiped at installation time.
         wipe: false
         # Indicates if legacy GRUB bootloader should use kernel cmdline from the UKI instead of building it on the host.
@@ -398,7 +398,7 @@ cluster:
     # Etcd specific configuration options.
     etcd:
         # Pinned: Talos 1.14 defaults to etcd 3.7. Move to 3.7 as its own step.
-        image: registry.k8s.io/etcd:v3.6.18
+        image: registry.k8s.io/etcd:v3.7.5
         # The `ca` is the root certificate authority of the PKI.
         ca:
             crt: ENC[AES256_GCM,data:p/Lhr6Q3ku2SVwZ5GU7MMbzuZ1s2PWNT4/DqgELWMasl91HbHjGA0S7Vu82isuTAO4uL/xThORI9FvhFYzQqWRObyU8GYdjGsAs+LkjESOVZ6/gbZF2ls3fbWJ4HoALiJ7vtw7IMjYHG57tgKcyPgjHXuad62TctosajQoj16RenFo/z/5tOu2ez7QMMGSjA+2/6vEHPlqEnCaEi3t49Wq9yXft04Nz73S9fm94zn6qM5wBBWzCigOjlJKLQZu4cLn+GRHx6f1l3a9KvyxeGDYfw2sqMuKurjy+loqq3mjMWFmAJwvlyMd7mYIE5TcigMKCtZKbcLJd6l6GXSyrukmLSgTJWIqZkD3ikjveqSEld3M5NmzSe/1nsS5JmrUZnw9Viw3e3NGAv5Xy6T164Jpp8y2wwLm71rV6/sHRnxx8Gs1bzwTwxyXJjg33j95xK/X9sE5wrBiBZHsDrYVLfq04MJ+0K1+SfTZ/doYCfWyrqBLMybmhyX2lH63w04Knvhh28cekjYs5P5o+lZGzAPNTAwzIbepAQ5/LmHmqiZwKOm0lJpilEnxyldOIyeZJprBZedUGgob2n1FjoG8llVIcYDvLtCZsYA+lWSkc557n4PG8vH6vE/C/3tyuB+PXTwTyE90dT/jxr+tRFtH5DSzbW49j7fSs+AW4iHT/07o/bP/gzxzba6n+drSFm2KFJHKyUJzlfxs+mLawDXQ1cNmTtsDkC4Z3VnAcL5IjPjcRKpy8qjCJcdhqhS0UKGFAIcxWhFPI+Tv2DUqSiTZ72s3GGmu27Gy0eWQjbd5QD+Dmy1PP8MBqbYNhuyDTQJfPKFBZPKX1y+HaDU6oKMsoifkwax7QU0l3zjPxB6zCRW2aCWyUN5sBUKh4l/iVIy/AUOUab1bjIOSXWkL4dntwwE05QfkMqK6acDLDL1p7XC8QlFd1fnZoTwjOCZWgoV17+fS1Nw6CxQw2nq/bXM4vhA0n3tVy0gsaLaYrtd/i+u2TWm6GmNdwOwmQ//3hrCByUjjo39w==,iv:XUNlwlq+BF+LDziulvP9YmBtp3385BqPdY18/tbmHG4=,tag:COULabL0XTdCLP+E4DsnqQ==,type:str]
@@ -458,8 +458,8 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:45:08Z"
-    mac: ENC[AES256_GCM,data:6sJwD2M2dqIEM1rK4IXggkRp8jLDjSZWY2mnyQfQmN/8NowdueeTIq7/7NeGqyVLjiIbO61DlVta8RCgKx14MHoch+tCLVJ13ZrDuHqcWn8tQOT6r4V01Bu8Ndblvx1GAy/+HFkhtw3W7FkQBoyPTgnqDrJ4qyZyk6p6IZrvjGI=,iv:gpctIBRXnyj1Li5CftbWIIzqSC5HFn1hEDEwk7m///M=,tag:2ZFKpduuy51Cxh8czDhEkA==,type:str]
+    lastmodified: "2026-12-28T02:17:56Z"
+    mac: ENC[AES256_GCM,data:Vgt3Ey4f9ish2lZMrWkpmBykbIUg72LJsMNADoFFLUeKPtQb2MaGVYJUiuHLVgBJQk9EAzoKIYcKiEfvsFyDJmYY/UgFRpve0HzbR3E/5orlTKYseTFGrJG0LooqgSWUJcxhC/pGXcqzo0eW82EvjoHtYQejZFO5LZiItlOoIkI=,iv:qQhplMBcwY9jQxSpSoeLfm5cPzIqrr2Y4N/Z6wCXtgw=,tag:ngBLfNjZCba2TY+w23WDOA==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
 ---
@@ -481,7 +481,31 @@ sops:
             T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
             w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-25T10:45:08Z"
-    mac: ENC[AES256_GCM,data:6sJwD2M2dqIEM1rK4IXggkRp8jLDjSZWY2mnyQfQmN/8NowdueeTIq7/7NeGqyVLjiIbO61DlVta8RCgKx14MHoch+tCLVJ13ZrDuHqcWn8tQOT6r4V01Bu8Ndblvx1GAy/+HFkhtw3W7FkQBoyPTgnqDrJ4qyZyk6p6IZrvjGI=,iv:gpctIBRXnyj1Li5CftbWIIzqSC5HFn1hEDEwk7m///M=,tag:2ZFKpduuy51Cxh8czDhEkA==,type:str]
+    lastmodified: "2026-12-28T02:17:56Z"
+    mac: ENC[AES256_GCM,data:Vgt3Ey4f9ish2lZMrWkpmBykbIUg72LJsMNADoFFLUeKPtQb2MaGVYJUiuHLVgBJQk9EAzoKIYcKiEfvsFyDJmYY/UgFRpve0HzbR3E/5orlTKYseTFGrJG0LooqgSWUJcxhC/pGXcqzo0eW82EvjoHtYQejZFO5LZiItlOoIkI=,iv:qQhplMBcwY9jQxSpSoeLfm5cPzIqrr2Y4N/Z6wCXtgw=,tag:ngBLfNjZCba2TY+w23WDOA==,type:str]
+    encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
+    version: 3.12.1
+---
+# Talos 1.15 syncs every image layer to disk as it is unpacked. etcd shares
+# this node's SATA disk, so that would slow it down during image pulls.
+apiVersion: v1alpha1
+kind: CRICustomizationConfig
+name: no-layer-sync
+content: |
+    [plugins."io.containerd.service.v1.diff-service"]
+      sync_fs = false
+sops:
+    age:
+        - recipient: age1kutgmk5ml0lwf4u53h9um8nfdtjdzgftalpxwlwt2zt63h5l450qeyp7zm
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBPUmsvSStnY0RSVzNHNjIv
+            cGx4ZUw5VC83WmpHeThLV0pPYmtQdXEyTDFFCjN6NG1QRmZsQWlPOCt2MytVbzB2
+            MGw1MThhbmNlTlhjZ0tkTmg1V3kwdVkKLS0tIEVadzYrSjIxaWhOZkdOMFBCdDdi
+            T3NPbThWSnQveDljQ3k3cFkzZ00xOE0KT6G0jdtR0wFQn1eabpNRgDv/dy03A0Uu
+            w90ZlsUFvVt78iAa8iMqHX5JWrcTu7dz8OIaUIENHj94UdRSUDXDVg==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-28T02:17:56Z"
+    mac: ENC[AES256_GCM,data:Vgt3Ey4f9ish2lZMrWkpmBykbIUg72LJsMNADoFFLUeKPtQb2MaGVYJUiuHLVgBJQk9EAzoKIYcKiEfvsFyDJmYY/UgFRpve0HzbR3E/5orlTKYseTFGrJG0LooqgSWUJcxhC/pGXcqzo0eW82EvjoHtYQejZFO5LZiItlOoIkI=,iv:qQhplMBcwY9jQxSpSoeLfm5cPzIqrr2Y4N/Z6wCXtgw=,tag:ngBLfNjZCba2TY+w23WDOA==,type:str]
     encrypted_regex: ^(token|key|crt|secret|bootstrapToken|secretboxEncryptionSecret)$
     version: 3.12.1
