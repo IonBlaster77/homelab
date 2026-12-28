@@ -1,27 +1,25 @@
-# We run a patched copy of this third-party image: upstream's image with its
-# fixable OS-package vulnerabilities updated by Copacetic. How it works, how to
-# re-patch and the rules: docs/projects/image-patching.md.
+# We run a patched copy of this third-party image: upstream's image with one
+# library, ImageSharp, updated to its fixed release (imagesharp/Dockerfile). How it
+# works, how to re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/radarr, same digest):
 # nodes pull it through Harbor's ghcr proxy, or straight from ghcr.io while
 # Harbor is down (since 2026-12-15).
 # Rollback: set the image back to upstreamImage and sync.
-# Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
-# new version and update `patched` (and the .txt files) in the same PR.
+# Upstream release: Renovate bumps upstreamImage; rebuild imagesharp/ for the
+# new version and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/radarr:7.1.2.11103-ls332
-# Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
-sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/radarr:7.1.2.11103-ls332-patched.20261225@sha256:11e8d064c574185263d4932a6733aac27334cf4f5b9f1c297db423cfdc1c4ae3
-patchedOn: "2026-12-25"
-patcher: "patch-dotnet SixLabors.ImageSharp==3.2.1 (Trivy 0.77.0); upstream OS packages are clean, no copa run"
+upstreamImage: ghcr.io/linuxserver/radarr:7.1.2.11103-ls333
+source: registry.jupitertech.net/ghcr/linuxserver/radarr:7.1.2.11103-ls333@sha256:19c62708aa10459ab1a71261e0b3d4827f619a08a6b0d9b10deea854b587f25a
+patched: registry.jupitertech.net/homelab/patched/radarr:7.1.2.11103-ls333-patched.20261228@sha256:81151b695f8342fc77bd20807b8cdeb3e5895453022b94d67a6580c64c6593ed
+patchedOn: "2026-12-28"
+patcher: "the folder below, on GitHub; upstream OS packages are clean"
+build:
+  context: imagesharp
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
   before: {fixable: 24}
   after: {fixable: 0}
   remaining: "none"
 check: "UI loads; /ping ok; library and indexers listed"
-files:
-  packages: radarr.packages.txt   # every OS package in the patched image
-  changes: radarr.changes.txt     # empty: no OS package changed

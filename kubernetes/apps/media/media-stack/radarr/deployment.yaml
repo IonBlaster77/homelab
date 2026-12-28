@@ -38,7 +38,7 @@ spec:
         # makes a 1032-owned directory that the main container mounts as /run
         # (subPath). Without it s6 tries to switch to user `abc` and loops.
         - name: make-run-dir
-          image: ghcr.io/ionblaster77/patched/radarr:7.1.2.11103-ls332-patched.20261225@sha256:11e8d064c574185263d4932a6733aac27334cf4f5b9f1c297db423cfdc1c4ae3
+          image: ghcr.io/ionblaster77/patched/radarr:7.1.2.11103-ls333-patched.20261228@sha256:81151b695f8342fc77bd20807b8cdeb3e5895453022b94d67a6580c64c6593ed
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -57,10 +57,10 @@ spec:
               memory: 32Mi
       containers:
         - name: radarr
-          # Our patched copy of ghcr.io/linuxserver/radarr:7.1.2.11103-ls332 (one .NET library; fixable
+          # Our patched copy of ghcr.io/linuxserver/radarr:7.1.2.11103-ls333 (one .NET library; fixable
           # Critical/High 24 -> 0). Upstream, results, rollback:
           # supply-chain/radarr.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/radarr:7.1.2.11103-ls332-patched.20261225@sha256:11e8d064c574185263d4932a6733aac27334cf4f5b9f1c297db423cfdc1c4ae3
+          image: ghcr.io/ionblaster77/patched/radarr:7.1.2.11103-ls333-patched.20261228@sha256:81151b695f8342fc77bd20807b8cdeb3e5895453022b94d67a6580c64c6593ed
           ports:
             - containerPort: 7878
           env:
