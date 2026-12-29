@@ -187,6 +187,15 @@ nextcloud:
       #!/bin/sh
       set -eu
       occ() { php /var/www/html/occ "$@"; }
+      # Nextcloud runs from the volume, and the image's files are copied there
+      # only for a new Nextcloud version. Our patched image has newer bundled
+      # libraries at the same version (supply-chain/php-libs), so copy those
+      # too, in either direction (a rollback puts upstream's back).
+      src=/usr/src/nextcloud dst=/var/www/html
+      if cmp -s $src/version.php $dst/version.php && ! cmp -s $src/3rdparty/composer/installed.json $dst/3rdparty/composer/installed.json; then
+        echo "copying the image's bundled libraries"
+        rsync -rlD --delete $src/3rdparty/ $dst/3rdparty/
+      fi
       if occ status --output=json | grep -q '"installed":true'; then
         # Background jobs come from the CronJob below, not from page loads.
         occ background:cron
