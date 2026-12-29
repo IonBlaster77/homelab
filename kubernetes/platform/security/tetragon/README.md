@@ -5,8 +5,8 @@ itself: which program, with which arguments, as which user, started by what. It
 watches from the node's kernel through eBPF, so apps need no changes. **It only records.** There are no
 TracingPolicies here, and blocking would need one.
 
-**Status: all workers** (since 2026-12-28) **and talos2**, the first control plane
-(added late 2026-12-28). talos3 and talos1 come next, one at a time.
+**Status: all workers** (since 2026-12-28) **and two control
+planes**: talos2 (added late 2026-12-28) and talos1 (2026-12-30). talos3, the etcd leader, comes last.
 
 | | |
 |---|---|
