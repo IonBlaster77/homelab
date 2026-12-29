@@ -106,9 +106,11 @@ before the report is written (trivy-operator `values.yaml`,
 
 ## Gotchas
 
-- **New images:** build from `services/atlas` with the `build-image`
-  template (it runs on talos4, the only node allowing user namespaces), then
-  update the tag and digest in `deployment-collector.yaml`. Merging a
+- **New images:** every PR that touches `services/atlas` builds one on GitHub
+  (the `atlas` workflow). `scripts/ops/patch-go.sh import <run id>` brings it
+  into Harbor. Without internet, use the `build-image` template instead (it
+  runs on talos4, the only node allowing user namespaces). Then update the tag
+  and digest in `deployment-collector.yaml` and `deployment-web.yaml`. Merging a
   Renovate PR for `services/atlas` deploys nothing until that happens.
 - **Backup key:** `secret-atlas-db-backup.sops.yaml` was made by
   `REPO=<worktree> ~/homelab/restructure-tools/rustfs-cnpg-provision.sh atlas-db`
