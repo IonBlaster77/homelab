@@ -38,7 +38,9 @@ tetragon:
       cpu: 50m
       memory: 256Mi
     limits:
-      memory: 1Gi
+      # Peaked at 874Mi after an hourly Longhorn backup on 2026-12-29: the export
+      # filter hides the backup's events, but the agent still processes them.
+      memory: 1280Mi
 
   # The chart allows 30 seconds; loading the eBPF programs can take longer.
   startupProbe:

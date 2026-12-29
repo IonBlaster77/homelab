@@ -53,7 +53,7 @@ minute, 5.5 KB each before compression, none dropped, agent at 304 MiB:
 | Loads on kernel 7.3 | `kubectl logs -n tetragon ds/tetragon -c tetragon` | No BPF load errors, pod Ready, 0 restarts |
 | Events arrive | Run `id` in research-worker, then search Loki | It shows up with pod and parent |
 | Redaction works | Run `echo --password test123` with `/bin/echo` there | Loki shows `*****` |
-| Memory | Grafana | Well under the 1Gi limit |
+| Memory | Grafana | Well under the 1.25Gi limit. Usually 250-550Mi, with peaks up to 874Mi for a few minutes after the hourly Longhorn backup (2026-12-29) |
 | Log volume | `sum(bytes_over_time({namespace="tetragon"}[24h]))` in Loki | Loki compresses to about a quarter. 14 days of all six nodes must fit its 40Gi volume, with ~6 GB already used; otherwise grow it |
 | Loki memory | Grafana, `loki-0` (1.0 of 2 GiB on 2026-12-28) | Stays below ~1.6 GiB: pattern detection also reads these events |
 | Drops | `tetragon_export_ratelimit_events_dropped_total` | Rare; otherwise deny the noisy program, not its namespace |
