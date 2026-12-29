@@ -13,12 +13,12 @@
 # new version, then build-image with drop-tempio's FROM updated, and update
 # `patched` (and the .txt files) in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.3
+upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.4
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
-source: registry.jupitertech.net/ghcr/home-assistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae
-patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.3-patched.20261228@sha256:d95b31ca8acf904a2c267c26a41e8ef7397f42d1357d53533ab0ef9b5d0ac0d3
-patchedOn: "2026-12-28"
+source: registry.jupitertech.net/ghcr/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea
+patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.4-patched.20261229@sha256:07be1ebcd57a0bc9e457bbcf7fcfdf3641c418876520d98cc15c47a83bb359d8
+patchedOn: "2026-12-29"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then drop-tempio/Dockerfile"
 osPatch: {}
 build:

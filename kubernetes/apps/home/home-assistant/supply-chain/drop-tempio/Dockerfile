@@ -17,7 +17,7 @@
 # check-libs.py must give the same output with both.
 #
 # BASE: the copa result (patch-image, OS packages); upstream when built alone.
-ARG BASE=registry.jupitertech.net/ghcr/home-assistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae
+ARG BASE=registry.jupitertech.net/ghcr/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea
 FROM registry.jupitertech.net/dockerhub/library/golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS go2rtc
 RUN apk add --no-cache git
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
