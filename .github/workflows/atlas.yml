@@ -3,6 +3,10 @@ name: atlas
 # Type-check and test services/atlas (the Atlas collector) on changes to it.
 # The tests run against PGlite (real Postgres in-process), so no database
 # service is needed.
+#
+# On a PR it also builds the image, kept for 3 days. Nothing is published:
+# scripts/ops/patch-go.sh import <run id> brings it into Harbor
+# (kubernetes/apps/ops/atlas/README.md, "New images").
 
 on:
   pull_request:
@@ -41,3 +45,39 @@ jobs:
             echo "::error::src/db/schema.ts has changes with no migration; run npm run db:generate and commit the result"
             exit 1
           fi
+
+  image:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      registry:
+        image: docker.io/library/registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+        ports: ["127.0.0.1:5000:5000"]
+    steps:
+      # The PR's own commit, not GitHub's temporary merge: the tag names it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Build and export
+        env:
+          CRANE: gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+        run: |
+          set -euo pipefail
+          name=atlas:$(git rev-parse --short=12 HEAD)
+          docker build --provenance=false --sbom=false --platform linux/amd64 -t "localhost:5000/$name" .
+          docker push -q "localhost:5000/$name"
+          mkdir "$RUNNER_TEMP/out"
+          docker run --rm --network host --user "$(id -u):$(id -g)" -v "$RUNNER_TEMP/out:/out" "$CRANE" \
+            pull --format oci "localhost:5000/$name" /out/image
+          echo "$name" > "$RUNNER_TEMP/out/name"
+          jq -r '.manifests[0].digest' "$RUNNER_TEMP/out/image/index.json" > "$RUNNER_TEMP/out/digest"
+          tar -C "$RUNNER_TEMP/out" -cf "$RUNNER_TEMP/image.tar" image name digest
+          echo "Built \`$name@$(cat "$RUNNER_TEMP/out/digest")\`" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-atlas
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 3
+          compression-level: 0

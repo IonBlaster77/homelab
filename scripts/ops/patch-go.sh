@@ -12,11 +12,12 @@
 #                                    copies them to GHCR (private, same digest);
 #                                    GitHub keeps them for 3 days
 #                                    DRY_RUN=1: download and check only
+#                                    (also takes an atlas.yml run: our own Atlas image)
 #
 # Nothing here deploys an image: that is a git change.
 set -euo pipefail
 where=${1:-} ; shift || true
-[ $# -gt 0 ] || { sed -n '3,18s/^# \{0,1\}//p' "$0"; exit 2; }
+[ $# -gt 0 ] || { sed -n '3,19s/^# \{0,1\}//p' "$0"; exit 2; }
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
 # A pod with crane and the build pods' Harbor login (registry-push), so the
@@ -84,7 +85,7 @@ case $where in
         d=$(dirname "$t")
         tar -xf "$t" -C "$d"
         name=$(cat "$d/name") digest=$(cat "$d/digest")
-        [[ $name =~ ^patched/[a-z0-9.-]+:[A-Za-z0-9._-]+-patched\.[0-9]{8}[a-z]?$ && $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "unexpected name or digest in $t" >&2; exit 1; }
+        [[ $name =~ ^(patched/[a-z0-9.-]+:[A-Za-z0-9._-]+-patched\.[0-9]{8}[a-z]?|atlas:[0-9a-f]{12})$ && $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "unexpected name or digest in $t" >&2; exit 1; }
         got=$(jq -r '.manifests[0].digest' "$d/image/index.json")
         sum=$(sha256sum "$d/image/blobs/sha256/${digest#sha256:}" | cut -d' ' -f1)
         [[ $got == "$digest" && sha256:$sum == "$digest" ]] || { echo "$name: files don't match $digest" >&2; exit 1; }
