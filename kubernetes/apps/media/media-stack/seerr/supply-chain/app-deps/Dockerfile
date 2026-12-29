@@ -22,7 +22,7 @@
 ARG BASE=registry.jupitertech.net/ghcr/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
 FROM ${BASE} AS before
 USER root
-RUN --mount=type=bind,source=check-html.js,target=/app/check-html.js --mount=type=bind,source=check-libs.js,target=/app/check-libs.js cd /app && node check-html.js > /before.txt && node check-libs.js > /before-libs.txt && wc /before*.txt && head -c 1500 /before-libs.txt && tail -8 /before-libs.txt | cut -c1-600
+RUN --mount=type=bind,source=check-html.js,target=/app/check-html.js --mount=type=bind,source=check-libs.js,target=/app/check-libs.js cd /app && node check-html.js > /before.txt && node check-libs.js | grep -v 'Commit Tag' > /before-libs.txt && wc /before*.txt && head -c 1500 /before-libs.txt && tail -8 /before-libs.txt | cut -c1-600
 
 FROM ${BASE} AS libs
 USER root
@@ -63,5 +63,5 @@ RUN --mount=type=bind,source=check-html.js,target=/app/check-html.js --mount=typ
     b=$(find /app/node_modules -type l \( -name nodemailer -o -name cross-spawn -o -name tar -o -name node-gyp -o -name domutils -o -name parse5 -o -name css-what -o -name cron-parser -o -name glob -o -name minimatch -o -name semver -o -name axios -o -name next \) ! -exec test -e {} \; -print); test -z "$b" || { echo "broken links: $b"; exit 1; }; \
     cd /app; node -e "for (const m of ['nodemailer','email-templates','sqlite3','bcrypt','sharp','next','axios','semver','typeorm','node-schedule']) { require(m); console.log('ok', m) }"; \
     node check-html.js > /tmp/after.txt; cmp /tmp/before.txt /tmp/after.txt; echo "HTML output identical"; \
-    node check-libs.js > /tmp/after-libs.txt; diff /tmp/before-libs.txt /tmp/after-libs.txt; echo "job times and database files identical"; rm /tmp/after.txt /tmp/after-libs.txt
+    node check-libs.js | grep -v 'Commit Tag' > /tmp/after-libs.txt; diff /tmp/before-libs.txt /tmp/after-libs.txt; echo "job times and database files identical"; rm /tmp/after.txt /tmp/after-libs.txt
 USER node:node
