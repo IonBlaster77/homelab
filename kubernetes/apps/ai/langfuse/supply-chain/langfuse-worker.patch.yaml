@@ -1,5 +1,5 @@
-# We run a patched copy of this third-party image: upstream's image with one
-# library (domutils) updated to the fixed release (worker-domutils/Dockerfile).
+# We run a patched copy of this third-party image: upstream's image with two
+# libraries (domutils, cron-parser) updated to the fixed releases (worker/Dockerfile).
 # Keep web and worker on the same Langfuse version (langfuse.patch.yaml).
 # How it works, how to re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest. Runs from the GHCR copy
@@ -9,14 +9,13 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/langfuse/langfuse-worker:4.106.0
 source: registry.jupitertech.net/dockerhub/langfuse/langfuse-worker:4.106.0@sha256:56bec8a199cd9905d38c5e00dfa374f5af272835672bca7e8c0db3577f74506f
-patched: registry.jupitertech.net/homelab/patched/langfuse-worker:4.106.0-patched.20261228@sha256:f0a78bb5faca7f85dc33476948934c2e6e0ce69b87d1a33ce765809a2689e988
-patchedOn: "2026-12-28"
+patched: registry.jupitertech.net/homelab/patched/langfuse-worker:4.106.0-patched.20261230@sha256:bf8391be15e54d159660c80725d47866e1ecceca038125f2123e1cf7f6d667c9
+patchedOn: "2026-12-30"
 patcher: "the folder below, on GitHub"
 build:
-  context: worker-domutils
+  context: worker
 results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 2}
-  after: {fixable: 0}
-  remaining: "none"
-check: "The worker logs no errors; new traces arrive"
+  after: {fixable: 0, fixableAnySeverity: 0}
+check: "The worker logs no errors; new traces arrive; repeating jobs keep running"
