@@ -20,6 +20,16 @@ spec:
     spec:
       serviceAccountName: sonarr
       automountServiceAccountToken: false
+      # Prefer the workers, so a new image isn't downloaded onto a control plane's
+      # etcd disk.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       # Non-root, read-only (MS-08, MS-13), the linuxserver.io recipe from
       # prowlarr (docs/projects/policy-remediation.md, MS-13): s6-overlay runs as
       # the pod's user and skips its root-only steps (the PUID/PGID switch,
@@ -38,7 +48,7 @@ spec:
         # makes a 1032-owned directory that the main container mounts as /run
         # (subPath). Without it s6 tries to switch to user `abc` and loops.
         - name: make-run-dir
-          image: ghcr.io/ionblaster77/patched/sonarr:4.0.20.3014-ls329-patched.20261222b@sha256:311fa75703c03c8071683fa185d94bd35a10c758f3a3005d6b5e23ae2ee7cefb
+          image: ghcr.io/ionblaster77/patched/sonarr:4.0.20.3014-ls329-patched.20261230b@sha256:c7e21566bd4350383a958cadb23f7546fcaaf71980bd16eed953583bc7d13a29
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -57,10 +67,10 @@ spec:
               memory: 32Mi
       containers:
         - name: sonarr
-          # Our Copacetic-patched copy of ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329 (OS packages; fixable
-          # Critical/High 27 -> 12). Upstream, results, rollback:
+          # Our patched copy of ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329 (OS
+          # packages and bundled .NET). Upstream, results, rollback:
           # supply-chain/sonarr.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/sonarr:4.0.20.3014-ls329-patched.20261222b@sha256:311fa75703c03c8071683fa185d94bd35a10c758f3a3005d6b5e23ae2ee7cefb
+          image: ghcr.io/ionblaster77/patched/sonarr:4.0.20.3014-ls329-patched.20261230b@sha256:c7e21566bd4350383a958cadb23f7546fcaaf71980bd16eed953583bc7d13a29
           ports:
             - containerPort: 8989
           env:
