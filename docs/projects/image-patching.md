@@ -394,14 +394,34 @@ scripts/ops/patch-go.sh local <recipe.patch.yaml>...    # on the cluster instead
 - **One set of steps.** `scripts/ci/patch-go-github.sh` holds no build steps: it
   reads the scripts, images and settings from the cluster's WorkflowTemplates and
   only changes the image names (GitHub can't reach Harbor).
-- **What isn't there:** patch-photon, patch-python and patch-dotnet, and recipes
-  whose base is one of our own private images.
-- **System packages and Dockerfiles too** (since 2026-12-27). Besides `goRebuild`,
-  a recipe can have `osPatch: {}` (the patch-image steps; on the cluster that is its
-  own run, and `goRebuild.base` is its result) and/or `build: {context:
-  <folder beside the recipe>}` (a Dockerfile starting `ARG BASE`, which gets the
-  previous step's result). `source:` is then the upstream image, pinned by digest.
-  Photon images (Harbor's own) still build on the cluster only.
+- **What isn't there:** patch-python and patch-dotnet, and recipes whose base is one
+  of our own private images.
+- **A recipe can have several steps.** `scripts/ci/patch-recipe-stages.sh <recipe>`
+  lists them in the order they run. Each builds on the image from the step before,
+  and only the last one gets the `patched` name. `github` and `local` both run the
+  whole list:
+
+  | Section | What it does |
+  |---|---|
+  | `osPatch: {}` | system packages (patch-image). `osPatch: {method: photon}`: patch-photon, for Harbor's images |
+  | `build: {context: <folder>}` | a Dockerfile beside the recipe, starting `ARG BASE` |
+  | `goRebuild: {...}` | Go programs from source. `goRebuild<Something>`: a second set from another project |
+  | `finish: {context: <folder>}` | as `build`, but after the Go programs |
+
+  Recipes without `goRebuild` name the upstream image, pinned by digest, in `source:`.
+- **Rebuild when something new turns up** (a finding or an upstream version):
+  1. New upstream version: scan it first, and go back to upstream if it has the fixes.
+     Otherwise update `upstreamImage`, the digests and the commit.
+  2. Raise the version in `fixes:` (Go), or in the recipe's Dockerfile. `osPatch`
+     needs no change: it takes what is fixed on the day.
+  3. Give `patched:` a new date (and no digest), push the branch, then run `github`
+     with all the recipes at once and `import` with the run's id.
+  4. Put the digest that `import` prints in `patched:` and in the app's manifest.
+- **Images with almost nothing in them** (distroless: CoreDNS, the VPA recommender,
+  kubectl): copa can't run the packages' install scripts there. `finish` puts the
+  rebuilt program on the current distroless base instead.
+- **Swapped libraries need a before-and-after check** in the Dockerfile: run the same
+  small script on both and compare the output (Seerr, Nextcloud, Langfuse).
 - **Our patched build tools.** The templates run our private copies of BuildKit and
   Trivy, which a runner can't pull. The script swaps in the upstream image from
   that tool's recipe.
