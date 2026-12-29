@@ -12,6 +12,12 @@ affinity:
             - key: kubernetes.io/hostname
               operator: In
               values: [talos1, talos2, talos3]
+# Trial from 2026-12-30: the image below runs on talos5 only. A node takes it when
+# its pod is deleted, so the others keep v1.8.0-patched.20261228 until then.
+# Remove this block after the trial: the rest then roll one at a time.
+updateStrategy:
+  type: OnDelete
+
 # The chart default tolerates every taint.
 tolerations: []
 
@@ -32,7 +38,7 @@ tetragon:
     # Patched copy: supply-chain/tetragon.patch.yaml (rollback in its header).
     repository: ghcr.io/ionblaster77/patched/tetragon
     # MS-17: pinned by digest.
-    tag: "v1.8.0-patched.20261228@sha256:3b60d336a00ccb57e3f50ea7c32ce2217e3e79292e68df6230187e7ceb94b13d"
+    tag: "v1.8.0-patched.20261230@sha256:6903c886d500ae216f6fef1b344425f3ba84465c3008ce0028659849630cd4fd"
   resources:
     requests:
       cpu: 50m
