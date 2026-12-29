@@ -8,7 +8,9 @@
 #                                    internet only if every input is cached
 #   patch-go.sh github <recipe>...   on GitHub's runners, all at once; builds the
 #                                    recipes as pushed on the current branch
-#   patch-go.sh import <run id>...   bring a GitHub run's images into Harbor, which
+#   patch-go.sh import <run id>[:name,name]...
+#                                    bring a GitHub run's images (all, or only those
+#                                    recipes' that have finished) into Harbor, which
 #                                    copies them to GHCR (private, same digest);
 #                                    GitHub keeps them for 3 days
 #                                    DRY_RUN=1: download and check only
@@ -17,7 +19,7 @@
 # Nothing here deploys an image: that is a git change.
 set -euo pipefail
 where=${1:-} ; shift || true
-[ $# -gt 0 ] || { sed -n '3,19s/^# \{0,1\}//p' "$0"; exit 2; }
+[ $# -gt 0 ] || { sed -n '3,21s/^# \{0,1\}//p' "$0"; exit 2; }
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
 # A pod with crane and the build pods' Harbor login (registry-push), so the
@@ -106,8 +108,13 @@ case $where in
     tmp=$(mktemp -d) pod=patch-go-import-$$
     trap 'rm -rf "$tmp"; [ -n "${DRY_RUN:-}" ] || kubectl delete pod -n argo-builds "$pod" --ignore-not-found --wait=false >/dev/null' EXIT
     [ -n "${DRY_RUN:-}" ] || import_pod "$pod"
-    for run in "$@"; do
-      gh run download "$run" --dir "$tmp/$run" --pattern 'image-*'
+    for arg in "$@"; do
+      run=${arg%%:*} want=
+      [ "$run" = "$arg" ] || want=${arg#*:}
+      # Four at a time: GitHub sends about 1 MB/s per connection.
+      gh api "repos/{owner}/{repo}/actions/runs/$run/artifacts?per_page=100" -q '.artifacts[] | select(.expired | not) | .name | select(startswith("image-"))' \
+        | { if [ -n "$want" ]; then grep -xE "image-(${want//,/|})"; else cat; fi; } \
+        | xargs -P 4 -I{} gh run download "$run" --name {} --dir "$tmp/$run/{}"
       for t in "$tmp/$run"/*/image.tar; do
         d=$(dirname "$t")
         tar -xf "$t" -C "$d"
