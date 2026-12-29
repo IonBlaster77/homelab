@@ -11,7 +11,7 @@ affinity:
         - matchExpressions:
             - key: kubernetes.io/hostname
               operator: In
-              values: [talos1, talos2]
+              values: [talos1, talos2, talos3]
 # The chart default tolerates every taint.
 tolerations: []
 
