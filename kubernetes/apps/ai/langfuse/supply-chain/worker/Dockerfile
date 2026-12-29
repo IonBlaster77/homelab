@@ -31,7 +31,7 @@ COPY --from=lib /c /app/worker/node_modules/.pnpm/cron-parser@4.9.0/node_modules
 FROM new AS test
 COPY smoke.cjs cron.cjs /tmp/
 COPY --from=up /tmp/before /tmp/before-cron /tmp/
-RUN set -eu; node /tmp/smoke.cjs 4.1.0 > /tmp/after; node -e 'const r = require("fs").readFileSync; require("assert").equal(r("/tmp/after", "utf8"), r("/tmp/before", "utf8"))'; node /tmp/cron.cjs > /tmp/after-cron; node -e 'const r = require("fs").readFileSync; require("assert").equal(r("/tmp/after-cron", "utf8"), r("/tmp/before-cron", "utf8"))'; echo "same results with both versions" | tee /tmp/ok
+RUN set -eu; node /tmp/smoke.cjs 4.1.0 > /tmp/after; node -e 'const r = require("fs").readFileSync; require("assert").equal(r("/tmp/after", "utf8"), r("/tmp/before", "utf8"))'; node /tmp/cron.cjs > /tmp/after-cron; node -e 'const r = (f) => require("fs").readFileSync(f, "utf8").split("\\n"), b = r("/tmp/before-cron"), a = r("/tmp/after-cron"); const d = b.flatMap((l, i) => l === a[i] ? [] : ["- " + l, "+ " + a[i]]); if (d.length || a.length !== b.length) { console.error(d.join("\\n")); process.exit(1); }'; echo "same results with both versions" | tee /tmp/ok
 
 FROM new
 COPY --from=test /tmp/ok /tmp/ok

@@ -45,7 +45,7 @@ RUN set -eu; cp -r /src/out/full/. .; mkdir -p scripts/vitest; cp /src/scripts/v
     rm -rf node_modules/.pnpm/domutils@3.2.2/node_modules/domutils node_modules/.pnpm/cron-parser@4.9.0/node_modules/cron-parser
 COPY --from=weblib /o /app/node_modules/.pnpm/domutils@3.2.2/node_modules/domutils
 COPY --from=weblib /c /app/node_modules/.pnpm/cron-parser@4.9.0/node_modules/cron-parser
-RUN node /tmp/cron.cjs /app/node_modules/.pnpm > /tmp/after && cmp /tmp/before /tmp/after && echo "same job times with both versions"
+RUN node /tmp/cron.cjs /app/node_modules/.pnpm > /tmp/after && diff /tmp/before /tmp/after && echo "same job times with both versions"
 RUN NODE_OPTIONS=--max-old-space-size-percentage=75 turbo run build --filter=web...
 RUN find web/.next/standalone -type f -name '*.nft.json' -delete && sh /src/scripts/docker/prune-node-modules.sh web/.next/standalone/node_modules; \
     ls web/.next/standalone web/.next/standalone/web; ls -d web/.next/standalone/node_modules/.pnpm/domutils* web/.next/standalone/node_modules/.pnpm/cron-parser*; \

@@ -10,7 +10,8 @@ for (const tz of [undefined, "UTC", "Australia/Adelaide", "America/New_York"])
     console.log(tz, pattern, String(r));
   }
 for (const o of [{ startDate: new Date(now + 864e5) }, { endDate: new Date(now + 3 * 36e5) }]) {
-  const it = cron.parseExpression("0 * * * *", { currentDate: new Date(now), ...o }), r = [];
+  // BullMQ starts from the later of now and the start date.
+  const it = cron.parseExpression("0 * * * *", { ...o, currentDate: o.startDate || new Date(now) }), r = [];
   try { for (let i = 0; i < 5; i++) r.push(it.next().getTime()); } catch { r.push("end"); }
   console.log(JSON.stringify(o), String(r));
 }
