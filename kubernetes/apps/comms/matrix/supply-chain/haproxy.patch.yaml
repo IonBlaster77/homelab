@@ -9,7 +9,7 @@
 # new version (or drop the patch if upstream is clean) and update `patched` and
 # the manifest in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: docker.io/library/haproxy:3.5.1-alpine
+upstreamImage: docker.io/library/haproxy:3.5.2-alpine
 sourceProxy: registry.jupitertech.net/dockerhub
 upstreamDigest: sha256:41d4b184a81d499ecd2fbb5cd3e268a7c93d7c0a4398c26133e1efada4766cd4
 patched: registry.jupitertech.net/homelab/patched/haproxy:3.5.1-alpine-patched.20261222@sha256:0f803c2588aea0dab34be092e3e13bbd58b1800907dde7d6fac4ac433f1ef6a6
