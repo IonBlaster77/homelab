@@ -26,17 +26,16 @@ spec:
       # for its SSH sidecar) — nothing in this pod ever runs as root.
       securityContext:
         fsGroup: 1000
-      # Chromium is memory-heavy; prefer nodes with more headroom (avoid talos1),
-      # same convention as crawl4ai/hermes.
+      # Chromium is memory-heavy and the image is large: prefer the workers, so a
+      # new version isn't downloaded onto a control plane's etcd disk.
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
                 matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values: ["talos3", "talos4"]
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
 
       volumes:
         # Downloads/screenshots land here, never on a volume shared with
@@ -74,7 +73,7 @@ spec:
             failureThreshold: 5
           # Our patched copy, with the MCP server and its browser built in
           # (supply-chain/playwright.patch.yaml).
-          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261228@sha256:3302aff5d3b1411b83cf0df1913e7da9a89d3d80d2ce6632d713827e51e3b096
+          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261230@sha256:0a0609595e7af8ec39b17b8b7e03e62a653cf11c9b0b8312f8a826f33dc86146
           imagePullPolicy: IfNotPresent
           env:
             - name: HOME

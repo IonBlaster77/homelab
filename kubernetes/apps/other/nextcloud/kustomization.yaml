@@ -15,6 +15,7 @@ resources:
   - namespace.yaml
   - secret-nextcloud-admin.sops.yaml
   - secret-nextcloud-redis.sops.yaml
+  - certificate-nextcloud-db.yaml
   - cluster-nextcloud-db.yaml
   - podmonitor-nextcloud-db.yaml
   # Its point-in-time-recovery backups to RustFS (Barman Cloud plugin)

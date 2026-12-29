@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   # Postgres (CloudNativePG) with point-in-time recovery to RustFS
+  - certificate-sonarr-db.yaml
   - cluster-sonarr-db.yaml
   - podmonitor-sonarr-db.yaml
   - secret-sonarr-db-backup.sops.yaml

@@ -17,6 +17,7 @@ resources:
   # Attachments, LFS, avatars, Actions logs and artifacts: RustFS bucket
   # `forgejo` (rustfs-app-provision.sh)
   - secret-forgejo-s3.sops.yaml
+  - certificate-forgejo-db.yaml
   - cluster-forgejo-db.yaml
   - podmonitor-forgejo-db.yaml
   # Its point-in-time-recovery backups to RustFS (Barman Cloud plugin)

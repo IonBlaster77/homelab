@@ -47,7 +47,8 @@ spec:
             - name: PORT
               value: "8081"
             # The replica: reads never touch the primary. Hostname matches the
-            # CNPG server certificate, which is verified against atlas-db-ca.
+            # server certificate, which is verified against the internal CA's
+            # root (docs/projects/central-ca.md).
             - name: DATABASE_URL
               value: postgres://atlas_web@atlas-db-ro.atlas.svc:5432/atlas
             - name: DB_PASSWORD_FILE
@@ -107,9 +108,10 @@ spec:
             items:
               - key: password
                 path: password
+        # The internal root, put in every namespace by trust-manager.
         - name: db-ca
-          secret:
-            secretName: atlas-db-ca
+          configMap:
+            name: homelab-internal-root
             items:
               - key: ca.crt
                 path: ca.crt

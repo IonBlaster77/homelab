@@ -12,6 +12,7 @@ resources:
   # Grafana's database (CloudNativePG) and the Grafana admin login
   - secret-grafana-admin.sops.yaml
   - secret-grafana-db.sops.yaml
+  - certificate-grafana-db.yaml
   - cluster-grafana-db.yaml
   - podmonitor-grafana-db.yaml
   # Its point-in-time-recovery backups to RustFS (Barman Cloud plugin)
