@@ -1,10 +1,13 @@
 # cert-manager
 
-Gets and renews TLS certificates automatically. The homelab has one: the
+Gets and renews TLS certificates automatically. The public one is the
 **wildcard `*.jupitertech.net`** certificate from Let's Encrypt, which the
-Gateway serves for every HTTPS hostname. cert-manager proves domain ownership
-with a **DNS-01** challenge: it creates a temporary TXT record through the
-Cloudflare API, Let's Encrypt checks it, and the record is removed.
+Gateway serves for every HTTPS hostname. Internal server certificates can come
+from our own CA, `homelab-internal` ([central-ca](../../../../docs/projects/central-ca.md)).
+
+For Let's Encrypt, cert-manager proves domain ownership with a **DNS-01**
+challenge: it creates a temporary TXT record through the Cloudflare API, Let's
+Encrypt checks it, and the record is removed.
 
 | | |
 |---|---|
@@ -24,6 +27,7 @@ Cloudflare API, Let's Encrypt checks it, and the record is removed.
 | `secret-cloudflare.sops.yaml` | `cloudflare-api-token`: a Cloudflare token scoped to DNS edits (SOPS/age encrypted) |
 | `clusterissuer-prod.yaml` | `letsencrypt-prod`: real, browser-trusted certificates |
 | `clusterissuer-staging.yaml` | `letsencrypt-staging`: untrusted test certificates, generous rate limits |
+| `clusterissuer-internal.yaml` | `homelab-internal`: our own CA, for in-cluster server certificates. Its Secret `homelab-internal-ca` is made by hand and is not in Git ([runbook](../../../../docs/runbooks/internal-ca.md)) |
 
 The **`Certificate`** object itself (`jupitertech-wildcard`) lives with the
 Gateway (`kubernetes/platform/networking/gateway/`), because the resulting TLS Secret must

@@ -16,6 +16,7 @@ resources:
   - secret-cloudflare.sops.yaml
   - clusterissuer-staging.yaml
   - clusterissuer-prod.yaml
+  - clusterissuer-internal.yaml
   - networkpolicy.yaml
 # MS-07: probes the chart has no values for.
 # - controller: readiness on the endpoint its liveness probe already uses.

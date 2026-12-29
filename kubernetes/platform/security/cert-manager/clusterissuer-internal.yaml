@@ -1,0 +1,16 @@
+# The homelab's internal CA: signs SERVER certificates for in-cluster names.
+# Design and rules: docs/projects/central-ca.md.
+#
+# The Secret is not in Git. An admin creates it with scripts/internal-ca.sh
+# (docs/runbooks/internal-ca.md); without it this issuer is not Ready and the
+# app shows Degraded. The root key never enters the cluster.
+#
+# Clients refuse anything outside the signing CA's limits: use full .svc names
+# only, `usages: [server auth]`, and never trust it as a client CA.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: homelab-internal
+spec:
+  ca:
+    secretName: homelab-internal-ca
