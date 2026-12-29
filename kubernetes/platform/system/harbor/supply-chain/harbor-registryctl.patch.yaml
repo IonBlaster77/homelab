@@ -72,7 +72,7 @@ goRebuildRegistry:
     go build -o bin/registry -ldflags '-s -w -X github.com/docker/distribution/version.Version=v2.8.3-59-g72e8fdc1 -X github.com/docker/distribution/version.Revision=72e8fdc1ff9021b77e618568a967e4b53689ce32 -X github.com/docker/distribution/version.Package=github.com/docker/distribution ' -tags "include_oss include_gcs" ./cmd/registry
   output: bin/registry
   cgo: "0"
-  fixes: golang.org/x/net@v0.64.0 github.com/miekg/dns@v1.1.25
+  fixes: golang.org/x/net@v0.64.0
   test: go test -short -timeout 4m -tags "include_oss include_gcs" ./...
   sourceDateEpoch: "1794303931"
   results:

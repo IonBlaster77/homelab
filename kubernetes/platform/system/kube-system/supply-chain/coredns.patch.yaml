@@ -15,7 +15,6 @@ sourceProxy: registry.jupitertech.net/k8s
 patched: registry.jupitertech.net/homelab/patched/coredns:v1.15.0-patched.20261230
 patchedOn: "2026-12-30"
 patcher: "patch-go: /coredns (Trivy 0.77.0)"
-osPatch: {}
 goRebuild:
   base: registry.jupitertech.net/k8s/coredns/coredns:v1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26
   upstream: registry.jupitertech.net/k8s/coredns/coredns:v1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26
@@ -49,6 +48,9 @@ goRebuild:
     asIsRebuild: "byte-identical to upstream's binary"
     tests: "no package fails only in the patched build; failing in both: coremain"
     builtOn: GitHub
+# The final image: the program alone on a current base (certificates, time zones).
+finish:
+  context: coredns
 results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 19}

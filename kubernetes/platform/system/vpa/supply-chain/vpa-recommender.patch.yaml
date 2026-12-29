@@ -7,7 +7,6 @@ sourceProxy: registry.jupitertech.net/k8s
 patched: registry.jupitertech.net/homelab/patched/vpa-recommender:1.8.1-patched.20261230
 patchedOn: "2026-12-30"
 patcher: "patch-go: /recommender (Trivy 0.77.0)"
-osPatch: {}
 goRebuild:
   base: registry.jupitertech.net/k8s/autoscaling/vpa-recommender:1.8.1@sha256:edf874b830984d1df9d60f839874eba42de3465051922b929754edc42ea0f69b
   upstream: registry.jupitertech.net/k8s/autoscaling/vpa-recommender:1.8.1@sha256:edf874b830984d1df9d60f839874eba42de3465051922b929754edc42ea0f69b
@@ -28,6 +27,9 @@ goRebuild:
     asIsRebuild: "byte-identical to upstream's binary"
     tests: "all pass on both builds"
     builtOn: GitHub
+# The final image: the program alone on a current base (certificates, time zones).
+finish:
+  context: vpa-recommender
 results:
   # Critical/High. No new findings introduced.
   before: {fixable: 8}
