@@ -376,6 +376,10 @@ EOF
 
 ## Building on GitHub (since 2026-12-26)
 
+Before a build starts, `scripts/ci/patch-recipe-names.sh` checks that `source` and
+`patched` are for the same version as `upstreamImage`, so a new image can't get the
+old version's name.
+
 patch-go runs in two places from the same recipe: on the cluster, or on GitHub's
 runners (free for public repos, up to 20 jobs at once, 4 CPUs and 16 GB each).
 GitHub is the everyday choice when several images need rebuilding; the cluster is

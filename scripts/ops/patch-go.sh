@@ -48,6 +48,8 @@ Y
   kubectl wait -n argo-builds --for=condition=Ready "pod/$1" --timeout=120s >/dev/null
 }
 
+case $where in github|local) scripts/ci/patch-recipe-names.sh "$@" ;; esac
+
 case $where in
   github)
     branch=$(git branch --show-current)

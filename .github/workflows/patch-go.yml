@@ -51,6 +51,7 @@ jobs:
             [[ $f =~ ^kubernetes/[A-Za-z0-9._/-]+/supply-chain/[a-z0-9.-]+\.patch\.yaml$ && $f != *..* && -f $f ]] || { echo "::error::not a recipe: $f"; exit 1; }
             [ "$(yq '[.goRebuild, .osPatch, .build] | any_c(tag == "!!map")' "$f")" = true ] || { echo "::error::no goRebuild, osPatch or build section: $f"; exit 1; }
           done
+          scripts/ci/patch-recipe-names.sh "${list[@]}"
           printf '%s\n' "${list[@]}" | jq -Rnc '[inputs | {file: ., name: (split("/") | last | rtrimstr(".patch.yaml"))}]' | sed 's/^/recipes=/' >> "$GITHUB_OUTPUT"
 
   # Compiles and tests third-party code, so it gets a read-only token and no
