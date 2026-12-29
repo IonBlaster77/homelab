@@ -10,13 +10,13 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/clickhouse/clickhouse-server:26.8.80.15
 source: registry.jupitertech.net/dockerhub/clickhouse/clickhouse-server:26.8.80.15@sha256:b9311b0dd27b1997969ab2dc15fc6a50fa64864905fe7b89df05ceaaa94ee9dc
-patched: registry.jupitertech.net/homelab/patched/clickhouse-server:26.8.80.15-patched.20261230
+patched: registry.jupitertech.net/homelab/patched/clickhouse-server:26.8.80.15-patched.20261230@sha256:897a32f26ed8853392012e9aa84d8eefec5d651629e3ca24cda5b78ac4f65d77
 patchedOn: "2026-12-30"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
 osPatch: {}
 results:
-  # Fixable Critical/High as the cluster's reports rate them (Ubuntu's own rating: 0). No new findings.
-  before: {fixable: 11}
+  # Upstream has 39 fixable findings, all Medium in Trivy 0.77.0 (0 Critical/High). No new findings.
+  before: {fixable: 39}
   after: {fixable: 0}
   remaining: "none"
 check: "Pod ready; same row counts as before; new traces arrive"

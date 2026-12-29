@@ -55,7 +55,7 @@ spec:
           # once it has run a newer version; the way back is a volume restore.
           # Our patched copy: same version, Ubuntu packages updated
           # (supply-chain/clickhouse-server.patch.yaml).
-          image: ghcr.io/ionblaster77/patched/clickhouse-server:26.8.79.8-patched.20261228@sha256:d424bf7fac12cc0cca57496737e4c211d2e63648e3f02c6aea9b0f2ceca90b6e
+          image: ghcr.io/ionblaster77/patched/clickhouse-server:26.8.80.15-patched.20261230@sha256:897a32f26ed8853392012e9aa84d8eefec5d651629e3ca24cda5b78ac4f65d77
           env:
             - name: CLICKHOUSE_DO_NOT_CHOWN
               value: "1"
