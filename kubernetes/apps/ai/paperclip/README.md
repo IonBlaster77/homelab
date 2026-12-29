@@ -24,6 +24,8 @@ expected. To resume:
 1. Remove the `cnpg.io/hibernation` annotation (`cluster-paperclip-db.yaml`)
    and `suspend: true` (`scheduledbackup-paperclip-db.yaml`). Merge, and wait
    for `paperclip-db` to be healthy with 2 of 2 instances.
+   It starts on its internal CA certificate (`paperclip-db-server-tls`); once
+   healthy, delete the unused Secret `paperclip-db-server`.
 2. Set `replicas: 1` in `deployment.yaml`, after checking for a newer image.
 
 Resume the database before any Postgres major upgrade: a paused cluster can't
