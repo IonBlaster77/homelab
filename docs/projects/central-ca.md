@@ -1,6 +1,6 @@
 # Central internal CA
 
-**Status:** approved 2026-12-29. Step 1 live since 2026-12-29, step 2 in its PR. Task **#67** in the
+**Status:** approved 2026-12-29. Step 1 live since 2026-12-29, step 2 since 2026-12-30. Task **#67** in the
 homelab task list. Proposed 2026-12-04, corrected 2026-12-29 after research
 and local tests (see [What changed](#what-changed-on-2026-12-29)).
 Secrets (ESO, OpenBao) are a separate project:
