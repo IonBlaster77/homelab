@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 #
-# Rebuild patched Go images from their recipes (supply-chain/*.patch.yaml,
-# goRebuild section), on the cluster or on GitHub. Same recipe and steps either
+# Rebuild patched images from their recipes (supply-chain/*.patch.yaml), on the
+# cluster or on GitHub. Same recipe and steps either
 # way (docs/projects/image-patching.md, "Building on GitHub").
 #
 #   patch-go.sh local  <recipe>...   on the cluster, one at a time; works without
 #                                    internet only if every input is cached
 #   patch-go.sh github <recipe>...   on GitHub's runners, all at once; builds the
 #                                    recipes as pushed on the current branch
-#   patch-go.sh import <run id>...   bring a GitHub run's images into Harbor, which
+#   patch-go.sh import <run id>[:name,name]...
+#                                    bring a GitHub run's images (all, or only those
+#                                    recipes' that have finished) into Harbor, which
 #                                    copies them to GHCR (private, same digest);
 #                                    GitHub keeps them for 3 days
 #                                    DRY_RUN=1: download and check only
@@ -17,7 +19,7 @@
 # Nothing here deploys an image: that is a git change.
 set -euo pipefail
 where=${1:-} ; shift || true
-[ $# -gt 0 ] || { sed -n '3,19s/^# \{0,1\}//p' "$0"; exit 2; }
+[ $# -gt 0 ] || { sed -n '3,21s/^# \{0,1\}//p' "$0"; exit 2; }
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
 # A pod with crane and the build pods' Harbor login (registry-push), so the
@@ -58,21 +60,46 @@ case $where in
     gh workflow run patch-go.yml --ref "$branch" -f "recipes=$*"
     echo "started: gh run list --workflow patch-go.yml" ;;
   local)
-    for f in "$@"; do
+    branch=$(git branch --show-current)
+    # run <template> <name> <parameters as JSON>: one Workflow, wait for it, show its log
+    run() {
+      local w p
       while kubectl get workflows -n argo-builds --no-headers | grep -qE ' (Running|Pending) '; do sleep 10; done
-      n=$(basename "$f" .patch.yaml)
-      w=$(yq -o json "$f" | jq --arg n "$n" '
-        (.goRebuild | del(.results)) + {target: (.patched | sub("@.*"; ""))}
-        | {apiVersion: "argoproj.io/v1alpha1", kind: "Workflow",
-           metadata: {generateName: ("patch-go-" + $n + "-"), namespace: "argo-builds"},
-           spec: {workflowTemplateRef: {name: "patch-go"},
-                  arguments: {parameters: (to_entries | map({name: .key, value: (.value | tostring)}))}}}' \
+      w=$(jq -n --arg t "$1" --arg n "$2" --argjson p "$3" '
+        {apiVersion: "argoproj.io/v1alpha1", kind: "Workflow",
+         metadata: {generateName: ($t + "-" + $n + "-"), namespace: "argo-builds"},
+         spec: {workflowTemplateRef: {name: $t},
+                arguments: {parameters: ($p | to_entries | map({name: .key, value: (.value | tostring)}))}}}' \
         | kubectl create -o name -f -)
-      echo "$n: $w"
+      echo "$2: $w"
       until p=$(kubectl get -n argo-builds "$w" -o jsonpath='{.status.phase}') && [[ $p =~ ^(Succeeded|Failed|Error)$ ]]; do sleep 10; done
       kubectl logs -n argo-builds -l "workflows.argoproj.io/workflow=${w#*/}" -c main --tail=-1
-      echo "$n: $p"
+      echo "$2: $p"
       [ "$p" = Succeeded ]
+    }
+    for f in "$@"; do
+      n=$(basename "$f" .patch.yaml) r=$(yq -o json "$f") prev=
+      patched=$(jq -r '.patched | sub("@.*"; "")' <<<"$r")
+      mapfile -t stages < <(scripts/ci/patch-recipe-stages.sh "$f")
+      [ ${#stages[@]} -gt 0 ] || { echo "no build steps in $f" >&2; exit 1; }
+      for i in "${!stages[@]}"; do
+        s=${stages[i]} target=$patched last=true
+        [ $((i + 1)) -eq ${#stages[@]} ] || { target=$patched-step$((i + 1)); last=false; }
+        base=$(jq --arg t "$target" --arg w "$last" --arg s "$s" --arg p "$prev" '{target: $t, warmCache: $w}
+          + if $s == "osPatch" then {source: (.goRebuild.upstream // .source)} + (.osPatch | del(.method))
+            elif ($s | startswith("goRebuild")) then (.[$s] | del(.results)) + (if $p == "" then {} else {base: $p} end)
+            else {} end' <<<"$r")
+        case $s in
+          osPatch) if [ "$(jq -r '.osPatch.method // "copa"' <<<"$r")" = photon ]; then run patch-photon "$n" "$(jq '. + {push: true}' <<<"$base")"; else run patch-image "$n" "$base"; fi ;;
+          goRebuild*) run patch-go "$n" "$base" ;;
+          build | finish) # reads the folder from GitHub, as pushed on this branch
+            run build-image "$n" "$(jq -n --arg t "$target" --arg w "$last" --arg b "$branch" --arg c "$(dirname "$f")/$(jq -r --arg s "$s" '.[$s].context' <<<"$r")" \
+              --arg p "${prev:-$(jq -r '.goRebuild.upstream // .source' <<<"$r")}" \
+              '{image: ($t | sub(":[^:/]*$"; "")), tag: ($t | sub(".*:"; "")), warmCache: $w, revision: $b, context: $c, buildArg: ("build-arg:BASE=" + $p)}')" ;;
+        esac
+        prev=$target@$(crane digest "$target")
+      done
+      echo "in Harbor: $prev"
     done ;;
   import)
     H=registry.jupitertech.net/homelab
@@ -81,8 +108,13 @@ case $where in
     tmp=$(mktemp -d) pod=patch-go-import-$$
     trap 'rm -rf "$tmp"; [ -n "${DRY_RUN:-}" ] || kubectl delete pod -n argo-builds "$pod" --ignore-not-found --wait=false >/dev/null' EXIT
     [ -n "${DRY_RUN:-}" ] || import_pod "$pod"
-    for run in "$@"; do
-      gh run download "$run" --dir "$tmp/$run" --pattern 'image-*'
+    for arg in "$@"; do
+      run=${arg%%:*} want=
+      [ "$run" = "$arg" ] || want=${arg#*:}
+      # Four at a time: GitHub sends about 1 MB/s per connection.
+      gh api "repos/{owner}/{repo}/actions/runs/$run/artifacts?per_page=100" -q '.artifacts[] | select(.expired | not) | .name | select(startswith("image-"))' \
+        | { if [ -n "$want" ]; then grep -xE "image-(${want//,/|})"; else cat; fi; } \
+        | xargs -P 4 -I{} gh run download "$run" --name {} --dir "$tmp/$run/{}"
       for t in "$tmp/$run"/*/image.tar; do
         d=$(dirname "$t")
         tar -xf "$t" -C "$d"
