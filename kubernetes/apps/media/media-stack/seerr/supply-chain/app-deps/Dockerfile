@@ -14,7 +14,7 @@
 #   domutils-bridge.js adds back seven helpers that domutils 4 dropped.
 #   check-html.js must give the same output before and after.
 # - css-what 6 -> 8.1.0 (the same emails) and glob 10 -> 14.0.6 with minimatch
-#   11.0.8 (how the database library finds its files): their own copies too.
+#   11.0.10 (how the database library finds its files): their own copies too.
 # - cron-parser 4 -> 5.10.1 (when Seerr's jobs run): the two bridge files keep the
 #   names node-schedule calls. check-libs.js must give the same output, too.
 # - next 16.4.2 -> 16.4.5, axios 1.21 -> 1.22, semver: same major, swapped in place.
