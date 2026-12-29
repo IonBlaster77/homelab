@@ -17,6 +17,5 @@ build:
 results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 2}
-  after: {fixable: 0}
-  remaining: "none"
-check: "The worker logs no errors; new traces arrive"
+  after: {fixable: 0, fixableAnySeverity: 0}
+check: "The worker logs no errors; new traces arrive; repeating jobs keep running"

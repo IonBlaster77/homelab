@@ -1,7 +1,7 @@
 # We run a patched copy of this third-party image (web; the worker has its own,
 # langfuse-worker.patch.yaml): upstream's image with two libraries of its database
-# migration tool (Prisma) updated to the fixed releases (web/Dockerfile), and its web server rebuilt with two
-# more.
+# migration tool (Prisma) updated to the fixed releases, and its web server built
+# again from source with two more (web/Dockerfile).
 # Keep web and worker on the same Langfuse version.
 # How it works, how to re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest. Runs from the GHCR copy
@@ -19,6 +19,5 @@ build:
 results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 4}
-  after: {fixable: 2}
-  remaining: "domutils 3: compiled into the web server's own files, so only upstream can update it. The two affected functions are not used by Langfuse's email text"
+  after: {fixable: 0, fixableAnySeverity: 0}
 check: "The web pod starts (it runs the Prisma migrations first); /api/public/health ok; new traces arrive"
