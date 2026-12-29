@@ -25,6 +25,7 @@ resources:
   - statefulset-clickhouse.yaml
   - service-clickhouse.yaml
   # Postgres (CloudNativePG) with point-in-time recovery to RustFS
+  - certificate-langfuse-db.yaml
   - cluster-langfuse-db.yaml
   - podmonitor-langfuse-db.yaml
   - secret-langfuse-db-backup.sops.yaml

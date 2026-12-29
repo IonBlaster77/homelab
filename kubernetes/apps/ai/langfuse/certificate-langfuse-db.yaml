@@ -1,0 +1,41 @@
+# Server certificate for langfuse-db, from the homelab's internal CA
+# (docs/projects/central-ca.md, step 3).
+#
+# - Full .svc names only: one short name makes clients refuse the certificate.
+#   CloudNativePG and the standby check the CA, not the name.
+# - Server side only. The replication login keeps this cluster's own CA
+#   (langfuse-db-ca); never set clientCASecret to this Secret.
+# - cnpg.io/reload makes Postgres pick up a renewal without a restart.
+# - Sync wave -1: the Secret must exist before the Cluster refers to it.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: langfuse-db-server-tls
+  namespace: langfuse
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: langfuse-db-server-tls
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: homelab-internal
+  duration: 2160h
+  renewBefore: 720h
+  isCA: false
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  usages:
+    - server auth
+  dnsNames:
+    - langfuse-db-rw.langfuse.svc
+    - langfuse-db-rw.langfuse.svc.cluster.local
+    - langfuse-db-r.langfuse.svc
+    - langfuse-db-r.langfuse.svc.cluster.local
+    - langfuse-db-ro.langfuse.svc
+    - langfuse-db-ro.langfuse.svc.cluster.local
