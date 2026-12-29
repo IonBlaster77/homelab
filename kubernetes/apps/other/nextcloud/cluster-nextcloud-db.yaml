@@ -32,6 +32,12 @@ spec:
   # Promote the running standby for primary updates (seconds of downtime)
   # instead of restarting the primary pod in place.
   primaryUpdateMethod: switchover
+  # Server certificate from the internal CA (certificate-nextcloud-db.yaml).
+  # The Secret's ca.crt is the root, which the standby and the operator check
+  # against. To go back, remove this block: CNPG returns to its own certificate.
+  certificates:
+    serverTLSSecret: nextcloud-db-server-tls  # scan-secrets: reference
+    serverCASecret: nextcloud-db-server-tls  # scan-secrets: reference
   # Synchronous replication (2026-11-22, piloted on paperclip-db): commits wait
   # for the standby, so an unplanned failover can't drop acknowledged writes.
   # "preferred", not "required": with two instances "required" would block all
