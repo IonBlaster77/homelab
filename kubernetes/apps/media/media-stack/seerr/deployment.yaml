@@ -18,6 +18,16 @@ spec:
         app: seerr
         app.kubernetes.io/name: seerr
     spec:
+      # Prefer the workers, so a new image isn't downloaded onto a control plane's
+      # etcd disk.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       serviceAccountName: seerr
       automountServiceAccountToken: false
       # Pod Security restricted (MS-08): uid/gid 1000, no capabilities, the
@@ -32,7 +42,7 @@ spec:
       containers:
         - name: seerr
           # Our patched copy (supply-chain/seerr.patch.yaml): upstream without npm and with fixed libraries.
-          image: ghcr.io/ionblaster77/patched/seerr:v3.5.2-patched.20261230@sha256:5bbb97bd7bec23aee6c52b9f102f3d3db7049a8ceacfbee5956889aba15b4773
+          image: ghcr.io/ionblaster77/patched/seerr:v3.5.2-patched.20261230b@sha256:e2ee8eb3d53ae7010cee6258ff9d13bf8c15f1a04f70a237d5a9715f669f8308
           # What the image's CMD ("npm start") runs; npm isn't in our copy.
           args: ["node", "dist/index.js"]
           securityContext:
