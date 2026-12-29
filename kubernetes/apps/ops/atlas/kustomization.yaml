@@ -7,6 +7,7 @@ resources:
   - namespace.yaml
   - networkpolicy.yaml
   # Postgres (CloudNativePG) with point-in-time recovery to RustFS
+  - certificate-atlas-db.yaml
   - cluster-atlas-db.yaml
   - podmonitor-atlas-db.yaml
   - secret-atlas-db-backup.sops.yaml
