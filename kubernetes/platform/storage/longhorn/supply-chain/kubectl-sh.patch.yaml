@@ -58,6 +58,5 @@ finish:
 results:
   # Critical/High. No new findings introduced.
   before: {fixable: 5}
-  after: {fixable: 4}
-  remaining: "in the two unused programs; the final image (kubectl-sh/Dockerfile) has 0"
+  after: {fixable: 0, fixableAnySeverity: 0}
 check: "The hook job enable-recurring-jobs completes on the next longhorn sync"
