@@ -1,0 +1,41 @@
+# Server certificate for forgejo-db, from the homelab's internal CA
+# (docs/projects/central-ca.md, step 3).
+#
+# - Full .svc names only: one short name makes clients refuse the certificate.
+#   CloudNativePG and the standby check the CA, not the name.
+# - Server side only. The replication login keeps this cluster's own CA
+#   (forgejo-db-ca); never set clientCASecret to this Secret.
+# - cnpg.io/reload makes Postgres pick up a renewal without a restart.
+# - Sync wave -1: the Secret must exist before the Cluster refers to it.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: forgejo-db-server-tls
+  namespace: forgejo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: forgejo-db-server-tls
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: homelab-internal
+  duration: 2160h
+  renewBefore: 720h
+  isCA: false
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  usages:
+    - server auth
+  dnsNames:
+    - forgejo-db-rw.forgejo.svc
+    - forgejo-db-rw.forgejo.svc.cluster.local
+    - forgejo-db-r.forgejo.svc
+    - forgejo-db-r.forgejo.svc.cluster.local
+    - forgejo-db-ro.forgejo.svc
+    - forgejo-db-ro.forgejo.svc.cluster.local
