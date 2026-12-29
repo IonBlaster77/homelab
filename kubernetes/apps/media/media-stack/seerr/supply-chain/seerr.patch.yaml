@@ -22,5 +22,5 @@ build:
 results:
   # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 56}
-  after: {fixable: 0}
-check: "UI loads; /api/v1/status ok; requests list. Before rollout: old and new side by side answered the same and sent five identical emails to a local SMTP stub"
+  after: {fixable: 0, fixableAnySeverity: 0}
+check: "UI loads; /api/v1/status ok; requests list; the Download Sync job runs every minute (it repeats). Before rollout: old and new side by side answered the same and sent five identical emails to a local SMTP stub"
