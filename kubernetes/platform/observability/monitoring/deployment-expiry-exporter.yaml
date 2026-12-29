@@ -21,7 +21,7 @@ spec:
       annotations:
         # The script and items.json are read at start (items.json also every
         # run, but a ConfigMap volume update can lag); bump on either change.
-        monitoring/expiry-exporter-rev: "2026-12-03"
+        monitoring/expiry-exporter-rev: "2026-12-29"
     spec:
       serviceAccountName: expiry-exporter
       automountServiceAccountToken: false

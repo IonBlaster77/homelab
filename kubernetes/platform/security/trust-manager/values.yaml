@@ -1,0 +1,27 @@
+# Runs in its own namespace, not cert-manager's (the chart default). It may read
+# every Secret in its trust namespace, and cert-manager's holds the internal
+# signing CA key.
+app:
+  trust:
+    namespace: trust-manager
+  metrics:
+    service:
+      servicemonitor:
+        enabled: true
+        prometheusInstance: monitoring
+        interval: 60s
+        scrapeTimeout: 10s
+        labels:
+          release: monitoring
+# Only our own root is published, so the public CA package isn't needed.
+defaultPackage:
+  enabled: false
+# MS-17: pinned by digest; renovate.json groups it with the chart.
+image:
+  tag: "v0.26.0@sha256:783afe31d39f122a811b96ac3aedab9f358488088df21622ae5b057b4a38b5c2"
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
