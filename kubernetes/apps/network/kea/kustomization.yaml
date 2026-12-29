@@ -8,6 +8,7 @@ resources:
   - namespace.yaml
   - secret-db.sops.yaml
   - secret-db-grafana.sops.yaml
+  - certificate-kea-db.yaml
   - database.yaml
   - monitoring.yaml
   # kea-db's point-in-time-recovery backups to RustFS (Barman Cloud plugin)
