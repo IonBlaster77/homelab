@@ -1,0 +1,41 @@
+# We run a patched copy of this third-party image: upstream's image with its Go
+# program rebuilt from source with newer Go and libraries (patch-go). The image is
+# only that program on a static base, so there is no OS patch. How it works, how to
+# re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+#
+# Rollback: set the image in ../values.yaml back to upstreamImage and sync.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/jetstack/trust-manager:v0.26.0
+# Pulled for patching through Harbor's quay.io proxy cache
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/trust-manager:v0.26.0-patched.20261229
+patchedOn: "2026-12-29"
+patcher: "patch-go: /ko-app/trust-manager rebuilt from source"
+# The patch-go run (the template's parameters). scripts/ops/patch-go.sh runs it on
+# the cluster or on GitHub.
+goRebuild:
+  base: registry.jupitertech.net/quay/jetstack/trust-manager:v0.26.0@sha256:783afe31d39f122a811b96ac3aedab9f358488088df21622ae5b057b4a38b5c2
+  upstream: registry.jupitertech.net/quay/jetstack/trust-manager:v0.26.0@sha256:783afe31d39f122a811b96ac3aedab9f358488088df21622ae5b057b4a38b5c2
+  binary: /ko-app/trust-manager
+  repo: https://github.com/cert-manager/trust-manager.git
+  # Tag v0.26.0 (annotated); the commit is also in the binary (vcs.revision)
+  commit: "d2b8e492c7a99bc69a85fb6ca666ea960c60cecf"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.3@sha256:e519d3b0a5b285e5aa53ab9eef02bc6bbb9cb04608389b743a136a9ce75f0d1e
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /src
+  # Go stamps the tag and commit into the binary.
+  prepare: |
+    git init -q .
+    git fetch -q --depth 1 https://github.com/cert-manager/trust-manager.git refs/tags/v0.26.0:refs/tags/v0.26.0
+    test "$(git rev-parse 'v0.26.0^{commit}')" = d2b8e492c7a99bc69a85fb6ca666ea960c60cecf
+    git reset -q d2b8e492c7a99bc69a85fb6ca666ea960c60cecf
+  # ko's command, with the flags from make/00_mod.mk
+  build: |
+    go build -tags= -trimpath -ldflags "-s -w -X github.com/cert-manager/trust-manager/internal/version.AppVersion=v0.26.0 -X github.com/cert-manager/trust-manager/internal/version.GitCommit=d2b8e492c7a99bc69a85fb6ca666ea960c60cecf" -o /tmp/trust-manager ./cmd/trust-manager
+  output: /tmp/trust-manager
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0
+  # Upstream's unit tests (make test-unit)
+  test: go test ./cmd/... ./pkg/...
+  sourceDateEpoch: "1793101433"
