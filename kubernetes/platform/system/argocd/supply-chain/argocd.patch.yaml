@@ -13,8 +13,8 @@
 # Upstream release: scan it first; go back to upstream if it has the fixes.
 upstreamImage: quay.io/argoproj/argocd:v3.6.7
 source: registry.jupitertech.net/quay/argoproj/argocd:v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
-patched: registry.jupitertech.net/homelab/patched/argocd:v3.6.7-patched.20261228b@sha256:c4d375670df5d115e6d20f7e744b09de82493ee18a54efa328e90b69a719de81
-patchedOn: "2026-12-28"
+patched: registry.jupitertech.net/homelab/patched/argocd:v3.6.7-patched.20261230
+patchedOn: "2026-12-30"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
 build:

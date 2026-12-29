@@ -7,18 +7,57 @@
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/kubectl-sh, same digest).
 # Rollback: git revert (back to the two upstream images).
-# New kubectl version: update both FROM digests in kubectl-sh/Dockerfile, run
-# build-image, and update `patched` and the hook in the same PR. Keep kubectl
+# New kubectl version: update goRebuild (commit, tag, dates), rebuild with
+# scripts/ops/patch-go.sh, and update the hook in the same PR. Keep kubectl
 # within one minor of the cluster's Kubernetes (scripts/ci/client-skew.sh).
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: registry.k8s.io/kubectl:v1.36.8
 sourceProxy: registry.jupitertech.net/k8s
-patched: registry.jupitertech.net/homelab/patched/kubectl-sh:v1.36.8-patched.20261226@sha256:fff34ec05ca8b6213776ad0a552715bcbb929fa7d5ded4a2551d6bbe72c9c7ce
-patchedOn: "2026-12-26"
-patcher: "build-image supply-chain/kubectl-sh/Dockerfile (Alpine 3.25.1, apk upgrade; kubectl rebuilt by patch-go, kubectl-v136.patch.yaml)"
+patched: registry.jupitertech.net/homelab/patched/kubectl-sh:v1.36.8-patched.20261230
+patchedOn: "2026-12-30"
+patcher: "patch-go: /bin/kubectl (Trivy 0.77.0)"
+# kubectl only: upstream's image also holds go-runner and kube-log-runner, which
+# nothing here runs. The final image leaves them out.
+goRebuild:
+  base: registry.jupitertech.net/k8s/kubectl:v1.36.8@sha256:77966e0fd3e051675279e947dd669df39ed9875f46ca4a0320a99e0d20c5f7e3
+  upstream: registry.jupitertech.net/k8s/kubectl:v1.36.8@sha256:77966e0fd3e051675279e947dd669df39ed9875f46ca4a0320a99e0d20c5f7e3
+  binary: /bin/kubectl
+  repo: https://github.com/kubernetes/kubernetes.git
+  commit: "1abd67dc4ffb0df7ceec088d2235ed34f0e2f398"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.11@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3
+  workdir: /go/src/k8s.io/kubernetes
+  prepare: |
+    git init -q .
+    git fetch -q --depth 1 https://github.com/kubernetes/kubernetes.git refs/tags/v1.36.8:refs/tags/v1.36.8
+    test "$(git rev-parse 'v1.36.8^{commit}')" = 1abd67dc4ffb0df7ceec088d2235ed34f0e2f398
+    git reset -q 1abd67dc4ffb0df7ceec088d2235ed34f0e2f398
+    cat > /tmp/kube-version <<'V'
+    KUBE_GIT_COMMIT='1abd67dc4ffb0df7ceec088d2235ed34f0e2f398'
+    KUBE_GIT_TREE_STATE='clean'
+    KUBE_GIT_VERSION='v1.36.8'
+    KUBE_GIT_MAJOR='1'
+    KUBE_GIT_MINOR='36'
+    V
+  build: |
+    export FORCE_HOST_GO=y KUBE_GIT_VERSION_FILE=/tmp/kube-version KUBE_BUILD_PLATFORMS=linux/amd64
+    SOURCE_DATE_EPOCH=$(date -u -d 2026-12-08T22:12:22Z +%s) make all WHAT=cmd/kubectl
+    cp "$(find _output -type f -name kubectl | head -1)" /tmp/
+  output: /tmp/kubectl
+  cgo: "0"
+  fixes: golang.org/x/net@v0.64.0 go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0
+  test: go test -short -timeout 15m ./cmd/kubectl/... k8s.io/kubectl/... k8s.io/cli-runtime/...
+  sourceDateEpoch: "1796768212"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "all pass on both builds"
+    builtOn: GitHub
+# The final image: kubectl alone on a clean base.
+finish:
+  context: kubectl-sh
 results:
-  # Critical/High fixable findings, Trivy 0.77.0. Before: alpine/k8s 1.37.4
-  # (165) plus rancher/kubectl v1.36.2 (27).
-  before: {fixable: 192}
-  after: {fixable: 0}
+  # Critical/High. No new findings introduced.
+  before: {fixable: 5}
+  after: {fixable: 4}
+  remaining: "in the two unused programs; the final image (kubectl-sh/Dockerfile) has 0"
 check: "The hook job enable-recurring-jobs completes on the next longhorn sync"

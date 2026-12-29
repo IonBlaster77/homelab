@@ -75,6 +75,10 @@ spec:
       # Dockerfile, or for testing this template before a push credential exists.
       - name: push
         value: "true"
+      # One build argument, "build-arg:<name>=<value>". scripts/ops/patch-go.sh
+      # passes the image a patched copy is built on (BASE) this way.
+      - name: buildArg
+        value: "build-arg:NONE="
   templates:
     - name: warm-ghcr
       steps:
@@ -103,6 +107,7 @@ spec:
           # BuildKit clones the git context itself, so there is no separate
           # checkout step. Public repo, so no git credential is needed.
           - --opt=context={{inputs.parameters.repo}}#{{inputs.parameters.revision}}:{{inputs.parameters.context}}
+          - --opt={{workflow.parameters.buildArg}}
           - --output=type=image,name={{inputs.parameters.image}}:{{inputs.parameters.tag}},push={{inputs.parameters.push}}
         env:
           # Drops the nested per-build process sandbox. Still wanted alongside

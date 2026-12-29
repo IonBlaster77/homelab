@@ -17,10 +17,11 @@
 upstreamImage: ghcr.io/getsops/sops:v3.13.3-alpine
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:ae501277bf742f1662e0f881f43dd8fd6798b489a8058e921dbf6cda597140ea
-patched: registry.jupitertech.net/homelab/patched/sops:v3.13.3-alpine-patched.20261225@sha256:a45bcd68e6d1c4ab626736aa11cae9db484a063955406db714483256e60e89af
-patchedOn: "2026-12-25"
+patched: registry.jupitertech.net/homelab/patched/sops:v3.13.3-alpine-patched.20261230
+patchedOn: "2026-12-30"
 patcher: "copa v0.15.0 (OS packages, 2026-12-22), then patch-go: /usr/local/bin/sops rebuilt from source (Trivy 0.77.0)"
 # The patch-go run, exactly as submitted (the template's parameters).
+osPatch: {}
 goRebuild:
   base: registry.jupitertech.net/homelab/patched/sops:v3.13.3-alpine-patched.20261222@sha256:b1acf3efe553efb013c6db61f62c697da9250ecefa3cb208edd9ad6cdac69224
   upstream: registry.jupitertech.net/ghcr/getsops/sops:v3.13.3-alpine@sha256:ae501277bf742f1662e0f881f43dd8fd6798b489a8058e921dbf6cda597140ea
@@ -38,7 +39,7 @@ goRebuild:
     go build -trimpath -mod=readonly -ldflags "-s -w -X github.com/getsops/sops/v3/version.Version=3.13.3" -o /out/sops ./cmd/sops
   output: /out/sops
   cgo: "0"
-  fixes: golang.org/x/crypto@v0.60.0 golang.org/x/text@v0.44.0 golang.org/x/net@v0.64.0 github.com/go-jose/go-jose/v4@v4.1.6 google.golang.org/grpc@v1.83.2
+  fixes: golang.org/x/crypto@v0.60.0 golang.org/x/text@v0.44.0 golang.org/x/net@v0.64.0 github.com/go-jose/go-jose/v4@v4.1.6 google.golang.org/grpc@v1.83.2 go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0 go.opentelemetry.io/otel/sdk@v1.47.0
   test: go test -timeout 5m ./...
   sourceDateEpoch: "1784783294"
   results:
