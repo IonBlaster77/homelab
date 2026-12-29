@@ -32,7 +32,7 @@ argo-cd:
     # no access to our private copy.
     image:
       repository: ghcr.io/ionblaster77/patched/argocd
-      tag: v3.6.7-patched.20261228b@sha256:c4d375670df5d115e6d20f7e744b09de82493ee18a54efa328e90b69a719de81
+      tag: v3.6.7-patched.20261230@sha256:772594d3f89012aa65a2a9f262becb4b6c7fbbd5340252c02a98aeab797839d1
     # Chart 10's default, set explicitly. Ingress-only NetworkPolicies per
     # component: repo-server (8081) only from server/controller/notifications/
     # applicationset, redis only from server/repo-server/controller (Dex is
@@ -240,7 +240,7 @@ argo-cd:
             memory: 96Mi
           limits:
             memory: 512Mi
-        image: ghcr.io/ionblaster77/patched/argocd:v3.6.7-patched.20261228b@sha256:c4d375670df5d115e6d20f7e744b09de82493ee18a54efa328e90b69a719de81
+        image: ghcr.io/ionblaster77/patched/argocd:v3.6.7-patched.20261230@sha256:772594d3f89012aa65a2a9f262becb4b6c7fbbd5340252c02a98aeab797839d1
         command: [/var/run/argocd/argocd-cmp-server]
         securityContext:
           readOnlyRootFilesystem: true
@@ -299,7 +299,7 @@ argo-cd:
             memory: 128Mi
           limits:
             memory: 512Mi
-        image: ghcr.io/ionblaster77/patched/argocd:v3.6.7-patched.20261228b@sha256:c4d375670df5d115e6d20f7e744b09de82493ee18a54efa328e90b69a719de81
+        image: ghcr.io/ionblaster77/patched/argocd:v3.6.7-patched.20261230@sha256:772594d3f89012aa65a2a9f262becb4b6c7fbbd5340252c02a98aeab797839d1
         command: [/var/run/argocd/argocd-cmp-server]
         securityContext:
           readOnlyRootFilesystem: true
