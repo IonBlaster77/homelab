@@ -10,7 +10,7 @@ image:
   # 7482c7fdea7301b0b48b52a954a9bde5c88870118a6d7ac83993c23af8671cec
   registry: ghcr.io
   repository: ionblaster77/patched/nextcloud
-  tag: "35.0.4-fpm-alpine-patched.20261227@sha256:1389f3c5998965fb7dfce752f7ca5daf22cedaf979295205b1336ee0afe2e7b4"
+  tag: "35.0.4-fpm-alpine-patched.20261230@sha256:82336080bd474a270cfc769155795e47b31d24e2412297c2098e15b45c58b9ed"
   flavor: fpm-alpine
 
 # nginx serves static files and passes PHP to FPM on 127.0.0.1:9000. The
@@ -187,6 +187,15 @@ nextcloud:
       #!/bin/sh
       set -eu
       occ() { php /var/www/html/occ "$@"; }
+      # Nextcloud runs from the volume, and the image's files are copied there
+      # only for a new Nextcloud version. Our patched image has newer bundled
+      # libraries at the same version (supply-chain/php-libs), so copy those
+      # too, in either direction (a rollback puts upstream's back).
+      src=/usr/src/nextcloud dst=/var/www/html
+      if cmp -s $src/version.php $dst/version.php && ! cmp -s $src/3rdparty/composer/installed.json $dst/3rdparty/composer/installed.json; then
+        echo "copying the image's bundled libraries"
+        rsync -rlD --delete $src/3rdparty/ $dst/3rdparty/
+      fi
       if occ status --output=json | grep -q '"installed":true'; then
         # Background jobs come from the CronJob below, not from page loads.
         occ background:cron
