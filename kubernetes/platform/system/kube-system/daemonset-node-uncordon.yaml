@@ -33,7 +33,7 @@ spec:
               cpu: 10m
               memory: 16Mi
           # Patched copy: supply-chain/kubectl.patch.yaml
-          image: ghcr.io/ionblaster77/patched/kubectl:v1.37.4-patched.20261226@sha256:7c9c58ebb84493c2bd5ab75e41f6dc46834fd21d909cb81988913adcdceaf7f2
+          image: ghcr.io/ionblaster77/patched/kubectl:v1.37.4-patched.20261230@sha256:53206d3a06d4edff4c878526dc0eb61dca937cc3d5946ea8e84a84120d0fce47
           command: ["kubectl", "uncordon"]
           args: ["$(NODE_NAME)"]
           env:
