@@ -7,6 +7,7 @@ resources:
   - objectstore-arr-dashboard-db.yaml
   # Postgres (CloudNativePG) with point-in-time recovery to RustFS, on 17 for
   # 2.25 (see cluster-arr-dashboard-pg17.yaml)
+  - certificate-arr-dashboard-pg17.yaml
   - cluster-arr-dashboard-pg17.yaml
   - podmonitor-arr-dashboard-pg17.yaml
   - objectstore-arr-dashboard-db-pg17.yaml
