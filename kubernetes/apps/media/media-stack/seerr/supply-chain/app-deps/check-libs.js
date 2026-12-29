@@ -21,6 +21,10 @@ const rule = new schedule.RecurrenceRule(); rule.minute = [0, 20, 40]; rule.seco
 console.log('rule', new Date(rule.nextInvocationDate(start).getTime()).toISOString());
 const { importClassesFromDirectories } = require(P + 'typeorm/util/DirectoryExportedClassesLoader');
 (async () => {
+  // A job must keep running: three times, two seconds apart, with a next run planned.
+  const n = await new Promise((done) => { let i = 0; const t = setTimeout(() => done(i), 12000); const j = schedule.scheduleJob('*/2 * * * * *', () => { if (++i === 3) { clearTimeout(t); done(j.nextInvocation() ? 'ok' : 'no next run'); j.cancel(); } }); });
+  console.log('repeats', n);
+  if (n !== 'ok') { console.error('jobs do not repeat', n); process.exit(1); }
   for (const dir of ['/app/dist/entity/**/*.js', '/app/dist/migration/postgres/**/*.js', '/app/dist/subscriber/**/*.js', '/app/dist/none/*.js'])
     console.log(dir, (await importClassesFromDirectories({ log() {} }, [dir])).map((c) => c.name).join(' '));
   process.exit(0);
