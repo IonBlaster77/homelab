@@ -13,7 +13,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329
 source: registry.jupitertech.net/ghcr/linuxserver/sonarr:4.0.20.3014-ls329@sha256:44b06045a98bc1f237b9ffefc4b28dab64cb29305e4a2a94875ae93b5224e4cc
-patched: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20261230
+patched: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20261230b
 patchedOn: "2026-12-30"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
