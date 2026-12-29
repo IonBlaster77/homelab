@@ -23,6 +23,7 @@ resources:
   - secret-ghcr-push.sops.yaml
   # Read-only GHCR login (Harbor ghcr proxy; same token in talos/*.yaml)
   - secret-ghcr-pull.sops.yaml
+  - certificate-harbor-db.yaml
   - cluster-harbor-db.yaml
   - podmonitor-harbor-db.yaml
   # harbor-db's point-in-time-recovery backups to RustFS (Barman Cloud plugin)
