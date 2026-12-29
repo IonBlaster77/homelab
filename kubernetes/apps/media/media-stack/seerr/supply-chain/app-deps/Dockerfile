@@ -27,7 +27,7 @@ RUN --mount=type=bind,source=check-html.js,target=/app/check-html.js --mount=typ
 FROM ${BASE} AS libs
 USER root
 WORKDIR /new
-RUN npm init -y >/dev/null && npm install --ignore-scripts --no-audit --no-fund --save-exact domutils@4.1.2 parse5@8.1.1 css-what@8.1.0 glob@14.0.6 minimatch@11.0.8 cron-parser@5.10.1 && npm ls --all && rm -f node_modules/.package-lock.json
+RUN npm init -y >/dev/null && npm install --ignore-scripts --no-audit --no-fund --save-exact domutils@4.1.2 parse5@8.1.1 css-what@8.1.0 glob@14.0.6 minimatch@11.0.10 cron-parser@5.10.1 && npm ls --all && rm -f node_modules/.package-lock.json
 
 FROM ${BASE}
 USER root
