@@ -35,6 +35,12 @@ spec:
     limits:
       memory: 256Mi
   primaryUpdateMethod: switchover
+  # Server certificate from the internal CA (certificate-arr-dashboard-pg17.yaml).
+  # The Secret's ca.crt is the root, which the standby and the operator check
+  # against. To go back, remove this block: CNPG returns to its own certificate.
+  certificates:
+    serverTLSSecret: arr-dashboard-pg17-server-tls
+    serverCASecret: arr-dashboard-pg17-server-tls
   # Synchronous replication, same as every other cluster (see
   # paperclip-db): "preferred", never "required" with two instances.
   postgresql:
