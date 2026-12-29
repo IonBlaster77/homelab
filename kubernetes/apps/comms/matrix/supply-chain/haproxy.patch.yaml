@@ -11,7 +11,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/library/haproxy:3.5.2-alpine
 source: registry.jupitertech.net/dockerhub/library/haproxy:3.5.2-alpine@sha256:18fa3042158162bc4864a6bd2a2f21e39eb3f3bf612ecc0733c9727c05aff3ca
-patched: registry.jupitertech.net/homelab/patched/haproxy:3.5.2-alpine-patched.20261229
+patched: registry.jupitertech.net/homelab/patched/haproxy:3.5.2-alpine-patched.20261229@sha256:305ebb5ebe8e23fbf60f59937c45d261c93a90da3291f855a9adb8771a4c9531
 patchedOn: "2026-12-29"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
 osPatch: {}
