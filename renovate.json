@@ -418,7 +418,7 @@
       "groupName": "cert-manager"
     },
     {
-      "description": "trust-manager: the chart and its image (pinned by digest in values.yaml, MS-17) must move together.",
+      "description": "trust-manager: the chart and its patched image (supply-chain/trust-manager.patch.yaml) must move together.",
       "matchFileNames": ["kubernetes/platform/security/trust-manager/**"],
       "groupName": "trust-manager"
     },

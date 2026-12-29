@@ -17,6 +17,7 @@ Policy does in a Windows domain. Public certificates don't need it.
 | `bundle.yaml` | The root certificate and where it goes |
 | `values.yaml` | Chart settings |
 | `kustomization.yaml` | Chart, plus patches: P-384 key, liveness probe, no pruning of the CRD |
+| `supply-chain/` | Recipe for the patched image we run ([image-patching](../../../../docs/projects/image-patching.md)) |
 | `networkpolicy.yaml` | Default deny; API server and Prometheus only |
 
 ## Use it in an app

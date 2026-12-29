@@ -9,9 +9,9 @@
 upstreamImage: quay.io/jetstack/trust-manager:v0.26.0
 # Pulled for patching through Harbor's quay.io proxy cache
 sourceProxy: registry.jupitertech.net/quay
-patched: registry.jupitertech.net/homelab/patched/trust-manager:v0.26.0-patched.20261229
+patched: registry.jupitertech.net/homelab/patched/trust-manager:v0.26.0-patched.20261229@sha256:7e36399a3c78f8bc323d62b4ebd240e51396bcd006f7735f3d5d81288e1bdeb8
 patchedOn: "2026-12-29"
-patcher: "patch-go: /ko-app/trust-manager rebuilt from source"
+patcher: "patch-go: /ko-app/trust-manager rebuilt from source (Trivy 0.77.0)"
 # The patch-go run (the template's parameters). scripts/ops/patch-go.sh runs it on
 # the cluster or on GitHub.
 goRebuild:
@@ -39,3 +39,12 @@ goRebuild:
   # Upstream's unit tests (make test-unit)
   test: go test ./cmd/... ./pkg/...
   sourceDateEpoch: "1793101433"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary (sha256 b28d64d7...)"
+    tests: "all pass on both builds"
+    builtOn: GitHub
+results:
+  # No new findings introduced.
+  before: {fixable: 7, fixableAnySeverity: 12}
+  after: {fixable: 0, fixableAnySeverity: 0}
+check: "Local kube-apiserver, the chart's own RBAC and this folder's Bundle: the root reaches old and new namespaces, and a deleted or edited copy is put back"

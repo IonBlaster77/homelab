@@ -16,9 +16,12 @@ app:
 # Only our own root is published, so the public CA package isn't needed.
 defaultPackage:
   enabled: false
-# MS-17: pinned by digest; renovate.json groups it with the chart.
+# Patched copy: supply-chain/trust-manager.patch.yaml. Rollback:
+# quay.io/jetstack/trust-manager
+# v0.26.0@sha256:783afe31d39f122a811b96ac3aedab9f358488088df21622ae5b057b4a38b5c2
 image:
-  tag: "v0.26.0@sha256:783afe31d39f122a811b96ac3aedab9f358488088df21622ae5b057b4a38b5c2"
+  repository: ghcr.io/ionblaster77/patched/trust-manager
+  tag: "v0.26.0-patched.20261229@sha256:7e36399a3c78f8bc323d62b4ebd240e51396bcd006f7735f3d5d81288e1bdeb8"
 resources:
   requests:
     cpu: 10m
