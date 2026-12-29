@@ -13,6 +13,7 @@ directory, so run them from anywhere.
 | `lh-replicas.sh <volume> <count>` | **yes** | Set a Longhorn volume's replica count, wait until healthy |
 | `lh-reclaim.sh <ns> <pvc>` | **yes** | Give a volume's freed space back to Longhorn: remove all its snapshots, purge, then trim (backups on the NAS are untouched) |
 | `harbor-ghcr-replication.sh` | **yes** (Harbor) | Set up Harbor's copy of its own patched images (`homelab/patched/harbor-*`) to GHCR and the GHCR logins; `ENABLE=1`, `RUN=1` (copy matching images now), `STATUS=1` |
+| `harbor-image-test/run.sh` | test pod only | Test new patched Harbor images on a throwaway Harbor beside the real one, and compare its answers with the images in use |
 | `talos-upgrade-node.sh <node> <ip>` | **yes** | Upgrade one node with a power cycle, print a health summary |
 | `wait-node-settled.sh <node> [minutes]` | no | Wait for Longhorn volumes and Cilium health, then check etcd and pods |
 
