@@ -9,8 +9,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: quay.io/cilium/tetragon:v1.8.0
 sourceProxy: registry.jupitertech.net/quay
-patched: registry.jupitertech.net/homelab/patched/tetragon:v1.8.0-patched.20261228@sha256:3b60d336a00ccb57e3f50ea7c32ce2217e3e79292e68df6230187e7ceb94b13d
-patchedOn: "2026-12-28"
+patched: registry.jupitertech.net/homelab/patched/tetragon:v1.8.0-patched.20261230@sha256:6903c886d500ae216f6fef1b344425f3ba84465c3008ce0028659849630cd4fd
+patchedOn: "2026-12-30"
 patcher: "patch-image (OS packages), then patch-go: tetragon, tetra, gops (Trivy 0.77.0)"
 osPatch:
   pkgTypes: os
@@ -28,10 +28,11 @@ goRebuild:
     test "$(git -C /gops rev-parse HEAD)" = a2d8f7790eac63a6668583a060cb45903410a91b
   build: |
     make VERSION=v1.8.0 TARGET_ARCH=amd64 tetragon tetra
-    cd /gops && go build -ldflags="-s -w" .
+    # The patched build (it has /res/go.mod.orig) also raises gops' own library.
+    cd /gops && { [ ! -f /res/go.mod.orig ] || { go get golang.org/x/sys@v0.44.0; go mod tidy; }; } && go build -ldflags="-s -w" .
   output: tetragon tetra /gops/gops
   cgo: "0"
-  fixes: golang.org/x/net@v0.64.0
+  fixes: golang.org/x/net@v0.64.0 go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0
   # Tests that load BPF can't run in the build sandbox; they fail in both builds.
   test: go test -timeout 3m ./cmd/... ./pkg/...
   # The upstream image's created time (2026-10-30T15:19:22Z)
@@ -44,6 +45,5 @@ results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   # After the OS packages: 6.
   before: {fixable: 19}
-  after: {fixable: 0}
-  remaining: "1 Medium (otel/trace), 1 Low (x/sys)"
+  after: {fixable: 0, fixableAnySeverity: 0}
 check: "agents 2/2 with 0 restarts, no BPF load errors, events from every node in Loki"
