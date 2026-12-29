@@ -17,5 +17,6 @@ build:
 results:
   # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 3}
-  after: {fixable: 0}
-check: "status.php says installed, no maintenance; occ status; cron runs"
+  after: {fixable: 0, fixableAnySeverity: 1}
+  remaining: "1 Low: webauthn-lib 4 (the fix is a new major version)"
+check: "status.php says installed, no maintenance; occ status; cron runs; 3rdparty/composer/installed.json on the volume is the image's. The admin overview lists the swapped files as not matching"
