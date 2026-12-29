@@ -9,6 +9,8 @@ resources:
   - rbac-coredns.yaml
   - service-kube-dns.yaml
   - daemonset-coredns.yaml
+  # Temporary: the newest patched CoreDNS, on talos4 only
+  - daemonset-coredns-canary.yaml
   # node-uncordon: uncordons each node when it comes back up
   - serviceaccount-node-uncordon.yaml
   - clusterrole-node-uncordon.yaml

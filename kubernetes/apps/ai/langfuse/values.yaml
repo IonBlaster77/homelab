@@ -10,7 +10,7 @@ langfuse:
       # Our patched copy (supply-chain/langfuse.patch.yaml). Keep it on the
       # worker's version: an update needs a new patched copy, or upstream's image.
       repository: ghcr.io/ionblaster77/patched/langfuse
-      tag: "4.106.0-patched.20261228b@sha256:900c79946e06d5fe01d6c989f9a6aa1749157ccf78cd82a717f7cb145d565ae4"
+      tag: "4.106.0-patched.20261230@sha256:29689911ceaf090450cb7f2eea1f5e657c2b94504b5ee02c807a0431f424df6b"
     resources:
       requests:
         cpu: 150m
@@ -54,7 +54,7 @@ langfuse:
       # Our patched copy (supply-chain/langfuse-worker.patch.yaml). Same version
       # as web.
       repository: ghcr.io/ionblaster77/patched/langfuse-worker
-      tag: "4.106.0-patched.20261228@sha256:f0a78bb5faca7f85dc33476948934c2e6e0ce69b87d1a33ce765809a2689e988"
+      tag: "4.106.0-patched.20261230@sha256:bf8391be15e54d159660c80725d47866e1ecceca038125f2123e1cf7f6d667c9"
     resources:
       requests:
         cpu: 150m
@@ -95,6 +95,17 @@ langfuse:
     readOnlyRootFilesystem: true
     capabilities:
       drop: [ALL]
+
+  # Prefer the workers, so a new image isn't downloaded onto a control plane's
+  # etcd disk.
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
 
   extraVolumes:
     - name: tmp

@@ -1,6 +1,7 @@
 # We run a patched copy of this third-party image (web; the worker has its own,
 # langfuse-worker.patch.yaml): upstream's image with two libraries of its database
-# migration tool (Prisma) updated to the fixed releases (prisma-effect/Dockerfile).
+# migration tool (Prisma) updated to the fixed releases, and its web server built
+# again from source with two more (web/Dockerfile).
 # Keep web and worker on the same Langfuse version.
 # How it works, how to re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest. Runs from the GHCR copy
@@ -10,14 +11,13 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/langfuse/langfuse:4.106.0
 source: registry.jupitertech.net/dockerhub/langfuse/langfuse:4.106.0@sha256:f5d2dcdb0aed496dd70d8fc38838e14742507de3ad3b8c0b9e136a91048e8a39
-patched: registry.jupitertech.net/homelab/patched/langfuse:4.106.0-patched.20261228b@sha256:900c79946e06d5fe01d6c989f9a6aa1749157ccf78cd82a717f7cb145d565ae4
-patchedOn: "2026-12-28"
+patched: registry.jupitertech.net/homelab/patched/langfuse:4.106.0-patched.20261230@sha256:29689911ceaf090450cb7f2eea1f5e657c2b94504b5ee02c807a0431f424df6b
+patchedOn: "2026-12-30"
 patcher: "the folder below, on GitHub"
 build:
-  context: prisma-effect
+  context: web
 results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 4}
-  after: {fixable: 2}
-  remaining: "domutils 3: compiled into the web server's own files, so only upstream can update it. The two affected functions are not used by Langfuse's email text"
+  after: {fixable: 0, fixableAnySeverity: 0}
 check: "The web pod starts (it runs the Prisma migrations first); /api/public/health ok; new traces arrive"

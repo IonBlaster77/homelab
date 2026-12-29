@@ -58,6 +58,15 @@ spec:
       labels:
         k8s-app: kube-dns
     spec:
+      # Temporary: talos4 runs only the trial copy (daemonset-coredns-canary.yaml).
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: [talos4]
       automountServiceAccountToken: true
       containers:
         - args:
@@ -152,7 +161,6 @@ spec:
   # No minReadySeconds: with maxSurge the DaemonSet controller doesn't recheck when
   # that wait ends, so the rollout stalls on every node (seen 2026-12-28).
   updateStrategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+    # Temporary, was RollingUpdate with maxSurge 1, maxUnavailable 0: so that the
+    # talos4 exclusion above doesn't restart DNS on the other five nodes.
+    type: OnDelete
