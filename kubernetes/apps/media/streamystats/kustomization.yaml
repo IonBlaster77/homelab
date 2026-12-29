@@ -7,6 +7,7 @@ resources:
   - namespace.yaml
   - secret.sops.yaml
   # Database: Postgres (CloudNativePG) with point-in-time recovery to RustFS
+  - certificate-streamystats-db.yaml
   - cluster-streamystats-db.yaml
   - podmonitor-streamystats-db.yaml
   - secret-streamystats-db-backup.sops.yaml
