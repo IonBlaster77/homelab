@@ -1325,7 +1325,8 @@ config:
     # Kyverno policy results, as recorded by the Atlas collector
     # (kubernetes/apps/ops/atlas). Counts are violations: one policy failing
     # on one workload (Pods and ReplicaSets folded up to their Deployment,
-    # CronJob, CNPG Cluster...). Kyverno is audit-only, so nothing is blocked.
+    # CronJob, CNPG Cluster...). Most policies only report; the Kyverno README
+    # lists the ones that block.
     - Compliance:
         - Pod Security, baseline:
             id: compliance-pss-baseline-card
@@ -1422,7 +1423,7 @@ config:
                   format: number
         - Cryptography:
             id: compliance-cryptography-card
-            description: Certificate key sizes, post-quantum TLS on the Gateway
+            description: cert-manager key sizes, post-quantum TLS on the Gateway
             href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/manifest-standards.md
             icon: mdi-key-chain
             widget:
@@ -1432,6 +1433,23 @@ config:
               mappings:
                 - field: data.result.0.value.1
                   label: Violations
+                  format: number
+        # Certificates no Kyverno policy can see: MS-25 only checks cert-manager
+        # Certificate objects. From the cert-inventory exporter (monitoring),
+        # same key-size rule, every TLS Secret plus the live endpoints. No
+        # "or vector(0)": if the exporter is down the card must not show 0.
+        - Weak certificates:
+            id: compliance-weak-certs-card
+            description: RSA under 3072, P-256 or Ed25519 — includes certs apps make themselves
+            href: https://github.com/IonBlaster77/homelab/blob/main/docs/projects/manifest-standards.md
+            icon: mdi-certificate-outline
+            widget:
+              type: customapi
+              url: "http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query?query=sum(cert_inventory_key_compliant%20%3D%3D%20bool%200)%20%2B%20sum(cert_inventory_endpoint_key_compliant%20%3D%3D%20bool%200)"
+              refreshInterval: 120000
+              mappings:
+                - field: data.result.0.value.1
+                  label: Certificates
                   format: number
         - Checks passing:
             id: compliance-score-card
