@@ -1,0 +1,43 @@
+# trust-manager: copies the homelab's internal root certificate into every
+# namespace, so apps can check who they are talking to. The upstream chart plus
+# this folder (the Bundle) in one app. See README.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: trust-manager
+  namespace: argocd
+  annotations:
+    # Required with ServerSideApply below, or Argo CD shows phantom OutOfSync.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: homelab
+  source:
+    repoURL: https://github.com/IonBlaster77/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/platform/security/trust-manager
+    plugin:
+      name: sops-kustomize-v1.0
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: trust-manager
+  syncPolicy:
+    automated:
+      # The CRD and the Bundle are marked Prune=false in this folder: losing
+      # either deletes the root certificate from every namespace.
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/warn: restricted
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    # First install: the Bundle can be refused until cert-manager has put the
+    # CA into the webhook configuration.
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m

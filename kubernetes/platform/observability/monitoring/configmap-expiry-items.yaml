@@ -4,6 +4,9 @@
 # so the pod picks it up on the next sync. Things already in Prometheus
 # (cert-manager certificates) don't belong here; the admin client certs are
 # reported by scripts/renew-client-certs.sh --report.
+# internal-*-ca-renew-by are deadlines, not expiry dates: anything a CA signs
+# must not outlive it, so they are its expiry minus the lifetime of what it signs
+# (signing CA 2028-12-28 minus 90 days, root 2036-12-26 minus 2 years).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -23,5 +26,11 @@ data:
        "runbook": "docs/runbooks/client-cert-renewal.md"},
       {"item": "kubernetes-ca", "kind": "ca", "renews": "manual",
        "expires": "2036-01-20T12:10:09Z",
-       "runbook": "docs/runbooks/client-cert-renewal.md"}
+       "runbook": "docs/runbooks/client-cert-renewal.md"},
+      {"item": "internal-signing-ca-renew-by", "kind": "ca", "renews": "manual",
+       "expires": "2028-09-28",
+       "runbook": "docs/runbooks/internal-ca.md"},
+      {"item": "internal-root-ca-renew-by", "kind": "ca", "renews": "manual",
+       "expires": "2034-12-26",
+       "runbook": "docs/runbooks/internal-ca.md"}
     ]

@@ -1,6 +1,6 @@
 # Central internal CA
 
-**Status:** approved 2026-12-29, step 1 in progress. Task **#67** in the
+**Status:** approved 2026-12-29. Step 1 live since 2026-12-29, step 2 in its PR. Task **#67** in the
 homelab task list. Proposed 2026-12-04, corrected 2026-12-29 after research
 and local tests (see [What changed](#what-changed-on-2026-12-29)).
 Secrets (ESO, OpenBao) are a separate project:
@@ -67,7 +67,7 @@ separate CAs, also run by cert-manager or the app: anything used as a login
   Secret drops the old root the moment a new one appears. When the root
   changes, publish old and new together until every certificate is reissued.
 - **Leaf defaults:** ECDSA P-384, `rotationPolicy: Always`, 90 days,
-  `usages: [server auth]`.
+  renewed 30 days before expiry (`renewBefore: 720h`), `usages: [server auth]`.
 
 ### Rules for certificates from `homelab-internal`
 

@@ -24,7 +24,12 @@ agent: it asks for the root key's passphrase.
 6. Merge the `homelab-internal` ClusterIssuer, then
    `kubectl get clusterissuer homelab-internal` shows Ready.
 
-## Renew the signing CA (before 2 years, or if it leaked)
+## Renew the signing CA (90 days before it expires, or if it leaked)
+
+Certificates last 90 days and stop working the moment the signing CA expires,
+even if they have time left.
+The root needs the same: replace it 2 years early. Both deadlines are in
+`configmap-expiry-items.yaml` and alert 30 days ahead.
 
 cert-manager doesn't do this, and doesn't reissue certificates when it
 changes.
@@ -33,7 +38,7 @@ changes.
 2. `scripts/internal-ca.sh signing --replace`
 3. Reissue every certificate from it, one app at a time:
    `cmctl renew -n <namespace> <certificate>`
-4. Update the expiry item and delete `root.key.enc` again.
+4. Update the `renew-by` expiry item and delete `root.key.enc` again.
 
 Clients trust the root, so they need no change. After a **leak**, the old
 signing CA still verifies until it expires: there is no revocation here. If

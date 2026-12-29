@@ -1,0 +1,41 @@
+# The homelab's internal root certificate (public; the key is in Bitwarden),
+# copied into every namespace as ConfigMap `homelab-internal-root`, key
+# `ca.crt`. Made with scripts/internal-ca.sh; docs/runbooks/internal-ca.md.
+#
+# Roots only: never add the signing CA. A fixed copy on purpose, not a
+# reference to an issued Secret: when the root is replaced, list the old and the
+# new one here until every certificate is reissued.
+#
+# SHA-256 fingerprint:
+#   B9:1B:FD:71:E1:17:03:35:14:50:1F:D9:2F:F0:89:09:9C:52:DD:16:D3:BA:F0:87:EF:3F:75:53:94:63:B3:B5
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: homelab-internal-root
+  annotations:
+    # After the Deployment is healthy: its webhook checks this object.
+    argocd.argoproj.io/sync-wave: "1"
+    # The CRD comes from this same app.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false
+spec:
+  sources:
+    - inLine: |
+        -----BEGIN CERTIFICATE-----
+        MIICDzCCAZWgAwIBAgIUQ2LPIzHD5aaJbkdUS7XtKsxlUOIwCgYIKoZIzj0EAwMw
+        NTEQMA4GA1UECgwHaG9tZWxhYjEhMB8GA1UEAwwYSG9tZWxhYiBJbnRlcm5hbCBS
+        b290IENBMB4XDTI2MTIyOTA5MzgwOVoXDTM2MTIyNjA5MzgwOVowNTEQMA4GA1UE
+        CgwHaG9tZWxhYjEhMB8GA1UEAwwYSG9tZWxhYiBJbnRlcm5hbCBSb290IENBMHYw
+        EAYHKoZIzj0CAQYFK4EEACIDYgAEU2tZxQkH8MHK3pyPwEMlIEFJE8v6Wr8PHtX0
+        xx3n1cIT35GwBsmNbXW3sCbx+fuyhkeZRt9peB7A0nz4cBoX+LfEzoLkzq1XwzUS
+        QuAtixOgpfpJoT/mkk+iYnDg5zpMo2YwZDAdBgNVHQ4EFgQUSikG8oOxvBXEzuUw
+        ZrOMpDeNrdUwHwYDVR0jBBgwFoAUSikG8oOxvBXEzuUwZrOMpDeNrdUwEgYDVR0T
+        AQH/BAgwBgEB/wIBATAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwMDaAAwZQIw
+        PN1mY4/yJoHbNH12AHAJeRRyxz8PhZX52y4cYHArEMcKAbUvKTepWfZEe6aJBjoO
+        AjEA4uYRVJI4PBVAZat2hZUscdxNtNdm8DplEn6rc11z3R/NBWgtawTLoCAJXMnb
+        dIDe
+        -----END CERTIFICATE-----
+  target:
+    configMap:
+      key: ca.crt
+    # Empty selector: every namespace.
+    namespaceSelector: {}

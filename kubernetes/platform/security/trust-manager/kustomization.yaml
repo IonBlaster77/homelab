@@ -1,0 +1,66 @@
+# Renders the trust-manager chart (helmCharts, needs the plugin's --enable-helm)
+# plus this folder's own manifests. app.yaml is deliberately NOT listed: it is
+# picked up by the root app.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: trust-manager
+    repo: https://charts.jetstack.io
+    version: v0.26.0
+    releaseName: trust-manager
+    namespace: trust-manager
+    valuesFile: values.yaml
+    includeCRDs: true
+resources:
+  - bundle.yaml
+  - networkpolicy.yaml
+patches:
+  # MS-25: the chart has no value for the key and would get RSA 2048.
+  - target:
+      kind: Certificate
+      name: trust-manager
+    patch: |-
+      apiVersion: cert-manager.io/v1
+      kind: Certificate
+      metadata:
+        name: trust-manager
+      spec:
+        duration: 2160h
+        renewBefore: 720h
+        privateKey:
+          algorithm: ECDSA
+          size: 384
+        usages:
+          - server auth
+  # MS-07: the chart has no liveness value. /healthz is on the readiness port.
+  - target:
+      kind: Deployment
+      name: trust-manager
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: trust-manager
+      spec:
+        template:
+          spec:
+            containers:
+              - name: trust-manager
+                livenessProbe:
+                  httpGet:
+                    path: /healthz
+                    port: 6060
+                  initialDelaySeconds: 15
+                  periodSeconds: 20
+                  timeoutSeconds: 5
+  # Deleting the CRD would delete the Bundle, and with it every copy.
+  - target:
+      kind: CustomResourceDefinition
+      name: bundles.trust.cert-manager.io
+    patch: |-
+      apiVersion: apiextensions.k8s.io/v1
+      kind: CustomResourceDefinition
+      metadata:
+        name: bundles.trust.cert-manager.io
+        annotations:
+          argocd.argoproj.io/sync-options: Prune=false,Delete=false
