@@ -67,7 +67,7 @@ spec:
           # Our Copacetic-patched copy of ghcr.io/home-assistant/home-assistant:2026.12.3 (OS packages,
           # fixed Python libraries, no tempio tool; fixable Critical/High 242 -> 1). Upstream, results, rollback:
           # supply-chain/home-assistant.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.3-patched.20261228@sha256:d95b31ca8acf904a2c267c26a41e8ef7397f42d1357d53533ab0ef9b5d0ac0d3
+          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.4-patched.20261229@sha256:07be1ebcd57a0bc9e457bbcf7fcfdf3641c418876520d98cc15c47a83bb359d8
           command:
             - /bin/sh
             - -c
@@ -99,7 +99,7 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
-          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.3-patched.20261228@sha256:d95b31ca8acf904a2c267c26a41e8ef7397f42d1357d53533ab0ef9b5d0ac0d3
+          image: ghcr.io/ionblaster77/patched/home-assistant:2026.12.4-patched.20261229@sha256:07be1ebcd57a0bc9e457bbcf7fcfdf3641c418876520d98cc15c47a83bb359d8
           ports:
             - name: http
               containerPort: 8123
