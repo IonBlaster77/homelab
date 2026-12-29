@@ -4,8 +4,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: registry.k8s.io/autoscaling/vpa-recommender:1.8.1
 sourceProxy: registry.jupitertech.net/k8s
-patched: registry.jupitertech.net/homelab/patched/vpa-recommender:1.8.1-patched.20261226@sha256:5961e8cbe5ca807df24976db16fb241a9432d90ad80db2310348179756c70cd3
-patchedOn: "2026-12-26"
+patched: registry.jupitertech.net/homelab/patched/vpa-recommender:1.8.1-patched.20261230@sha256:cc06af5f045fdbd38a260ca1388c698a36b95ddc7eded76717239b23a5a2e756
+patchedOn: "2026-12-30"
 patcher: "patch-go: /recommender (Trivy 0.77.0)"
 goRebuild:
   base: registry.jupitertech.net/k8s/autoscaling/vpa-recommender:1.8.1@sha256:edf874b830984d1df9d60f839874eba42de3465051922b929754edc42ea0f69b
@@ -20,14 +20,17 @@ goRebuild:
     go build -C pkg/recommender -ldflags="-s" -o /tmp/recommender
   output: /tmp/recommender
   cgo: "0"
-  fixes: golang.org/x/net@v0.64.0
+  fixes: golang.org/x/net@v0.64.0 go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0
   test: go test ./pkg/recommender/... ./common/...
   sourceDateEpoch: "1792566876"
   results:
     asIsRebuild: "byte-identical to upstream's binary"
     tests: "all pass on both builds"
     builtOn: GitHub
+# The final image: the program alone on a current base (certificates, time zones).
+finish:
+  context: vpa-recommender
 results:
   # Critical/High. No new findings introduced.
   before: {fixable: 8}
-  after: {fixable: 0}
+  after: {fixable: 0, fixableAnySeverity: 0}
