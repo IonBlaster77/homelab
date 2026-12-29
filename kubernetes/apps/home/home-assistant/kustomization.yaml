@@ -8,6 +8,7 @@ resources:
   - namespace.yaml
   # Recorder database: Postgres (CloudNativePG) with point-in-time recovery
   # to RustFS
+  - certificate-home-assistant-db.yaml
   - cluster-home-assistant-db.yaml
   - podmonitor-home-assistant-db.yaml
   - secret-home-assistant-db-backup.sops.yaml
