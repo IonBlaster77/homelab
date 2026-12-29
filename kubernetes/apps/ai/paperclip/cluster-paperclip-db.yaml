@@ -36,6 +36,12 @@ spec:
   # Promote the running standby for primary updates (seconds of downtime)
   # instead of restarting the primary pod in place.
   primaryUpdateMethod: switchover
+  # Server certificate from the internal CA (certificate-paperclip-db.yaml).
+  # The Secret's ca.crt is the root, which the standby and the operator check
+  # against. To go back, remove this block: CNPG returns to its own certificate.
+  certificates:
+    serverTLSSecret: paperclip-db-server-tls  # scan-secrets: reference
+    serverCASecret: paperclip-db-server-tls  # scan-secrets: reference
   # Synchronous replication pilot (2026-11-22): a commit returns only once the
   # standby has flushed it, so an unplanned failover (primary node crash or
   # power loss) can't drop acknowledged writes. Planned switchovers are
