@@ -18,12 +18,14 @@ spec:
         app: seerr
         app.kubernetes.io/name: seerr
     spec:
-      # Workers only: pulling the image on a control plane can stall etcd's disk.
+      # Prefer the workers, so a new image isn't downloaded onto a control plane's
+      # etcd disk.
       affinity:
         nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
                   - key: node-role.kubernetes.io/control-plane
                     operator: DoesNotExist
       serviceAccountName: seerr
