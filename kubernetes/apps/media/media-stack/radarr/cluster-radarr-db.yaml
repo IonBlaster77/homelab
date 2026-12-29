@@ -32,6 +32,12 @@ spec:
     limits:
       memory: 256Mi
   primaryUpdateMethod: switchover
+  # Server certificate from the internal CA (certificate-radarr-db.yaml).
+  # The Secret's ca.crt is the root, which the standby and the operator check
+  # against. To go back, remove this block: CNPG returns to its own certificate.
+  certificates:
+    serverTLSSecret: radarr-db-server-tls  # scan-secrets: reference
+    serverCASecret: radarr-db-server-tls  # scan-secrets: reference
   # Synchronous replication, same as every other cluster (see
   # paperclip-db): "preferred", never "required" with two instances.
   postgresql:
