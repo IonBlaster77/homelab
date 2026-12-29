@@ -1,7 +1,8 @@
 # The plugin's two TLS certificates (CNPG operator <-> plugin). The chart's own
 # copies are switched off in values.yaml because it can't set the key type and
 # defaults to RSA 2048 (MS-25). Same names, Secrets and settings as the chart's;
-# only the key differs. Compare with the chart's templates when upgrading it.
+# only the key and the renewal window (30 days before expiry, chart: 15) differ.
+# Compare with the chart's templates when upgrading it.
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
@@ -11,7 +12,7 @@ metadata:
 spec:
   commonName: barman-cloud-client
   duration: 2160h
-  renewBefore: 360h
+  renewBefore: 720h
   isCA: false
   issuerRef:
     group: cert-manager.io
@@ -35,7 +36,7 @@ spec:
   dnsNames:
     - barman-cloud
   duration: 2160h
-  renewBefore: 360h
+  renewBefore: 720h
   isCA: false
   issuerRef:
     group: cert-manager.io
