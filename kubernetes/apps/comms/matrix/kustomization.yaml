@@ -9,6 +9,7 @@ resources:
   - secret-matrix-db-mas.sops.yaml
   - secret-matrix-mas-upstream.sops.yaml
   - secret-matrix-alertbot.sops.yaml
+  - certificate-matrix-db.yaml
   - cluster-matrix-db.yaml
   - database-mas.yaml
   - podmonitor-matrix-db.yaml
