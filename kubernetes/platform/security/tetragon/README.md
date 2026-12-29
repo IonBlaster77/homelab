@@ -5,8 +5,8 @@ itself: which program, with which arguments, as which user, started by what. It
 watches from the node's kernel through eBPF, so apps need no changes. **It only records.** There are no
 TracingPolicies here, and blocking would need one.
 
-**Status: all workers** (since 2026-12-28) **and two control
-planes**: talos2 (added late 2026-12-28) and talos1 (2026-12-30). talos3, the etcd leader, comes last.
+**Status: all six nodes.** Workers since 2026-12-28, talos2 late that day, talos1 and
+talos3 on 2026-12-30.
 
 | | |
 |---|---|
@@ -43,7 +43,7 @@ planes**: talos2 (added late 2026-12-28) and talos1 (2026-12-30). talos3, the et
   is stored as typed, and Loki has no login. Known gap: `-e "TOKEN=a b"` as one
   quoted argument hides only the part before the space.
 
-## Checks before adding the other control planes
+## Health checks
 
 After about a day on the workers. First 17 minutes on talos5: about 700 events a
 minute, 5.5 KB each before compression, none dropped, agent at 304 MiB:
@@ -58,8 +58,8 @@ minute, 5.5 KB each before compression, none dropped, agent at 304 MiB:
 | Loki memory | Grafana, `loki-0` (1.0 of 2 GiB on 2026-12-28) | Stays below ~1.6 GiB: pattern detection also reads these events |
 | Drops | `tetragon_export_ratelimit_events_dropped_total` | Rare; otherwise deny the noisy program, not its namespace |
 
-Then the control planes one at a time (etcd shares their disk). They have no
-taint: the affinity in `values.yaml` is what keeps the agent off them.
+The control planes were added one at a time, because etcd shares their disk. They
+have no taint: a new one must be added to the affinity in `values.yaml`.
 
 ## Gotchas
 
