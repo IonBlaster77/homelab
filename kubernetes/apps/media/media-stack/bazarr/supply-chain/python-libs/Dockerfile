@@ -3,7 +3,7 @@
 # beautifulsoup4 4.15, which accepts any version) goes from 2.10 to 4: its fixes
 # are in new majors only, and check-select.py must give the same output with
 # both. pip runs in a throwaway stage.
-ARG BASE=registry.jupitertech.net/ghcr/linuxserver/bazarr:v1.6.3-ls378@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa
+ARG BASE=registry.jupitertech.net/ghcr/linuxserver/bazarr:v1.6.3-ls379@sha256:492fc7168d647b0e01d4b1ebe4189f5d860aa67f58672cb91ea92bfd450831d9
 FROM ${BASE} AS libs
 RUN /lsiopy/bin/pip install --no-cache-dir --no-deps --no-compile --only-binary :all: --target /new dnspython==2.9.2 oauthlib==4.0.1 semver==3.1.3 soupsieve==4.1.6 && rm -rf /new/bin
 FROM ${BASE} AS before
