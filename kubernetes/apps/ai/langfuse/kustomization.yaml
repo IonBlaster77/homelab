@@ -40,7 +40,7 @@ resources:
   # Nightly deletion of traces older than 30 days (retention is Enterprise-only)
   - serviceaccount-trace-retention.yaml
   - cronjob-trace-retention.yaml
-  # LAN access through the Gateway (Cloudflare Access + Authentik come later)
+  # LAN access through the Gateway (Cloudflare Access comes later)
   - httproute.yaml
   - referencegrant.yaml
 patches:

@@ -49,6 +49,21 @@ langfuse:
         - name: LANGFUSE_INIT_PROJECT_SECRET_KEY
           valueFrom:
             secretKeyRef: {name: langfuse-secrets, key: init-project-secret-key}
+        # "Sign in with Authentik". The other half is Authentik's blueprint
+        # (security/authentik/configmap-blueprint-langfuse.yaml). Sign-up stays
+        # off, so it only works for an Authentik user whose email matches an
+        # existing Langfuse user: ALLOW_ACCOUNT_LINKING joins the two. That is
+        # safe because only Authentik admins can use the application. Email and
+        # password still work, for when Authentik is down.
+        - name: AUTH_AUTHENTIK_CLIENT_ID
+          value: langfuse
+        - name: AUTH_AUTHENTIK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef: {name: langfuse-secrets, key: oidc-client-secret}
+        - name: AUTH_AUTHENTIK_ISSUER
+          value: https://auth.jupitertech.net/application/o/langfuse
+        - name: AUTH_AUTHENTIK_ALLOW_ACCOUNT_LINKING
+          value: "true"
   worker:
     image:
       # Our patched copy (supply-chain/langfuse-worker.patch.yaml). Same version

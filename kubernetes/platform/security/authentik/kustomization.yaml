@@ -23,6 +23,9 @@ resources:
   - service-radius.yaml
   # Logins Authentik puts in front of other apps
   - configmap-blueprint-longhorn.yaml
+  # Apps that sign in through Authentik (OIDC)
+  - configmap-blueprint-langfuse.yaml
+  - secret-oidc-langfuse.sops.yaml
   - httproute.yaml
   - referencegrant.yaml
   - networkpolicy.yaml

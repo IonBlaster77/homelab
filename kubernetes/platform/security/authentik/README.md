@@ -27,6 +27,7 @@ Gateway, so Authentik is only involved for apps that use it themselves.
 | `cluster-authentik-db.yaml`, `podmonitor-authentik-db.yaml`, `secret-authentik-db.sops.yaml` | Its PostgreSQL (CNPG, 2 instances) and metrics |
 | `httproute.yaml`, `referencegrant.yaml` | `auth.jupitertech.net` via the Gateway, for LAN access (remote access arrives through cloudflared directly) |
 | `configmap-blueprint-longhorn.yaml` | Blueprint: the Longhorn login (proxy provider, application, admins only, embedded outpost). It lists every proxy provider on the outpost, so add new ones there |
+| `configmap-blueprint-langfuse.yaml`, `secret-oidc-langfuse.sops.yaml` | Blueprint: the Langfuse login (OIDC provider, application, admins only) and its client secret, which `values.yaml` hands to the worker |
 | `service-ldap.yaml`, `service-radius.yaml` | LoadBalancers on 10.77.20.61 (LDAP) and .62 (RADIUS), for outposts that don't exist yet |
 | `networkpolicy.yaml` | Default deny, plus what each part connects to. Its header has the emergency undo |
 
