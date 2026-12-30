@@ -2,7 +2,7 @@
 
 **Status:** approved 2026-12-29. Step 1 live since 2026-12-29, step 2 since 2026-12-30.
 Step 3 live since 2026-12-30 on all 18 databases (Paperclip's is paused and picks
-its certificate up when it resumes). Task **#67** in the
+its certificate up when it resumes). Step 4 live since 2026-12-31 on all 18. Task **#67** in the
 homelab task list. Proposed 2026-12-04, corrected 2026-12-29 after research
 and local tests (see [What changed](#what-changed-on-2026-12-29)).
 Secrets (ESO, OpenBao) are a separate project:
@@ -84,7 +84,7 @@ separate CAs, also run by cert-manager or the app: anything used as a login
 | Certificates | Plan |
 |---|---|
 | CNPG server (18) | `homelab-internal` |
-| CNPG replication logins (18) | Own CA per cluster. CNPG 1.31 makes P-384 for new clusters only; deleting the old Secrets makes it issue new ones |
+| CNPG replication logins (18) | Own CA per cluster. P-384 on all 18 since 2026-12-31 (CNPG 1.31 makes P-384 for new clusters only; deleting the old Secrets made it issue new ones) |
 | MCP servers Hermes calls | `homelab-internal`: infra-mcp first |
 | Argo CD and Longhorn LAN addresses | `homelab-internal`, optional |
 | Prometheus operator webhook | Already cert-manager; leave |
