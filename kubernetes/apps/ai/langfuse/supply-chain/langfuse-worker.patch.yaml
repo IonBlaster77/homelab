@@ -7,9 +7,9 @@
 # Rollback: set the image back to upstreamImage (digest below) and sync.
 # Upstream release: scan it first; go back to upstream if it has the fix.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: docker.io/langfuse/langfuse-worker:4.106.0
-source: registry.jupitertech.net/dockerhub/langfuse/langfuse-worker:4.106.0@sha256:56bec8a199cd9905d38c5e00dfa374f5af272835672bca7e8c0db3577f74506f
-patched: registry.jupitertech.net/homelab/patched/langfuse-worker:4.106.0-patched.20261230@sha256:bf8391be15e54d159660c80725d47866e1ecceca038125f2123e1cf7f6d667c9
+upstreamImage: docker.io/langfuse/langfuse-worker:4.107.0
+source: registry.jupitertech.net/dockerhub/langfuse/langfuse-worker:4.107.0@sha256:467b96c616678026c4a73021a60f653fe04eba3d9e0f1ab4bac3cbd645f63818
+patched: registry.jupitertech.net/homelab/patched/langfuse-worker:4.107.0-patched.20261230@sha256:89b8d5c8fc8363bc2b7d1f059b1ef8e24a55d03b296c516aabb4753d8b4005d5
 patchedOn: "2026-12-30"
 patcher: "the folder below, on GitHub"
 build:
