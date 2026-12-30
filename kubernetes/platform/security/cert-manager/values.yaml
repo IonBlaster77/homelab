@@ -53,8 +53,11 @@ tolerations:
     effect: "NoSchedule"
 webhook:
   image:
-    repository: quay.io/jetstack/cert-manager-webhook
-    tag: "v1.22.0@sha256:22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b"
+    # Our patched copy (supply-chain/cert-manager-webhook.patch.yaml). Rollback:
+    # quay.io/jetstack/cert-manager-webhook v1.22.0@sha256:
+    # 22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b
+    repository: ghcr.io/ionblaster77/patched/cert-manager-webhook
+    tag: "v1.22.0-patched.20261231@sha256:c24c8db49d5190abd0fa27b383b7cc97c79ac779faf343c5252fb2e60291a735"
   # MS-14: the webhook reads its serving Secret through the API.
   automountServiceAccountToken: true
   # ~26 MiB typical, 62 MiB peak
