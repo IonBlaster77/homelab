@@ -8,7 +8,7 @@ spec:
   selector:
     app: infra-mcp
   ports:
-    - name: http
+    - name: https
       port: 8000
       targetPort: 8000
       protocol: TCP

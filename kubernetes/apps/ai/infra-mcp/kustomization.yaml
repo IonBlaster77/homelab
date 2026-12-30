@@ -9,6 +9,7 @@ resources:
   - clusterrole.yaml
   - clusterrolebinding.yaml
   - secret.sops.yaml
+  - certificate.yaml
   - configmap.yaml
   - deployment.yaml
   - service.yaml

@@ -217,7 +217,10 @@ data:
         # pod holds real (if read-only) infra visibility, so it gets both
         # layers crawl4ai/searxng use: NetworkPolicy ingress scoped to this
         # pod specifically, plus this bearer token on top.
-        url: "http://infra-mcp.infra-mcp.svc.cluster.local:8000/mcp"
+        url: "https://infra-mcp.infra-mcp.svc.cluster.local:8000/mcp"
+        # Our own CA's root (trust-manager), for this server only. Everything
+        # else Hermes calls keeps using the public roots.
+        ssl_verify: /etc/homelab-ca/ca.crt
         headers:
           Authorization: "Bearer ${INFRA_MCP_AUTH_TOKEN}"
         sampling:

@@ -8,7 +8,7 @@ Every tool call is written to stdout as a JSON audit line.
 
 | | |
 |---|---|
-| **URL** | None. Hermes uses `infra-mcp.infra-mcp.svc:8000` in-cluster (bearer token); deliberately not on the Gateway |
+| **URL** | None. Hermes uses `https://infra-mcp.infra-mcp.svc.cluster.local:8000/mcp` in-cluster (bearer token); deliberately not on the Gateway |
 | **Image** | `python:3.14-slim`; `server.py` comes from the ConfigMap, and `talosctl` and `hubble` are downloaded at pinned versions at start |
 | **Namespace** | `infra-mcp` (PSA `restricted`) |
 | **Storage** | None (emptyDir home) |
@@ -25,6 +25,7 @@ Every tool call is written to stdout as a JSON audit line.
 | `clusterrole.yaml` | `infra-mcp-read`: get/list/watch only, on an explicit list of resources |
 | `clusterrolebinding.yaml` | Binds that role to the ServiceAccount |
 | `secret.sops.yaml` | `infra-mcp-secret`: the MCP bearer token and a talosconfig (SOPS/age encrypted) |
+| `certificate.yaml` | HTTPS certificate from our own CA, `homelab-internal` |
 | `configmap.yaml` | `entrypoint.sh` (installs deps, fetches CLIs) and `server.py` (the MCP tools) |
 | `deployment.yaml` | The server, as UID 1000 |
 | `service.yaml` | ClusterIP on 8000 |
@@ -40,6 +41,10 @@ Every tool call is written to stdout as a JSON audit line.
   and public internet on 80/443 with private ranges excluded.
 - **Two locks on ingress:** the network policy admits only the Hermes pod,
   and the server also checks a bearer token.
+- **HTTPS only** (TLS 1.3), so the token and results aren't readable on the
+  wire. Hermes checks the certificate against our own root
+  ([central-ca](../../../../docs/projects/central-ca.md)). `server.py` looks
+  for a renewed certificate every 5 minutes; no restart needed.
 
 ## Gotchas
 

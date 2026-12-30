@@ -9,7 +9,7 @@ hosted LLM APIs and uses the rest of `kubernetes/apps/ai/` as its tools:
 | Web search | [searxng](../searxng/) | MCP bridge, bearer token |
 | Read a URL | [crawl4ai](../crawl4ai/) | MCP over SSE, bearer token |
 | Interactive browser | [playwright-mcp](../playwright-mcp/) | MCP over HTTP |
-| Cluster/infra status (read-only) | [infra-mcp](../infra-mcp/) | MCP over HTTP, bearer token |
+| Cluster/infra status (read-only) | [infra-mcp](../infra-mcp/) | MCP over HTTPS (internal CA), bearer token |
 | Terminal / code execution | [research-worker](../research-worker/) | `terminal.backend: ssh` |
 
 | | |

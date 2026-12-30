@@ -20,7 +20,7 @@ spec:
         # Bump when configmap-mcp-servers.yaml changes: the fragment is only
         # merged into config.yaml by an initContainer, so a ConfigMap edit
         # alone never reaches the running pod.
-        hermes/config-fragment-rev: "2026-11-21-gpt6-models"
+        hermes/config-fragment-rev: "2026-12-30-infra-mcp-https"
         # Bump when a configmap-skill-*.yaml changes: skills are subPath
         # mounts, which never update in a running pod.
         hermes/skills-rev: "2026-12-14-alert-triage-1.5.0"
@@ -525,6 +525,10 @@ spec:
                 path: research-worker-key
         - name: research-worker-key-staged
           emptyDir: {}
+        # The internal root, put in every namespace by trust-manager.
+        - name: homelab-ca
+          configMap:
+            name: homelab-internal-root
         - name: skill-alert-triage
           configMap:
             name: hermes-skill-alert-triage
@@ -677,6 +681,10 @@ spec:
             - name: research-worker-key-staged
               mountPath: /home/hermes/.ssh/research-worker-key
               subPath: research-worker-key
+              readOnly: true
+            # Root for infra-mcp's HTTPS (ssl_verify in configmap-mcp-servers.yaml).
+            - name: homelab-ca
+              mountPath: /etc/homelab-ca
               readOnly: true
             # Repo-managed skills (configmap-skill-*.yaml), placed inside the
             # PVC-backed skills tree. Restart the pod to update.
