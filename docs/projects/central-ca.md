@@ -100,7 +100,7 @@ separate CAs, also run by cert-manager or the app: anything used as a login
 | 1 | Admin runs `scripts/internal-ca.sh`; then ClusterIssuer `homelab-internal`. Nothing uses it yet | Issuer Ready; a test certificate verifies against the root; a public name, a short name and a login certificate are refused | None: no consumers |
 | 2 | trust-manager + `Bundle` with the root; root and signing CA in the expiry items | ConfigMap in every namespace, root only | Low |
 | 3 | CNPG server certificates, one cluster at a time, least important first. Fresh backups first. Label the Secret `cnpg.io/reload` | Cluster healthy, replica streaming, app connects, `cert_inventory_*` shows P-384 | Medium |
-| 4 | CNPG replication logins to P-384 | Replica streaming after the reissue; expect brief connection errors, no restart | Medium |
+| 4 | CNPG replication logins to P-384, with `scripts/ops/cnpg-reissue-logins.sh`, one cluster at a time | Replica streaming after the reissue; expect brief connection errors, no restart | Medium |
 | 5 | Clients to `sslmode=verify-full`, one app per PR. CNPG's generated `host` is a short name, so set the full one | App healthy; a wrong CA fails | Medium |
 | 6 | Kyverno webhooks to cert-manager | Policies still answer; dry runs refused as before | Medium: webhooks |
 | 7 | Kyverno rules (Audit first): `homelab-internal` is for server certificates with full names, and every CNPG cluster sets `serverTLSSecret` | Reports, Homepage card | None |
