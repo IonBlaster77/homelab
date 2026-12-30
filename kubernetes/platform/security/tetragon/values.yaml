@@ -12,12 +12,6 @@ affinity:
             - key: kubernetes.io/hostname
               operator: In
               values: [talos1, talos2, talos3]
-# Trial from 2026-12-30: the image below runs on talos5 only. A node takes it when
-# its pod is deleted, so the others keep v1.8.0-patched.20261228 until then.
-# Remove this block after the trial: the rest then roll one at a time.
-updateStrategy:
-  type: OnDelete
-
 # The chart default tolerates every taint.
 tolerations: []
 
