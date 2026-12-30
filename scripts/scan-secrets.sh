@@ -21,7 +21,9 @@
 # WHAT IS IGNORED (not secrets)
 #   - SOPS-encrypted files (ENC[AES256_GCM...] / a sops: block)
 #   - empty values                e.g.  password: ""
-#   - template / env references   e.g.  {{VAR}}, ${VAR}, $VAR, $__env{VAR}, !env_var VAR
+#   - template / env references   e.g.  {{VAR}}, ${VAR}, $VAR, $__env{VAR}, !env_var VAR,
+#     and Authentik blueprints' !Env SOME_NAME (the name alone, no default)
+#     or a !Find of a certificate by its name
 #   - reference-style keys that name a secret rather than contain one:
 #     secretName, secretKeyRef, existingSecret, privateKeySecretRef, ...
 #   - a line explicitly marked `# scan-secrets: reference` whose value is a
@@ -61,6 +63,11 @@ is_placeholder() {
   esac
   # Pure numbers (ports, sizes, TTLs) are never credentials.
   printf '%s' "$v" | grep -qE '^[0-9]+$' && return 0
+  # Authentik blueprints read a variable with !Env NAME. Only a bare
+  # UPPER_SNAKE name: !Env [NAME, default] could carry a real value.
+  printf '%s' "$v" | grep -qE '^!Env [A-Z][A-Z0-9]*(_[A-Z0-9]+)+$' && return 0
+  # ... and look up a signing certificate stored in Authentik by its name.
+  printf '%s' "$v" | grep -qE '^!Find \[authentik_crypto\.certificatekeypair, \[name, [A-Za-z -]+\]\]$' && return 0
   # Documented fill-me-in placeholders.
   printf '%s' "$v" | grep -qiE '^(changeme|change_me|replaceme|replace_me|todo|tbd|xxx+|your[_-])' && return 0
   return 1

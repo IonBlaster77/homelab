@@ -37,6 +37,7 @@ global:
 blueprints:
   configMaps:
     - authentik-blueprint-longhorn
+    - authentik-blueprint-langfuse
 
 server:
   # MS-15/MS-14: its own ServiceAccount (serviceaccount-authentik-server.yaml),
@@ -107,6 +108,13 @@ worker:
   # automountServiceAccountToken field.
   serviceAccountName: authentik
   automountServiceAccountToken: true
+  # Client secrets the blueprints read with !Env (only the worker applies them).
+  env:
+    - name: LANGFUSE_OIDC_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: authentik-oidc-langfuse
+          key: client-secret
   # Same as server (see there).
   containerSecurityContext:
     runAsNonRoot: true
