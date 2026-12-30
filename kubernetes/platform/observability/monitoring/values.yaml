@@ -229,7 +229,7 @@ prometheus:
     image:
       registry: ghcr.io
       repository: ionblaster77/patched/prometheus
-      tag: "v3.17.0-distroless-patched.20261226@sha256:667997c6b9559db215326a60dabe94e7098d5d7222c0f999e026bac6cb6105c8"
+      tag: "v3.17.0-distroless-patched.20261231@sha256:b4d736f16cacf94184c1fd0c63e194eee8a1c2c342e39628ddf6a465de7faf26"
     # renovate: datasource=github-releases depName=prometheus/prometheus
     version: v3.17.0-distroless
     # MS-07: the operator adds the config-reloader sidecar with no probes. It
