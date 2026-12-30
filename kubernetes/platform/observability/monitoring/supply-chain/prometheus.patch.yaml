@@ -30,6 +30,9 @@ goRebuild:
     # stamped it "+dirty"; and only the v3 tag, not v0.317.0 on the same commit.
     touch untracked-as-upstream
   build: |
+    # OpenTelemetry 1.48 uses newer attribute names (semconv 1.45); two versions in
+    # one program stop tracing with "conflicting Schema URL". Patched build only.
+    if grep -q 'go.opentelemetry.io/otel v1.48.0' go.mod; then sed -i 's#otel/semconv/v1.43.0#otel/semconv/v1.45.0#' tracing/tracing.go; fi
     go build -o /tmp/prometheus -ldflags "-X github.com/prometheus/common/version.Version=3.17.0 -X github.com/prometheus/common/version.Revision=09044a3c117f4690a75518ae0ef591a9c7181939 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@3af7b7cf674a -X github.com/prometheus/common/version.BuildDate=20261211-08:25:24  -extldflags '-static'" -tags netgo,builtinassets ./cmd/prometheus
     go build -o /tmp/promtool -ldflags "-X github.com/prometheus/common/version.Version=3.17.0 -X github.com/prometheus/common/version.Revision=09044a3c117f4690a75518ae0ef591a9c7181939 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@3af7b7cf674a -X github.com/prometheus/common/version.BuildDate=20261211-08:25:24  -extldflags '-static'" -tags netgo,builtinassets ./cmd/promtool
   output: /tmp/prometheus /tmp/promtool

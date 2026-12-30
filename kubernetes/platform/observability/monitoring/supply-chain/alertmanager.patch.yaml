@@ -26,6 +26,9 @@ goRebuild:
     echo "c1d5fc13bcfe8acac52993ce77378f60507c04a933182feb99524f948d6b1dd4  /tmp/ui.tgz" | sha256sum -c -
     tar -xzf /tmp/ui.tgz -C ui/app
   build: |
+    # OpenTelemetry 1.48 uses newer attribute names (semconv 1.45); two versions in
+    # one program stop tracing with "conflicting Schema URL". Patched build only.
+    if grep -q 'go.opentelemetry.io/otel v1.48.0' go.mod; then sed -i 's#otel/semconv/v1.43.0#otel/semconv/v1.45.0#' tracing/tracing.go; fi
     go build -o /tmp/alertmanager -ldflags "-X github.com/prometheus/common/version.Version=0.35.1 -X github.com/prometheus/common/version.Revision=cc2a702d3833dcdb115465827b2820cdef8a0a38 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@a532a49d9959 -X github.com/prometheus/common/version.BuildDate=20261124-22:24:56  -extldflags '-static'" -tags netgo ./cmd/alertmanager
     go build -o /tmp/amtool -ldflags "-X github.com/prometheus/common/version.Version=0.35.1 -X github.com/prometheus/common/version.Revision=cc2a702d3833dcdb115465827b2820cdef8a0a38 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=root@a532a49d9959 -X github.com/prometheus/common/version.BuildDate=20261124-22:24:56  -extldflags '-static'" -tags netgo ./cmd/amtool
   output: /tmp/alertmanager /tmp/amtool
