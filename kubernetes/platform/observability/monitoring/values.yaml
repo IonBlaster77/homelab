@@ -494,7 +494,7 @@ alertmanager:
     image:
       registry: ghcr.io
       repository: ionblaster77/patched/alertmanager
-      tag: "v0.35.1-distroless-patched.20261226@sha256:4d35df487d78fe54fdfcf9c3f2475cdafcb59027cfaa29cfb785c0e54b43eefe"
+      tag: "v0.35.1-distroless-patched.20261231@sha256:1b2577a8b6bca2b669e73b1900c063bba17d28b85d4eb5aa1f987dbab1c74ae8"
     # renovate: datasource=github-releases depName=prometheus/alertmanager
     version: v0.35.1-distroless
     # MS-07: the operator adds the config-reloader sidecar with no probes. It
