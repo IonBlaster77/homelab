@@ -57,6 +57,6 @@ argocd)
   b() { make argocd-all GIT_COMMIT=803c55c4f03d8800ec228b9c24dd302c23df2ec1 GIT_TREE_STATE=clean GIT_TAG=v3.6.7 BUILD_DATE=2026-12-15T17:16:43Z GOOS=linux GOARCH=amd64 2>&1 | tail -2; cp dist/argocd "$1"; }
   q='./cmpserver/... ./reposerver/... ./util/helm/... ./util/kustomize/... ./util/git/... ./util/argo/...'
   fixed; b /tmp/argocd; same /tmp/argocd; t asis $q
-  bump golang.org/x/net@v0.64.0 go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0 go.opentelemetry.io/otel/sdk@v1.47.0; b /out/argocd; t new $q ;;
+  bump golang.org/x/net@v0.64.0 go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0; b /out/argocd; t new $q ;;
 esac
 go version -m "/out/$p" | grep -E 'golang.org/x/(net|text|crypto)|klauspost/compress|: go'

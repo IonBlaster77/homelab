@@ -4,8 +4,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: registry.k8s.io/sig-storage/snapshot-controller:v8.7.1
 sourceProxy: registry.jupitertech.net/k8s
-patched: registry.jupitertech.net/homelab/patched/snapshot-controller:v8.7.1-patched.20261226@sha256:3c8776eace9616a351674189dfa10033b6a50356cfe86cf2fb6a24c6e16cedf6
-patchedOn: "2026-12-26"
+patched: registry.jupitertech.net/homelab/patched/snapshot-controller:v8.7.1-patched.20261231
+patchedOn: "2026-12-31"
 patcher: "patch-go: /snapshot-controller (Trivy 0.77.0)"
 goRebuild:
   base: registry.jupitertech.net/k8s/sig-storage/snapshot-controller:v8.7.1@sha256:d3c3893704c86f0fe428a6429c705b7103a653bea151db0fc5ab0fdb25bb2290
@@ -26,7 +26,7 @@ goRebuild:
     go build -a -ldflags ' -X main.version=v8.7.1 -extldflags "-static"' -o /tmp/snapshot-controller .
   output: /tmp/snapshot-controller
   cgo: "0"
-  fixes: golang.org/x/net@v0.64.0
+  fixes: golang.org/x/net@v0.64.0 go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0
   test: go test -short ./cmd/... ./pkg/...
   sourceDateEpoch: "1795461201"
   results:

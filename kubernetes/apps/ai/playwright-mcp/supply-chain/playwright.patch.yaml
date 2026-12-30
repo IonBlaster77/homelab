@@ -12,8 +12,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: mcr.microsoft.com/playwright:v1.66.1-jammy
 source: registry.jupitertech.net/mcr/playwright:v1.66.1-jammy@sha256:5998689d6e9096a1dcf8340e960a35fe4369b933bc0746d0e1ec83348e084673
-patched: registry.jupitertech.net/homelab/patched/playwright:v1.66.1-jammy-patched.20261230@sha256:0a0609595e7af8ec39b17b8b7e03e62a653cf11c9b0b8312f8a826f33dc86146
-patchedOn: "2026-12-30"
+patched: registry.jupitertech.net/homelab/patched/playwright:v1.66.1-jammy-patched.20261231
+patchedOn: "2026-12-31"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
 build:

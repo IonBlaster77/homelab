@@ -29,4 +29,11 @@ RUN set -eu; \
     chown flaresolverr:flaresolverr /app/chromedriver; \
     /app/chromedriver --version; \
     cd /app; PYTHONDONTWRITEBYTECODE=1 python -c "import certifi, urllib3, requests, selenium.webdriver, undetected_chromedriver; print(certifi.__version__, urllib3.__version__)"
+# 4. vim, curl and pip are never used here: removed. The virtual display (Xvfb) stays.
+COPY trim.sh /trim.sh
+RUN set -eu; bash /trim.sh vim vim-common vim-runtime curl; rm /trim.sh; \
+    rm -rf /usr/local/lib/python3.11/site-packages/pip /usr/local/lib/python3.11/site-packages/pip-*.dist-info /usr/local/bin/pip*; \
+    cd /app; PYTHONDONTWRITEBYTECODE=1 python -c "import requests, selenium.webdriver, undetected_chromedriver, xvfbwrapper"; \
+    command -v Xvfb; printf '<h1 id=a>x</h1><script>a.textContent="render"+"-ok"</script>' > /tmp/t.html; \
+    setpriv --reuid 1000 --regid 1000 --clear-groups env HOME=/tmp/h chromium --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --user-data-dir=/tmp/h/p --dump-dom file:///tmp/t.html 2>/dev/null | grep render-ok; rm -rf /tmp/h /tmp/t.html
 USER flaresolverr

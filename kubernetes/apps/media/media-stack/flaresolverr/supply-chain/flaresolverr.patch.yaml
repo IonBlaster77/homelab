@@ -14,8 +14,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/flaresolverr/flaresolverr:v3.5.2
 source: registry.jupitertech.net/ghcr/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
-patched: registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-patched.20261227@sha256:a5d4a36bd5d219a88f15c0944817a4371246cfc65bd19319dabf9b60eea8d25a
-patchedOn: "2026-12-27"
+patched: registry.jupitertech.net/homelab/patched/flaresolverr:v3.5.2-patched.20261231
+patchedOn: "2026-12-31"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
 build:

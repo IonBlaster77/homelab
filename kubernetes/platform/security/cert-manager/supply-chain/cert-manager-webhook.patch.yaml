@@ -1,0 +1,31 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# NOT DEPLOYED: test a copy next to the live webhook first.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/jetstack/cert-manager-webhook:v1.22.0
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/cert-manager-webhook:v1.22.0-patched.20261231
+patchedOn: "2026-12-31"
+patcher: "patch-go: /app/cmd/webhook/webhook (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/quay/jetstack/cert-manager-webhook:v1.22.0@sha256:22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b
+  upstream: registry.jupitertech.net/quay/jetstack/cert-manager-webhook:v1.22.0@sha256:22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b
+  binary: /app/cmd/webhook/webhook
+  repo: https://github.com/cert-manager/cert-manager.git
+  commit: "33474b711d73750e9b912e0a4f5daf22cb9aff4d"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /app
+  # The webhook is its own Go module that takes its libraries from the root one;
+  # -mod=mod lets it follow the versions raised there.
+  build: |
+    cd cmd/webhook
+    go build -mod=mod -trimpath -o /tmp/webhook -ldflags '-w -s -X github.com/cert-manager/cert-manager/pkg/util.AppVersion=v1.22.0 -X github.com/cert-manager/cert-manager/pkg/util.AppGitCommit=33474b711d73750e9b912e0a4f5daf22cb9aff4d' main.go
+  output: /tmp/webhook
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0
+  test: go test -short ./pkg/webhook/... ./pkg/server/... ./internal/webhook/...
+  sourceDateEpoch: "1797501978"
+check: "A copy of the webhook answers the same as the live one: accepts a valid Certificate, refuses an invalid one"
