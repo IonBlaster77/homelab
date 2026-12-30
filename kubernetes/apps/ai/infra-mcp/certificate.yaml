@@ -1,0 +1,32 @@
+# Server certificate for the MCP port, from the homelab's internal CA
+# (docs/projects/central-ca.md). Hermes checks it against the root that
+# trust-manager puts in its namespace.
+#
+# - Full .svc names only: one short name makes clients refuse the certificate.
+# - server.py picks up a renewal by itself, so nothing needs a restart.
+# - Sync wave -1: the pod can't start until the Secret exists.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: infra-mcp-tls
+  namespace: infra-mcp
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: infra-mcp-tls
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: homelab-internal
+  duration: 2160h
+  renewBefore: 720h
+  isCA: false
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  usages:
+    - server auth
+  dnsNames:
+    - infra-mcp.infra-mcp.svc
+    - infra-mcp.infra-mcp.svc.cluster.local

@@ -85,6 +85,7 @@ separate CAs, also run by cert-manager or the app: anything used as a login
 |---|---|
 | CNPG server (18) | `homelab-internal` |
 | CNPG replication logins (18) | Own CA per cluster. CNPG 1.31 makes P-384 for new clusters only; deleting the old Secrets makes it issue new ones |
+| MCP servers Hermes calls | `homelab-internal`: infra-mcp first |
 | Argo CD and Longhorn LAN addresses | `homelab-internal`, optional |
 | Prometheus operator webhook | Already cert-manager; leave |
 | Kyverno webhooks (2) | Chart's `certManager.enabled` with **its own** self-signed issuer. It asks for a sub-CA, which `pathlen:0` forbids |

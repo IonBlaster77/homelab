@@ -57,9 +57,11 @@ spec:
                   key: MCP_AUTH_TOKEN
             - name: TALOSCONFIG
               value: /etc/talos/talosconfig
+            - name: TLS_DIR
+              value: /etc/infra-mcp-tls
           ports:
             - containerPort: 8000
-              name: http
+              name: https
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -86,6 +88,10 @@ spec:
             - name: talosconfig
               mountPath: /etc/talos/talosconfig
               subPath: talosconfig
+              readOnly: true
+            # Whole folder, not subPath: subPath files never see a renewal.
+            - name: tls
+              mountPath: /etc/infra-mcp-tls
               readOnly: true
           resources:
             requests:
@@ -121,3 +127,7 @@ spec:
               - key: TALOSCONFIG
                 path: talosconfig
             defaultMode: 0444
+        - name: tls
+          secret:
+            secretName: infra-mcp-tls
+            defaultMode: 0440

@@ -728,7 +728,7 @@ config:
             # which Homepage accepts as "up".
             description: Read-only infra visibility for Hermes (MCP server) — no web UI
             icon: mdi-server-security
-            siteMonitor: http://infra-mcp.infra-mcp.svc.cluster.local:8000/mcp
+            siteMonitor: https://infra-mcp.infra-mcp.svc.cluster.local:8000/mcp
             namespace: infra-mcp
             app: infra-mcp
             podSelector: app=infra-mcp
