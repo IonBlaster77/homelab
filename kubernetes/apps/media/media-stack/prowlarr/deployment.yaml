@@ -39,7 +39,7 @@ spec:
         # makes a 1000-owned directory that the main container mounts as /run
         # (subPath). Without it s6 tries to switch to user `abc` and loops.
         - name: make-run-dir
-          image: ghcr.io/ionblaster77/patched/prowlarr:3.2.1.5871-ls174-patched.20261227@sha256:703b6b8491bd5efb5cdf60f0ffe60941829e8f6997aff10acb45163c4f2012d0
+          image: ghcr.io/ionblaster77/patched/prowlarr:3.2.1.5871-ls175-patched.20261230@sha256:88447aae2293a9c556e443c9de31423dd8af922f2c8282f56b0c1486250726e1
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -60,7 +60,7 @@ spec:
         - name: prowlarr
           # Our patched copy (supply-chain/prowlarr.patch.yaml): one library,
           # YamlDotNet, updated. Go back to upstream once a release has it.
-          image: ghcr.io/ionblaster77/patched/prowlarr:3.2.1.5871-ls174-patched.20261227@sha256:703b6b8491bd5efb5cdf60f0ffe60941829e8f6997aff10acb45163c4f2012d0
+          image: ghcr.io/ionblaster77/patched/prowlarr:3.2.1.5871-ls175-patched.20261230@sha256:88447aae2293a9c556e443c9de31423dd8af922f2c8282f56b0c1486250726e1
           ports:
             - containerPort: 9696
           env:
