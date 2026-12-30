@@ -122,10 +122,8 @@ cilium:
   # single-pod externalTrafficPolicy: Local service (forgejo-ssh, HA) is
   # down while its node's agent restarts. Pre-pull the 256MB agent image
   # on talos1-3 with `talosctl image pull` and let etcd settle first.
-  # TEMPORARY (2026-12-31): OnDelete while the agents restart by hand, one node
-  # at a time. Back to RollingUpdate in the next PR.
   updateStrategy:
-    type: OnDelete
+    type: RollingUpdate
     rollingUpdate:
       maxUnavailable: 1
   # Envoy (the Gateway's L7 proxy, one per node): ~97 MiB typical, 301 MiB
