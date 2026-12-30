@@ -2,7 +2,8 @@
 # security updates (ubuntu-updates/). Cilium's own programs are unchanged.
 # How it works and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
-# Live on all six nodes since 2026-12-30 (chart/values.yaml, image.override). A
+# Live on all six nodes since 2026-12-30 (chart/values.yaml, image.override),
+# from the GHCR copy (ghcr.io/ionblaster77/patched/cilium, same digest). A
 # Cilium upgrade must rebuild or drop it. Only the agent: Envoy stays upstream.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: quay.io/cilium/cilium:v1.20.6
