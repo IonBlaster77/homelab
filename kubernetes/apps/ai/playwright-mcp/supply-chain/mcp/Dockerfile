@@ -12,3 +12,15 @@ RUN set -eu; export PLAYWRIGHT_BROWSERS_PATH=/opt/pw-cache; \
     ls /opt/pw-cache; chmod -R a+rX /opt/pw-mcp /opt/pw-cache; \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm /root/.cache /tmp/*; \
     ls /usr/local/lib/node_modules /usr/local/bin; /opt/pw-mcp/bin/playwright-mcp --version
+
+# Upstream's image carries what Firefox and WebKit need too (ffmpeg, GStreamer,
+# libsoup, a virtual display). We only run the Chromium above, headless, and it
+# links none of them; they were 355 of 424 Critical/High findings without a fix.
+COPY trim.sh /trim.sh
+RUN bash /trim.sh ffmpeg 'libav[cdfu][oei][dvlt]*' 'libsw*' 'libpostproc*' 'gstreamer1.0-*' 'libgstreamer*' 'libsoup*' 'libopenexr*' xvfb xserver-common 'libwebkit*' 'libjavascriptcoregtk*' && rm /trim.sh
+# Chromium still starts, renders text, and draws a page, as the user we run it as.
+RUN set -eu; printf '<h1 id=a>x</h1><script>a.textContent="render"+"-ok"</script>' > /tmp/t.html; \
+    for b in /opt/pw-cache/chromium-*/chrome-linux64/chrome /opt/pw-cache/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell; do \
+      echo "== $b"; ! ldd "$b" | grep 'not found'; \
+      setpriv --reuid 1000 --regid 1000 --clear-groups env HOME=/tmp/h "$b" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --user-data-dir=/tmp/h/p --screenshot=/tmp/h.png --dump-dom file:///tmp/t.html 2>/dev/null | grep render-ok; rm -rf /tmp/h /tmp/h.png; done; \
+    fc-list | wc -l; rm -rf /tmp/t.html

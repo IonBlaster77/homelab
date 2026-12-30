@@ -72,8 +72,9 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 5
           # Our patched copy, with the MCP server and its browser built in
+          # and the unused media libraries removed
           # (supply-chain/playwright.patch.yaml).
-          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261230@sha256:0a0609595e7af8ec39b17b8b7e03e62a653cf11c9b0b8312f8a826f33dc86146
+          image: ghcr.io/ionblaster77/patched/playwright:v1.66.1-jammy-patched.20261231@sha256:78985043b5cf60157b1060afbdef40be24319845ebb22eb96b51a908d427352a
           imagePullPolicy: IfNotPresent
           env:
             - name: HOME
