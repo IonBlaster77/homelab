@@ -80,6 +80,7 @@ spec:
 # (harbor-registry after its first GC: 95G per replica pinned by one weekly
 # snapshot) needs the snapshots removed and purged first:
 # scripts/ops/lh-reclaim.sh.
+# harbor-registry's trim removes them itself (job-enable-recurring-jobs.yaml).
 #
 # Sunday 18:30 UTC: after the weekly backup (16:00) and clear of the hourly
 # runs at :00 (about 6 minutes each). A trim takes no backupstore lock.

@@ -27,6 +27,16 @@
 # patches the volume by name, so a recreated PV fails the hook loudly
 # (NotFound) instead of silently matching nothing: update the name then.
 #
+# Decided 2026-12-30: weekly-trim may remove harbor-registry's local snapshots
+# (unmapMarkSnapChainRemoved; every other volume follows the global setting,
+# off). Each backup leaves its latest snapshot on the disk, a trim can't free
+# what a snapshot holds, and a removed snapshot's blocks move into the next
+# one. So layers Harbor's GC deleted never came back (35 GiB per replica).
+# Costs: no local rollback from the trim until the next hourly backup, which
+# reads the whole volume once. It also removes snapshots made by hand, so
+# don't rely on one across a Monday morning. NAS backups aren't touched.
+# By name too, so a recreated PV fails the hook loudly.
+#
 # Decided 2026-12-04: no Longhorn backups for CNPG (Postgres) volumes either.
 # Every CNPG cluster has its own barman-cloud backups (daily base backup plus
 # continuous WAL, so point-in-time restore), which are consistent; a Longhorn
@@ -139,6 +149,39 @@ spec:
             - --type=merge
             - -p
             - '{"spec":{"numberOfReplicas":2}}'
+        # harbor/harbor-registry: the trim may remove snapshots (see header).
+        - name: trim-harbor-registry
+          image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261230@sha256:bd30b485b4ba2fddd58cccd5f1b198430665cf57195e7ad44d38a6a694942926
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: HOME
+              value: /tmp
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          args:
+            - patch
+            - volumes.longhorn.io
+            - -n
+            - longhorn-system
+            - pvc-3b92456f-e29b-4868-aab6-89c8ddbe5380
+            - --type=merge
+            - -p
+            - '{"spec":{"unmapMarkSnapChainRemoved":"enabled"}}'
         # logging/storage-loki-0
         - name: daily-loki
           image: ghcr.io/ionblaster77/patched/kubectl-sh:v1.36.8-patched.20261230@sha256:bd30b485b4ba2fddd58cccd5f1b198430665cf57195e7ad44d38a6a694942926
