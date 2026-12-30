@@ -6,7 +6,7 @@
 # Rollback: set the image back to upstreamImage (digest below) and sync.
 # Upstream release: scan it first; go back to upstream if it has the fix.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/prowlarr:3.2.1.5871-ls174
+upstreamImage: ghcr.io/linuxserver/prowlarr:3.2.1.5871-ls175
 source: registry.jupitertech.net/ghcr/linuxserver/prowlarr:3.2.1.5871-ls174@sha256:e89b1e7cabe90c1764742170febaaf01bb8feb2e59c1bbcdb76a3db20fd33c3f
 patched: registry.jupitertech.net/homelab/patched/prowlarr:3.2.1.5871-ls174-patched.20261227@sha256:703b6b8491bd5efb5cdf60f0ffe60941829e8f6997aff10acb45163c4f2012d0
 patchedOn: "2026-12-27"
