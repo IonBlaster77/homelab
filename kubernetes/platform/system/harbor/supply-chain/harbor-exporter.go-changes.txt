@@ -1,10 +1,36 @@
-# What the Go rebuild changed (- upstream, + ours), from patch-go's build
-# step (the binaries' build info). go = the Go version.
-# /harbor/harbor_exporter
+# What the Go rebuild changed in harbor-exporter (- upstream, + ours), from
+# patch-go's build step (the binaries' build info). go = the Go version.
+-github.com/cenkalti/backoff/v4 v4.3.0
++github.com/cenkalti/backoff/v5 v5.0.3
+-github.com/felixge/httpsnoop v1.0.4
++github.com/felixge/httpsnoop v1.1.0
 -github.com/grpc-ecosystem/grpc-gateway/v2 v2.26.3
-+github.com/grpc-ecosystem/grpc-gateway/v2 v2.29.0
++github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0
+-github.com/prometheus/client_golang v1.22.0
++github.com/prometheus/client_golang v1.23.2
+-github.com/prometheus/common v0.63.0
+-github.com/prometheus/procfs v0.16.1
++github.com/prometheus/common v0.67.5
++github.com/prometheus/procfs v0.20.1
 -go go1.27.3
 +go go1.27.5
+-go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.67.0
+-go.opentelemetry.io/otel v1.46.0
++go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.70.0
++go.opentelemetry.io/otel v1.47.0
+-go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.34.0
+-go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.34.0
+-go.opentelemetry.io/otel/metric v1.46.0
+-go.opentelemetry.io/otel/sdk v1.46.0
+-go.opentelemetry.io/otel/trace v1.46.0
+-go.opentelemetry.io/proto/otlp v1.5.0
++go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.47.0
++go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0
++go.opentelemetry.io/otel/log v1.47.0
++go.opentelemetry.io/otel/metric v1.47.0
++go.opentelemetry.io/otel/sdk v1.47.0
++go.opentelemetry.io/otel/trace v1.47.0
++go.opentelemetry.io/proto/otlp v1.11.0
 -golang.org/x/net v0.60.0
 -golang.org/x/sync v0.23.0
 -golang.org/x/sys v0.48.0
@@ -13,5 +39,13 @@
 +golang.org/x/sync v0.25.0
 +golang.org/x/sys v0.50.0
 +golang.org/x/text v0.44.0
+-google.golang.org/genproto/googleapis/api v0.0.0-20260526163538-3dc84a4a5aaa
+-google.golang.org/genproto/googleapis/rpc v0.0.0-20260526163538-3dc84a4a5aaa
 -google.golang.org/grpc v1.83.1
+-google.golang.org/protobuf v1.36.12-0.20260120151049-f2248ac996af
+-helm.sh/helm/v3 v3.18.5
++google.golang.org/genproto/googleapis/api v0.0.0-20260928230214-8a89bd6388cc
++google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc
 +google.golang.org/grpc v1.83.2
++google.golang.org/protobuf v1.36.12
++helm.sh/helm/v3 v3.21.4

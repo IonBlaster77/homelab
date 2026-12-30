@@ -64,11 +64,21 @@ existingSecretSecretKey: harbor-secrets
 # (one-way; backup harbor-db-pre-2-16 taken first).
 core:
   serviceAccountName: harbor-core  # MS-15: own account (serviceaccounts.yaml)
+  # Prefer the workers, so a new image isn't downloaded onto a control plane's
+  # etcd disk.
+  affinity: &prefer-workers
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
   image:
     # Patched (Photon OS packages + Go rebuild), from the GHCR copy: supply-chain/harbor-core.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-core with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-core
-    tag: "v2.16.0-patched.20261223@sha256:e81cfd16572d72a8aae30e7e8e012989e233c3fcf87e9cd1193386f9f9a25bbd"
+    tag: "v2.16.0-patched.20261230@sha256:2eaa3b5c4cad409e4ff4ceed961f264b4eb645b545e8c2674d5e4984ad55f085"
   existingSecret: harbor-secrets
   secretName: harbor-token
   existingXsrfSecret: harbor-secrets
@@ -84,11 +94,12 @@ core:
 
 jobservice:
   serviceAccountName: harbor-jobservice  # MS-15: own account (serviceaccounts.yaml)
+  affinity: *prefer-workers
   image:
     # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-jobservice.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-jobservice with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-jobservice
-    tag: "v2.16.0-patched.20261225@sha256:49ba99cc34ca91bdc0b018e013b0f3d8332129805e4ed22467b2e7b1f822a50a"
+    tag: "v2.16.0-patched.20261230@sha256:4efb942bd4a617c8412f7c2205b8e7bc054e734bb69179d9f7978f44e446dc2e"
   existingSecret: harbor-secrets
   existingSecretKey: JOBSERVICE_SECRET
   # ~35 MiB typical, 36 MiB peak
@@ -101,6 +112,7 @@ jobservice:
 
 registry:
   serviceAccountName: harbor-registry  # MS-15: own account (serviceaccounts.yaml)
+  affinity: *prefer-workers
   existingSecret: harbor-secrets
   existingSecretKey: REGISTRY_HTTP_SECRET
   credentials:
@@ -127,7 +139,7 @@ registry:
       # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-registryctl.patch.yaml.
       # Rollback: docker.io/goharbor/harbor-registryctl with tag v2.16.0.
       repository: ghcr.io/ionblaster77/patched/harbor-registryctl
-      tag: "v2.16.0-patched.20261225@sha256:aafd88a94afe4fb0d9a0cede77f9dc09f2dad11cbcc68415f992eafc0f3a6994"
+      tag: "v2.16.0-patched.20261230@sha256:3d80be62ecf8c6c3af17f8a62bcef965b8db2d6e7bfe579bf00f87ba6f43876a"
     # ~31 MiB typical, 32 MiB peak
     resources:
       requests:
@@ -169,11 +181,12 @@ portal:
 
 exporter:
   serviceAccountName: harbor-exporter  # MS-15: own account (serviceaccounts.yaml)
+  affinity: *prefer-workers
   image:
     # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-exporter.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-exporter with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-exporter
-    tag: "v2.16.0-patched.20261225@sha256:8468339a466f43eb597d9fd460158cb2b1941fdaa70245fdf2170b52c7c549fe"
+    tag: "v2.16.0-patched.20261230@sha256:71eee607299d59c0a54ed980d97d6c87f445b4279204959e358f5b910a512fca"
   # ~23 MiB typical, 29 MiB peak
   resources:
     requests:

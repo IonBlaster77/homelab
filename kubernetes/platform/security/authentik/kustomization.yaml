@@ -10,6 +10,7 @@ resources:
   - secret-authentik.sops.yaml
   # Authentik's database (CloudNativePG)
   - secret-authentik-db.sops.yaml
+  - certificate-authentik-db.yaml
   - cluster-authentik-db.yaml
   - podmonitor-authentik-db.yaml
   # Its point-in-time-recovery backups to RustFS (Barman Cloud plugin)
