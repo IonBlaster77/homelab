@@ -1,0 +1,4 @@
+# Blueprints that may do more than add an app's login. One per line:
+#   <configmap>/<key> <model> <reason>
+# See scripts/ci/authentik-blueprints.py. A line here means the check no
+# longer looks at that model in that blueprint, so review it closely.

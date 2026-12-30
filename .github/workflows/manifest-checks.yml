@@ -9,6 +9,9 @@ name: manifest-checks
 #             would refuse in the cluster fails the check here. Policies,
 #             modes and exceptions are read from the rendered Kyverno app, so
 #             nothing here changes when they do.
+#   blueprints  Authentik blueprints may only add apps, their login settings and
+#             who can use them (scripts/ci/authentik-blueprints.py). ENFORCED:
+#             a blueprint could also change admins, login flows or MFA.
 #   repo      repo-specific checks from past incidents (scripts/ci/repo-lint.sh)
 #   diff      PRs only: rendered before/after, posted as one PR comment that
 #             is updated in place
@@ -26,7 +29,7 @@ name: manifest-checks
 #   sops-mac  SOPS files edited without sops, which then can't be opened
 #             (scripts/ci/sops-mac.sh). ENFORCED, like client-skew.
 #
-# ADVISORY for now (all but kyverno, client-skew and sops-mac): failing steps show as warnings and in the PR comment, and
+# ADVISORY for now (all but kyverno, blueprints, client-skew and sops-mac): failing steps show as warnings and in the PR comment, and
 # the check stays green. Set ENFORCE to "true" to make failures fail the
 # check (then name the jobs in a ruleset to block merges; task #11).
 
@@ -75,6 +78,8 @@ env:
   TRIVY_VERSION: "v0.77.0"
   # renovate: datasource=pypi depName=yamllint
   YAMLLINT_VERSION: "1.38.0"
+  # renovate: datasource=pypi depName=PyYAML
+  PYYAML_VERSION: "6.0.5"
   # renovate: datasource=npm depName=renovate
   RENOVATE_VERSION: "45.57.3"
 
@@ -121,6 +126,15 @@ jobs:
         id: kyverno
         continue-on-error: true
         run: bash scripts/ci/kyverno-policies.sh "$RUNNER_TEMP/rendered" "$RUNNER_TEMP/kyverno.md"
+
+      # Same: reported below, enforced by the last step.
+      - name: Authentik blueprints
+        id: blueprints
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/bpvenv"
+          "$RUNNER_TEMP/bpvenv/bin/pip" install -q "PyYAML==${PYYAML_VERSION}"
+          "$RUNNER_TEMP/bpvenv/bin/python" scripts/ci/authentik-blueprints.py "$RUNNER_TEMP/rendered" | tee "$RUNNER_TEMP/blueprints.txt"
 
       - name: Repo checks
         id: repo
@@ -180,13 +194,14 @@ jobs:
             fi
             echo
             [ -s "$RUNNER_TEMP/kyverno.md" ] && cat "$RUNNER_TEMP/kyverno.md"
-            echo "### Checks (advisory, except Kyverno)"
+            echo "### Checks (advisory, except Kyverno and Authentik blueprints)"
             echo
             echo "| check | result |"
             echo "|---|---|"
             echo "| render all apps | $(icon "${{ steps.render.outcome }}") ${{ steps.render.outcome }} |"
             echo "| kubeconform -strict | $(icon "${{ steps.validate.outcome }}") $(tail -1 "$RUNNER_TEMP/validate.txt" 2>/dev/null || echo "${{ steps.validate.outcome }}") |"
             echo "| Kyverno policies (enforced) | $(icon "${{ steps.kyverno.outcome }}") ${{ steps.kyverno.outcome }} |"
+            echo "| Authentik blueprints (enforced) | $(icon "${{ steps.blueprints.outcome }}") $(tail -1 "$RUNNER_TEMP/blueprints.txt" 2>/dev/null || echo "${{ steps.blueprints.outcome }}") |"
             echo "| repo checks | $(icon "${{ steps.repo.outcome }}") ${{ steps.repo.outcome }} |"
             echo "| upgrade review (immutable fields, values drift) | $(icon "${{ steps.review.outcome }}") ${{ steps.review.outcome }} |"
             echo
@@ -225,6 +240,12 @@ jobs:
         if: always() && steps.kyverno.outcome != 'success'
         run: |
           echo "Kyverno would refuse this change, or the check could not run: see the Kyverno policies step"
+          exit 1
+
+      - name: Enforce Authentik blueprints
+        if: always() && steps.blueprints.outcome != 'success'
+        run: |
+          echo "A blueprint changes more than an app's login, or the check could not run: see the Authentik blueprints step"
           exit 1
 
   lint:
