@@ -38,6 +38,10 @@ Gateway, so Authentik is only involved for apps that use it themselves.
   the app calls `auth.jupitertech.net`. A new outpost or an SMTP server needs
   a rule here too.
 
+- **Blueprints may only add apps.** CI fails a blueprint that touches users,
+  groups, login flows, MFA or anything else beyond an app, its login settings
+  and who can use it (`scripts/ci/authentik-blueprints.py`). If a change really
+  needs more, list it in `scripts/ci/authentik-blueprint-exceptions.txt`.
 - **Remote access depends on this, by design.** Every remote login must be
   Authentik username + password + 2FA. There is deliberately **no fallback
   login method** (no Cloudflare Access One-time PIN or email code), because
