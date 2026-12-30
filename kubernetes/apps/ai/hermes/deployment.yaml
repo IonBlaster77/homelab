@@ -40,16 +40,16 @@ spec:
           type: RuntimeDefault
       serviceAccountName: hermes-sa
       restartPolicy: Always
-      # Pin to nodes with sufficient memory headroom (avoid talos1 at ~90%).
+      # Workers only: pulling the agent image onto a control plane's SATA disk
+      # stalls etcd (2026-12-30, talos3: its API server went unready and
+      # leader-elected pods restarted).
       affinity:
         nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values: ["talos3", "talos4"]
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
 
       initContainers:
         # SSH clients refuse group/world-readable identity files ("UNPROTECTED
