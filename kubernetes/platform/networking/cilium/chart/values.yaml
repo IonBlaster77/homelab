@@ -10,6 +10,10 @@
 #   4. Manually sync the "cilium" ArgoCD Application
 
 cilium:
+  # Patched agent: upstream v1.20.6 with Ubuntu package fixes only.
+  # Recipe: supply-chain/. A Cilium upgrade must drop or rebuild this.
+  image:
+    override: "registry.jupitertech.net/homelab/patched/cilium:v1.20.6-patched.20261229@sha256:2e6037c5a8c30ab790dc3870f96f47cd4b0385817aa895f31c8f59a9666c2b59"
   # The Cilium minor this cluster was first installed with (April 2026). The
   # upgrade guide asks for it on every upgrade so the chart keeps that
   # release's datapath defaults. Never bump it.
@@ -116,8 +120,10 @@ cilium:
   # single-pod externalTrafficPolicy: Local service (forgejo-ssh, HA) is
   # down while its node's agent restarts. Pre-pull the 256MB agent image
   # on talos1-3 with `talosctl image pull` and let etcd settle first.
+  # TEMPORARY (2026-12-31): OnDelete while the patched image moves into Git, so
+  # nothing can restart by itself. Back to RollingUpdate in the next PR.
   updateStrategy:
-    type: RollingUpdate
+    type: OnDelete
     rollingUpdate:
       maxUnavailable: 1
   # Envoy (the Gateway's L7 proxy, one per node): ~97 MiB typical, 301 MiB
