@@ -5,9 +5,9 @@
 # (ghcr.io/ionblaster77/patched/ytdl-sub, same digest).
 # Rollback: set the image back to `source`'s upstream (same version) and sync.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/jmbannon/ytdl-sub:2026.12.10
-source: registry.jupitertech.net/ghcr/jmbannon/ytdl-sub:2026.12.10@sha256:61ddb90290477a0999bf74918c08394148d73173d280e8320387d11f604deecd
-patched: registry.jupitertech.net/homelab/patched/ytdl-sub:2026.12.10-patched.20261230@sha256:1f86171ef9ea5f69a7d796b14897bdc8bfd9e935702eb486384762ea1efa39fc
+upstreamImage: ghcr.io/jmbannon/ytdl-sub:2026.12.29
+source: registry.jupitertech.net/ghcr/jmbannon/ytdl-sub:2026.12.29@sha256:6c5011299e36327817a54c8c5540fd9598585d0e93801fe5263fb214bca5f1a8
+patched: registry.jupitertech.net/homelab/patched/ytdl-sub:2026.12.29-patched.20261230
 patchedOn: "2026-12-30"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
 osPatch: {}
