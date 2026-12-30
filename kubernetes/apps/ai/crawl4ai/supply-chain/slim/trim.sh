@@ -4,8 +4,8 @@
 # Fails if any program or library left in the image then misses a library it had.
 set -euo pipefail
 missing() {
-  { find /usr/bin /usr/sbin /usr/local/bin /opt /home /root/.cache -xdev -type f -perm -u+x 2>/dev/null
-    find /usr/lib /usr/local/lib /opt /home -xdev -type f -name '*.so*' 2>/dev/null; } | sort -u |
+  { find /usr/bin /usr/sbin /usr/local/bin /opt /home /root/.cache -xdev -type f -perm -u+x 2>/dev/null || true
+    find /usr/lib /usr/local/lib /opt /home -xdev -type f -name '*.so*' 2>/dev/null || true; } | sort -u |
     while read -r f; do ldd "$f" 2>/dev/null | sed -n "s#^\s*\(\S*\) => not found.*#$f: \1#p" || true; done | sort -u
 }
 missing > /tmp/missing.before; dpkg-query -W -f '${Package}\n' | sort > /tmp/pkgs.before
