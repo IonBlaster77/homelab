@@ -18,11 +18,11 @@ RUN set -eu; x() { mkdir -p "$2"; tar -xzf /$1.tgz -C "$2" --strip-components=1;
     x cron-parser /c; cp /cron-parser-bridge.js /c/bridge.js; sed -i 's#"main": "dist/index.js"#"main": "bridge.js"#' /c/package.json; grep -q '"bridge.js"' /c/package.json; \
     chown -R 1001:1001 /o /c; chmod -R u=rwX,go=rX /o /c
 
-FROM registry.jupitertech.net/dockerhub/langfuse/langfuse-worker:4.106.0@sha256:56bec8a199cd9905d38c5e00dfa374f5af272835672bca7e8c0db3577f74506f AS up
+FROM registry.jupitertech.net/dockerhub/langfuse/langfuse-worker:4.107.0@sha256:467b96c616678026c4a73021a60f653fe04eba3d9e0f1ab4bac3cbd645f63818 AS up
 COPY smoke.cjs cron.cjs /tmp/
 RUN node /tmp/smoke.cjs 3.2.2 > /tmp/before; node /tmp/cron.cjs > /tmp/before-cron; cat /tmp/before; tail -4 /tmp/before-cron
 
-FROM registry.jupitertech.net/dockerhub/langfuse/langfuse-worker:4.106.0@sha256:56bec8a199cd9905d38c5e00dfa374f5af272835672bca7e8c0db3577f74506f AS new
+FROM registry.jupitertech.net/dockerhub/langfuse/langfuse-worker:4.107.0@sha256:467b96c616678026c4a73021a60f653fe04eba3d9e0f1ab4bac3cbd645f63818 AS new
 RUN set -eu; d=/app/worker/node_modules/.pnpm/domutils@3.2.2/node_modules/domutils; grep -q '"version": "3.2.2"' $d/package.json; rm -rf $d; \
     d=/app/worker/node_modules/.pnpm/cron-parser@4.9.0/node_modules/cron-parser; grep -q '"version": "4.9.0"' $d/package.json; rm -rf $d
 COPY --from=lib /o /app/worker/node_modules/.pnpm/domutils@3.2.2/node_modules/domutils
