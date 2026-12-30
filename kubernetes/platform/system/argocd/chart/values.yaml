@@ -16,6 +16,14 @@ argo-cd:
     # 7-day use, limits ~2x the 30-day peak, CPU requests from the 7-day
     # average, never a CPU limit.
     priorityClassName: homelab-critical
+    # Prefer the workers, so a new image (390 MB) isn't downloaded onto a control
+    # plane's etcd disk. The repo server has its own, stricter rule below.
+    affinity:
+      nodeAffinity:
+        type: soft
+        matchExpressions:
+          - key: node-role.kubernetes.io/control-plane
+            operator: DoesNotExist
     # Sets configs.cm.url (https://<domain>) — used for web-UI generated links
     # and OIDC/SSO callback URLs. Empty renders a hostless "https://". This is the
     # Cilium Gateway HTTPRoute host (argocd.jupitertech.net).
