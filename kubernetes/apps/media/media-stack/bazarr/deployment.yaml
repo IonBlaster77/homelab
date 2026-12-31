@@ -72,11 +72,9 @@ spec:
             # unused.
             - name: POSTGRES_ENABLED
               value: "true"
+            # The full name: the server certificate has no short names.
             - name: POSTGRES_HOST
-              valueFrom:
-                secretKeyRef:
-                  name: bazarr-db-app
-                  key: host
+              value: bazarr-db-rw.media.svc.cluster.local
             - name: POSTGRES_PORT
               valueFrom:
                 secretKeyRef:
@@ -102,6 +100,13 @@ spec:
             # (Bazarr wiki).
             - name: PGSSLCERT
               value: /tmp/postgresql.crt
+            # Only talk to a server whose certificate comes from our internal
+            # CA and matches the name (docs/projects/central-ca.md). libpq
+            # reads both.
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /etc/db-ca/ca.crt
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -119,6 +124,9 @@ spec:
               subPath: run
             - name: tmp
               mountPath: /tmp
+            - name: db-ca
+              mountPath: /etc/db-ca
+              readOnly: true
           startupProbe:
             tcpSocket:
               port: 6767
@@ -144,6 +152,10 @@ spec:
               memory: 512Mi
               cpu: 250m
       volumes:
+        # The internal root, put in every namespace by trust-manager.
+        - name: db-ca
+          configMap:
+            name: homelab-internal-root
         - name: config
           persistentVolumeClaim:
             claimName: bazarr-config
