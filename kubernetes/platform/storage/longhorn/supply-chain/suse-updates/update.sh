@@ -1,10 +1,13 @@
 #!/bin/bash
-# Update the packages with fixable Critical/High findings, from SUSE's own
+# Update the packages with fixable findings (any severity), from SUSE's own
 # repository only. The share manager image also has openSUSE Factory and
 # devel:tools repositories configured: a plain update could mix those in.
 set -euo pipefail
 want="glibc krb5 libexpat1 libldb2 libpython3_6m1_0 python3-base samba-client-libs
-libssh4 libssh-config shadow libsubid5 login_defs update-alternatives"
+libssh4 libssh-config shadow libsubid5 login_defs update-alternatives
+libtalloc2 libtevent0 libopenssl3 openssl-3 libopenssl-3-fips-provider libzstd1
+libpopt0 diffutils perl-base libgpg-error0 libselinux1 libsemanage2
+libsemanage-conf ca-certificates-mozilla"
 t=$(mktemp -d)
 
 state() { # <before|after>
