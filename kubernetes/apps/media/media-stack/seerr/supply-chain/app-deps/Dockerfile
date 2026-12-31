@@ -13,12 +13,12 @@
 #   their own copies of the libraries they need, so nothing else changes.
 #   domutils-bridge.js adds back seven helpers that domutils 4 dropped.
 #   check-html.js must give the same output before and after.
-# - css-what 6 -> 8.1.0 (the same emails) and glob 10 -> 14.0.6 with minimatch
-#   11.0.10 (how the database library finds its files): their own copies too.
+# - css-what 6 -> 8.1.0 (the same emails) and glob 10 -> 15.0.20 with minimatch
+#   11.0.31 (how the database library finds its files): their own copies too.
 # - cron-parser 4 -> 5.10.1 (when Seerr's jobs run): the two bridge files keep the
 #   names node-schedule calls. check-libs.js must give the same output, too.
 # - next 16.4.2 -> 16.4.5, axios 1.21 -> 1.22, semver: same major, swapped in place.
-# - ua-parser-js 2.0.10 -> 2.0.11: same dependencies, swapped in place.
+# - ua-parser-js 2.0.10 -> 2.0.11 and js-yaml 4.3.2 -> 4.3.3: same dependencies, swapped in place.
 # - cacache, make-fetch-happen, @npmcli/fs, glob 13: only node-gyp used them.
 ARG BASE=registry.jupitertech.net/ghcr/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
 FROM ${BASE} AS before
@@ -28,7 +28,7 @@ RUN --mount=type=bind,source=check-html.js,target=/app/check-html.js --mount=typ
 FROM ${BASE} AS libs
 USER root
 WORKDIR /new
-RUN npm init -y >/dev/null && npm install --ignore-scripts --no-audit --no-fund --save-exact domutils@4.1.2 parse5@8.1.1 css-what@8.1.0 glob@14.0.6 minimatch@11.0.10 cron-parser@5.10.1 && npm ls --all && rm -f node_modules/.package-lock.json
+RUN npm init -y >/dev/null && npm install --ignore-scripts --no-audit --no-fund --save-exact domutils@4.1.2 parse5@8.1.1 css-what@8.1.0 glob@15.0.20 minimatch@11.0.31 cron-parser@5.10.1 && npm ls --all && rm -f node_modules/.package-lock.json
 
 FROM ${BASE}
 USER root
@@ -39,6 +39,7 @@ ADD --checksum=sha256:4997e59e134f01f8b7fbd7ff94e71fe61ee46d6646f404a3344f758c4a
 ADD --checksum=sha256:3fafae919f99dd61e0c6f33a703fba8b8d7f242f5b6df6834645e5617e133fc1 https://registry.npmjs.org/semver/-/semver-6.3.2.tgz /tmp/semver6.tgz
 ADD --checksum=sha256:c6584c324e8b1e5d0403c6c16ee2b25dd61567c13f0449a58820350c21cd71bf https://registry.npmjs.org/semver/-/semver-7.8.6.tgz /tmp/semver7.tgz
 ADD --checksum=sha256:62f1d2e8abeddbdcc12183abde96410f20ebf965541a0bbbac48c6370a0fe99f https://registry.npmjs.org/ua-parser-js/-/ua-parser-js-2.0.11.tgz /tmp/ua.tgz
+ADD --checksum=sha256:a8204ded396592e771777d42bf8772892b99cb5c785bff889e7a430cf761fb3c https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.3.tgz /tmp/jy.tgz
 COPY --from=libs --chown=node:node /new/node_modules /app/node_modules/.pnpm/html-libs-patched/node_modules
 COPY --chown=node:node domutils-bridge.js /app/node_modules/.pnpm/html-libs-patched/bridge/domutils/index.js
 COPY --chown=node:node cron-parser-bridge.js /app/node_modules/.pnpm/html-libs-patched/bridge/cron-parser/index.js
@@ -53,7 +54,7 @@ RUN --mount=type=bind,source=check-html.js,target=/app/check-html.js --mount=typ
     swap() { test -f "$2/package.json"; o=$(stat -c %u:%g "$2"); rm -rf "$2"; mkdir "$2"; tar -xzf "/tmp/$1.tgz" -C "$2" --strip-components=1; chown -R "$o" "$2"; echo "$(node -p "const p=JSON.parse(require('fs').readFileSync('$2/package.json'));p.name+' '+p.version")"; }; \
     swap cs cross-spawn@7.0.6/node_modules/cross-spawn; swap next "$(echo next@16.4.2_*)/node_modules/next"; swap env @next+env@16.4.2/node_modules/@next/env; \
     swap axios axios@1.21.0/node_modules/axios; swap semver6 semver@6.3.1/node_modules/semver; swap semver7 semver@7.7.4/node_modules/semver; swap semver7 semver@7.8.5/node_modules/semver; \
-    swap ua ua-parser-js@2.0.10/node_modules/ua-parser-js; rm /tmp/*.tgz; \
+    swap ua ua-parser-js@2.0.10/node_modules/ua-parser-js; swap jy js-yaml@4.3.2/node_modules/js-yaml; rm /tmp/*.tgz; \
     for l in email-templates@*/node_modules/nodemailer preview-email@*/node_modules/nodemailer mailparser@*/node_modules/nodemailer; do \
       test -L "$l"; ln -sfn ../../nodemailer@10.2.1/node_modules/nodemailer "$l"; done; \
     rm -rf nodemailer@7.0.13 nodemailer@9.1.1; \
