@@ -37,6 +37,9 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: db-ca
+              mountPath: /etc/db-ca
+              readOnly: true
             - name: next-cache
               mountPath: /app/apps/nextjs-app/.next/cache
           securityContext:
@@ -59,11 +62,20 @@ spec:
               value: http://job-server:3005
             # CNPG-generated (cluster-streamystats-db.yaml): the read-write
             # service, the app user and its password.
-            - name: DATABASE_URL
+            # fqdn-uri: the server certificate has no short names. verify-full
+            # accepts only a certificate from a trusted CA that matches the
+            # name (docs/projects/central-ca.md).
+            - name: DB_URI
               valueFrom:
                 secretKeyRef:
                   name: streamystats-db-app
-                  key: uri
+                  key: fqdn-uri
+            - name: DATABASE_URL
+              value: $(DB_URI)?sslmode=verify-full
+            # Trust our internal CA too. sslrootcert in the URL breaks
+            # postgres.js: it sends the setting to the server.
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/db-ca/ca.crt
             - name: SESSION_SECRET
               valueFrom:
                 secretKeyRef:
@@ -103,6 +115,10 @@ spec:
               memory: 1Gi
               cpu: 1000m
       volumes:
+        # The internal root, put in every namespace by trust-manager.
+        - name: db-ca
+          configMap:
+            name: homelab-internal-root
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
