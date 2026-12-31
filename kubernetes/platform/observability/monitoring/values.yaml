@@ -397,6 +397,12 @@ grafana:
     passwordKey: admin-password
   persistence:
     enabled: false
+  # The internal root, put in every namespace by trust-manager.
+  extraConfigmapMounts:
+    - name: db-ca
+      configMap: homelab-internal-root
+      mountPath: /etc/db-ca
+      readOnly: true
   envValueFrom:
     GF_DATABASE_PASSWORD:
       secretKeyRef:
@@ -409,6 +415,10 @@ grafana:
       name: grafana
       user: grafana
       password: $__env{GF_DATABASE_PASSWORD}
+      # Only talk to a server whose certificate comes from our internal CA and
+      # matches the name above (docs/projects/central-ca.md).
+      ssl_mode: verify-full
+      ca_cert_path: /etc/db-ca/ca.crt
     # Grafana 13 moved core datasources (Prometheus, Loki, Tempo, ...) out of
     # core and "preinstalls" newer copies at startup: it unregisters each
     # bundled plugin, then replaces its files. Since chart 13.x (kps 89) the
