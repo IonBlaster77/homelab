@@ -15,7 +15,7 @@ spec:
       annotations:
         # Bump to roll the pod after a configmap.yaml change (nothing watches
         # the ConfigMap).
-        homelab/config-rev: "1"
+        homelab/config-rev: "2"
     spec:
       # DHCP: evicted after ordinary pods (docs/projects/oom-protection.md).
       priorityClassName: homelab-critical
@@ -54,6 +54,9 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: db-ca
+              mountPath: /etc/db-ca
+              readOnly: true
           resources:
             requests:
               cpu: 10m
@@ -80,6 +83,12 @@ spec:
                 secretKeyRef:
                   name: kea-db-credentials
                   key: password
+            # kea-admin runs psql, which reads these: check the server's
+            # certificate, like ssl-mode in configmap.yaml.
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /etc/db-ca/ca.crt
       containers:
         - name: kea-dhcp4
           # Our Copacetic-patched copy of jonasal/kea-dhcp4:3.2.1-alpine (OS packages; fixable
@@ -125,6 +134,9 @@ spec:
               mountPath: /tmp
             - name: run-kea
               mountPath: /usr/local/var/run/kea
+            - name: db-ca
+              mountPath: /etc/db-ca
+              readOnly: true
           readinessProbe:
             tcpSocket:
               port: api
@@ -141,6 +153,10 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
       volumes:
+        # The internal root, put in every namespace by trust-manager.
+        - name: db-ca
+          configMap:
+            name: homelab-internal-root
         - name: tmp
           emptyDir:
             sizeLimit: 16Mi
