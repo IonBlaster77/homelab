@@ -23,7 +23,7 @@ spec:
     # v8.7.1@sha256:d3c3893704c86f0fe428a6429c705b7103a653bea151db0fc5ab0fdb25bb2290
     kustomize:
       images:
-        - registry.k8s.io/sig-storage/snapshot-controller=ghcr.io/ionblaster77/patched/snapshot-controller:v8.7.1-patched.20261226@sha256:v8.7.1-patched.20261231@sha256:575dbbd27a2d08df16bde814b307598fc84bdf77e4719d7c205600b20622f816
+        - registry.k8s.io/sig-storage/snapshot-controller=ghcr.io/ionblaster77/patched/snapshot-controller:v8.7.1-patched.20261231@sha256:575dbbd27a2d08df16bde814b307598fc84bdf77e4719d7c205600b20622f816
       # Pod Security restricted (MS-08, PSS restricted): seccomp RuntimeDefault
       # (every kubelet already defaults to it), and non-root. The image runs
       # as root (User 0) but it is one static Go binary that only talks to
