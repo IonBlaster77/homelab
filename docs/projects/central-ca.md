@@ -2,7 +2,9 @@
 
 **Status:** approved 2026-12-29. Step 1 live since 2026-12-29, step 2 since 2026-12-30.
 Step 3 live since 2026-12-30 on all 18 databases (Paperclip's is paused and picks
-its certificate up when it resumes). Step 4 live since 2026-12-31 on all 18. Task **#67** in the
+its certificate up when it resumes). Step 4 live since 2026-12-31 on all 18.
+Step 5 started 2026-12-31: Bazarr, Kea, Grafana, Streamystats and arr-dashboard
+(Atlas already did it). Task **#67** in the
 homelab task list. Proposed 2026-12-04, corrected 2026-12-29 after research
 and local tests (see [What changed](#what-changed-on-2026-12-29)).
 Secrets (ESO, OpenBao) are a separate project:
@@ -102,7 +104,7 @@ separate CAs, also run by cert-manager or the app: anything used as a login
 | 2 | trust-manager + `Bundle` with the root; root and signing CA in the expiry items | ConfigMap in every namespace, root only | Low |
 | 3 | CNPG server certificates, one cluster at a time, least important first. Fresh backups first. Label the Secret `cnpg.io/reload` | Cluster healthy, replica streaming, app connects, `cert_inventory_*` shows P-384 | Medium |
 | 4 | CNPG replication logins to P-384, with `scripts/ops/cnpg-reissue-logins.sh`, one cluster at a time | Replica streaming after the reissue; expect brief connection errors, no restart | Medium |
-| 5 | Clients to `sslmode=verify-full`, one app per PR. CNPG's generated `host` is a short name, so set the full one | App healthy; a wrong CA fails | Medium |
+| 5 | Clients to `sslmode=verify-full`, one app per PR. CNPG's generated `host` is a short name, so set the full one. Settings per driver: [trust-manager](../../kubernetes/platform/security/trust-manager/README.md#postgres-by-driver) | App healthy; a wrong CA and the short name fail | Medium |
 | 6 | Kyverno webhooks to cert-manager | Policies still answer; dry runs refused as before | Medium: webhooks |
 | 7 | Kyverno rules (Audit first): `homelab-internal` is for server certificates with full names, and every CNPG cluster sets `serverTLSSecret` | Reports, Homepage card | None |
 | 8 | Optional: step-ca under the same root for LAN devices. Let's Encrypt may be simpler, since devices already trust it | | Low |
