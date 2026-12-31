@@ -18,6 +18,25 @@ patchedOn: "2026-12-31"
 patcher: "the folder below, on GitHub"
 build:
   context: drop-plugins
+# Grafana's main program. Upstream built the release from a private copy of the
+# repo (its commit 25306c3c isn't public), so this builds the public v13.4.1 tag
+# with that commit's name; the byte-for-byte check proves the source is the same.
+goRebuild:
+  base: registry.jupitertech.net/dockerhub/grafana/grafana:13.4.1-distroless@sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c
+  upstream: registry.jupitertech.net/dockerhub/grafana/grafana:13.4.1-distroless@sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c
+  binary: /usr/share/grafana/bin/grafana
+  repo: https://github.com/grafana/grafana.git
+  commit: "fe71560c5b99cec28dd57b2ebd72aae7bdd6212b"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /tmp/grafana
+  build: |
+    go build -buildvcs=false -trimpath -ldflags "-X main.version=13.4.1 -X main.commit=25306c3ca1d6041a9bb335bc5f88594c99587a5f -X main.buildBranch=release-13.4.1#patched -X main.buildstamp=1797862683" -o /tmp/grafana-bin ./pkg/cmd/grafana
+  output: /tmp/grafana-bin
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/metric@v1.48.0 go.opentelemetry.io/otel/sdk/metric@v1.48.0 go.opentelemetry.io/otel/log@v1.48.0 go.opentelemetry.io/otel/sdk/log@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.24.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.24.0
+  test: go test -short -timeout 20m ./pkg/infra/... ./pkg/plugins/... ./pkg/tsdb/... ./pkg/services/pluginsintegration/... ./pkg/services/datasources/...
+  sourceDateEpoch: "1797862683"
 results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 8}

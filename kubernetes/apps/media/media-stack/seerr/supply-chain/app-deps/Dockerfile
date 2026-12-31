@@ -15,6 +15,7 @@
 #   check-html.js must give the same output before and after.
 # - css-what 6 -> 8.1.0 (the same emails) and glob 10 -> 15.0.20 with minimatch
 #   11.0.31 (how the database library finds its files): their own copies too.
+#   glob-bridge.js keeps the order glob 10 returned files in.
 # - cron-parser 4 -> 5.10.1 (when Seerr's jobs run): the two bridge files keep the
 #   names node-schedule calls. check-libs.js must give the same output, too.
 # - next 16.4.2 -> 16.4.5, axios 1.21 -> 1.22, semver: same major, swapped in place.
@@ -43,6 +44,7 @@ ADD --checksum=sha256:a8204ded396592e771777d42bf8772892b99cb5c785bff889e7a430cf7
 COPY --from=libs --chown=node:node /new/node_modules /app/node_modules/.pnpm/html-libs-patched/node_modules
 COPY --chown=node:node domutils-bridge.js /app/node_modules/.pnpm/html-libs-patched/bridge/domutils/index.js
 COPY --chown=node:node cron-parser-bridge.js /app/node_modules/.pnpm/html-libs-patched/bridge/cron-parser/index.js
+COPY --chown=node:node glob-bridge.js /app/node_modules/.pnpm/html-libs-patched/bridge/glob/index.js
 COPY --chown=node:node cron-date-bridge.js /app/node_modules/.pnpm/html-libs-patched/bridge/cron-parser/lib/date.js
 RUN --mount=type=bind,source=check-html.js,target=/app/check-html.js --mount=type=bind,source=check-libs.js,target=/app/check-libs.js --mount=type=bind,from=before,source=/before.txt,target=/tmp/before.txt --mount=type=bind,from=before,source=/before-libs.txt,target=/tmp/before-libs.txt set -eu; \
     test -d /usr/local/lib/node_modules/npm; rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx; \
@@ -60,7 +62,7 @@ RUN --mount=type=bind,source=check-html.js,target=/app/check-html.js --mount=typ
     rm -rf nodemailer@7.0.13 nodemailer@9.1.1; \
     p=/app/node_modules/.pnpm/html-libs-patched; \
     node -e "const a=Object.keys(require('./domutils@3.2.2/node_modules/domutils')),b=require('$p/bridge/domutils'); const m=a.filter((k)=>typeof b[k]==='undefined'); if(m.length){console.error('missing',m);process.exit(1)}; console.log('all',a.length,'domutils names present')"; \
-    for m in bridge/domutils bridge/cron-parser node_modules/parse5 node_modules/css-what node_modules/glob node_modules/minimatch; do n=${m##*/}; test -n "$(find . -type l -name $n)"; \
+    for m in bridge/domutils bridge/cron-parser node_modules/parse5 node_modules/css-what bridge/glob node_modules/minimatch; do n=${m##*/}; test -n "$(find . -type l -name $n)"; \
       for l in $(find . -type l -name $n ! -path "*/@types/*" ! -path "./multimatch@*" ! -path "./html-libs-patched/*"); do ln -sfn $p/$m "$l"; done; done; \
     rm -rf domutils@3.1.0 domutils@3.2.2 parse5@7.3.0 css-what@6.1.0 cron-parser@4.9.0 glob@10.5.0 minimatch@9.0.9 minimatch@10.2.6; \
     b=$(find /app/node_modules -type l \( -name nodemailer -o -name cross-spawn -o -name tar -o -name node-gyp -o -name domutils -o -name parse5 -o -name css-what -o -name cron-parser -o -name glob -o -name minimatch -o -name semver -o -name axios -o -name next \) ! -exec test -e {} \; -print); test -z "$b" || { echo "broken links: $b"; exit 1; }; \
