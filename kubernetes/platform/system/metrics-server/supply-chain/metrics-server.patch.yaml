@@ -1,0 +1,29 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# NOT DEPLOYED: test a copy first.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: registry.k8s.io/metrics-server/metrics-server:v0.9.2
+sourceProxy: registry.jupitertech.net/k8s
+patched: registry.jupitertech.net/homelab/patched/metrics-server:v0.9.2-patched.20261231
+patchedOn: "2026-12-31"
+patcher: "patch-go: /metrics-server (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/k8s/metrics-server/metrics-server:v0.9.2@sha256:4d9d1c00911c693b5c17f5306c76955822a9c4b822ae6e8d37ff6829b5eadbd1
+  upstream: registry.jupitertech.net/k8s/metrics-server/metrics-server:v0.9.2@sha256:4d9d1c00911c693b5c17f5306c76955822a9c4b822ae6e8d37ff6829b5eadbd1
+  binary: /metrics-server
+  repo: https://github.com/kubernetes-sigs/metrics-server.git
+  # Tag v0.9.2; the program carries the ID of the tag itself (d65fc240...).
+  commit: "62cbab40584e54f1485b0a994b32808ed5c702af"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3
+  workdir: /go/src/sigs.k8s.io/metrics-server
+  build: |
+    p=k8s.io/client-go/pkg/version
+    go build -mod=readonly -trimpath -ldflags "-w -X $p.gitVersion=v0.9.2 -X $p.gitCommit=d65fc240d2f5de07f60f6fc95c6cfa915592b094 -X $p.buildDate=2026-12-17T11:22:17Z" -o /tmp/metrics-server sigs.k8s.io/metrics-server/cmd/metrics-server
+  output: /tmp/metrics-server
+  cgo: "0"
+  fixes: github.com/google/cel-go@v0.29.0 go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0
+  test: go test -short ./pkg/... ./cmd/...
+  sourceDateEpoch: "1797506827"

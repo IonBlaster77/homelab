@@ -4,8 +4,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/cloudnative-pg:1.31.0-patched.20261227@sha256:4be0f5cb06311b86135ce95ddb291cb98fb4a1395492ddfcb7584798b1469198
-patchedOn: "2026-12-27"
+patched: registry.jupitertech.net/homelab/patched/cloudnative-pg:1.31.0-patched.20261231
+patchedOn: "2026-12-31"
 patcher: "patch-go: /operator/manager_amd64 /operator/manager_arm64 (Trivy 0.77.0)"
 goRebuild:
   base: registry.jupitertech.net/ghcr/cloudnative-pg/cloudnative-pg:1.31.0@sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e
@@ -27,7 +27,7 @@ goRebuild:
     GOARCH=arm64 go build '-gcflags=all=-trimpath=/home/runner/go;/home/runner/work/cloudnative-pg/cloudnative-pg' -ldflags '-s -w -X github.com/cloudnative-pg/cloudnative-pg/pkg/versions.buildVersion=1.31.0 -X github.com/cloudnative-pg/cloudnative-pg/pkg/versions.buildCommit=54fbfc4b2 -X github.com/cloudnative-pg/cloudnative-pg/pkg/versions.buildDate=2026-12-10' -o /tmp/manager_arm64 cmd/manager/main.go
   output: /tmp/manager_amd64 /tmp/manager_arm64
   cgo: "0"
-  fixes: golang.org/x/net@v0.64.0
+  fixes: golang.org/x/net@v0.64.0 go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/log@v1.48.0 go.opentelemetry.io/otel/sdk/log@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.24.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.24.0
   test: go test -short -timeout 15m ./api/... ./internal/... ./pkg/...
   sourceDateEpoch: "1796902332"
   results:

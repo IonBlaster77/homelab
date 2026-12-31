@@ -1,0 +1,33 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# NOT DEPLOYED: test a copy first.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0
+sourceProxy: registry.jupitertech.net/k8s
+patched: registry.jupitertech.net/homelab/patched/kube-state-metrics:v2.21.0-patched.20261231
+patchedOn: "2026-12-31"
+patcher: "patch-go: /kube-state-metrics (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/k8s/kube-state-metrics/kube-state-metrics:v2.21.0@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
+  upstream: registry.jupitertech.net/k8s/kube-state-metrics/kube-state-metrics:v2.21.0@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
+  binary: /kube-state-metrics
+  repo: https://github.com/kubernetes/kube-state-metrics.git
+  commit: "becffa45e3a07ae71a8eda597732ee7a907d96fd"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /go/src/k8s.io/kube-state-metrics
+  prepare: |
+    # Go stamps the tag and commit into the program.
+    git init -q .
+    git fetch -q --no-tags --depth 1 https://github.com/kubernetes/kube-state-metrics.git refs/tags/v2.21.0:refs/tags/v2.21.0
+    test "$(git rev-parse 'v2.21.0^{commit}')" = becffa45e3a07ae71a8eda597732ee7a907d96fd
+    git reset -q becffa45e3a07ae71a8eda597732ee7a907d96fd
+  build: |
+    go build -ldflags "-s -w -X github.com/prometheus/common/version.Version=v2.21.0 -X github.com/prometheus/common/version.Revision=becffa45 -X github.com/prometheus/common/version.Branch=heads/v2.21.0 -X github.com/prometheus/common/version.BuildUser=root@buildkitsandbox -X github.com/prometheus/common/version.BuildDate=2026-12-09T17:07:39Z -X github.com/prometheus/common/version.BuildDate=2026-12-09T17:07:39Z -X k8s.io/kube-state-metrics/v2/pkg/app.ClientGoVersion=v0.37.4" -o /tmp/kube-state-metrics
+  output: /tmp/kube-state-metrics
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/metric@v1.48.0 go.opentelemetry.io/otel/sdk/metric@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0
+  test: go test -short -timeout 10m $(go list ./... | grep -v /tests/e2e)
+  sourceDateEpoch: "1796836337"

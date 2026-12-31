@@ -1,0 +1,30 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# NOT DEPLOYED: test a copy first.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/jetstack/cert-manager-controller:v1.22.0
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/cert-manager-controller:v1.22.0-patched.20261231
+patchedOn: "2026-12-31"
+patcher: "patch-go: /app/cmd/controller/controller (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/quay/jetstack/cert-manager-controller:v1.22.0@sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802
+  upstream: registry.jupitertech.net/quay/jetstack/cert-manager-controller:v1.22.0@sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802
+  binary: /app/cmd/controller/controller
+  repo: https://github.com/cert-manager/cert-manager.git
+  commit: "33474b711d73750e9b912e0a4f5daf22cb9aff4d"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /app
+  build: |
+    # Its own Go module that takes its libraries from the root one; -mod=mod lets it
+    # follow the versions raised there.
+    cd cmd/controller
+    go build -mod=mod -trimpath -o /tmp/controller -ldflags '-w -s -X github.com/cert-manager/cert-manager/pkg/util.AppVersion=v1.22.0 -X github.com/cert-manager/cert-manager/pkg/util.AppGitCommit=33474b711d73750e9b912e0a4f5daf22cb9aff4d' main.go
+  output: /tmp/controller
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0
+  test: go test -short -timeout 15m ./pkg/controller/... ./pkg/issuer/... ./pkg/acme/... ./pkg/util/...
+  sourceDateEpoch: "1797523193"

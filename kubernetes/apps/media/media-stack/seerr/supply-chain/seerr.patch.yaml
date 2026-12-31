@@ -13,8 +13,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/seerr-team/seerr:v3.5.2
 source: registry.jupitertech.net/ghcr/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
-patched: registry.jupitertech.net/homelab/patched/seerr:v3.5.2-patched.20261230b@sha256:e2ee8eb3d53ae7010cee6258ff9d13bf8c15f1a04f70a237d5a9715f669f8308
-patchedOn: "2026-12-30"
+patched: registry.jupitertech.net/homelab/patched/seerr:v3.5.2-patched.20261231
+patchedOn: "2026-12-31"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then app-deps/Dockerfile"
 osPatch: {}
 build:

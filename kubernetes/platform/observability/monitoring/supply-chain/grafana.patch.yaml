@@ -13,8 +13,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/grafana/grafana:13.4.1-distroless
 source: registry.jupitertech.net/dockerhub/grafana/grafana:13.4.1-distroless@sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c
-patched: registry.jupitertech.net/homelab/patched/grafana:13.4.1-distroless-patched.20261227@sha256:c8de22e718bd72de6fca7cbf19391534175bceb7bb9fe87c062545005e32e761
-patchedOn: "2026-12-27"
+patched: registry.jupitertech.net/homelab/patched/grafana:13.4.1-distroless-patched.20261231
+patchedOn: "2026-12-31"
 patcher: "the folder below, on GitHub"
 build:
   context: drop-plugins
