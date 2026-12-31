@@ -7,7 +7,7 @@
 upstreamImage: docker.io/aquasec/trivy-operator:0.37.0
 # Pulled for patching through Harbor's proxy cache
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/trivy-operator:0.37.0-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/trivy-operator:0.37.0-patched.20261231@sha256:5848baf429c454594f0d83dac4f09f29eb6beecb9dbb7f6562e992c387a22e2d
 patchedOn: "2026-12-31"
 patcher: "patch-image (3 Alpine packages), then patch-go: /usr/local/bin/trivy-operator rebuilt from source (Trivy 0.77.0)"
 # System packages first (patch-image's parameters; source is goRebuild.upstream).
@@ -50,4 +50,4 @@ goRebuild:
 results:
   # Critical/High. No new findings introduced.
   before: {fixable: 12}
-  after: {fixable: 0}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}

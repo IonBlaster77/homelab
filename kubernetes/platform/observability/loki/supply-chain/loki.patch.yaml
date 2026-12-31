@@ -4,7 +4,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/grafana/loki:3.7.11
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/loki:3.7.11-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/loki:3.7.11-patched.20261231@sha256:f4e8d476dd85cbbbbafe368b3e445d3a58e255d1708cd9dea7367235eb1f26f5
 patchedOn: "2026-12-31"
 patcher: "patch-go: /usr/bin/loki (Trivy 0.77.0)"
 goRebuild:
@@ -34,4 +34,4 @@ goRebuild:
 results:
   # Critical/High. No new findings introduced.
   before: {fixable: 5}
-  after: {fixable: 0}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}

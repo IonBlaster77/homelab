@@ -6,7 +6,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0
 sourceProxy: registry.jupitertech.net/k8s
-patched: registry.jupitertech.net/homelab/patched/kube-state-metrics:v2.21.0-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/kube-state-metrics:v2.21.0-patched.20261231@sha256:355eb79197ce9330aa334afc12dca5ab444667b44e2ddd80ef0c8895c9d3ee14
 patchedOn: "2026-12-31"
 patcher: "patch-go: /kube-state-metrics (Trivy 0.77.0)"
 goRebuild:
@@ -31,3 +31,11 @@ goRebuild:
   fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/metric@v1.48.0 go.opentelemetry.io/otel/sdk/metric@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0
   test: go test -short -timeout 10m $(go list ./... | grep -v /tests/e2e)
   sourceDateEpoch: "1796836337"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 0, fixableAnySeverity: 4}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}

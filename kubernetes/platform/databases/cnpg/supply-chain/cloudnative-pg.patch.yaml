@@ -4,7 +4,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/cloudnative-pg:1.31.0-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/cloudnative-pg:1.31.0-patched.20261231@sha256:a70705809e18d01ed527a1923eff8ede3daa243ef6fc8a80c6ce5fd2ff89af9c
 patchedOn: "2026-12-31"
 patcher: "patch-go: /operator/manager_amd64 /operator/manager_arm64 (Trivy 0.77.0)"
 goRebuild:
@@ -37,4 +37,4 @@ goRebuild:
 results:
   # Critical/High. No new findings introduced.
   before: {fixable: 1}
-  after: {fixable: 0}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}

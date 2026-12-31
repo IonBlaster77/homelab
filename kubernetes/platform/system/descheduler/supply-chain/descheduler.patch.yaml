@@ -18,7 +18,7 @@
 upstreamImage: registry.k8s.io/descheduler/descheduler:v0.37.0
 # Pulled for patching through Harbor's registry.k8s.io proxy cache
 sourceProxy: registry.jupitertech.net/k8s
-patched: registry.jupitertech.net/homelab/patched/descheduler:v0.37.0-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/descheduler:v0.37.0-patched.20261231@sha256:bcea5bfa9a17cc2382ce9638f0427f4da2c0595e8417716ce14111a5d35441ed
 patchedOn: "2026-12-31"
 patcher: "patch-go: /bin/descheduler rebuilt from source (Trivy 0.77.0; 2026-12-13)"
 # The patch-go run, exactly as submitted (the template's parameters).
@@ -64,7 +64,7 @@ goRebuild:
 results:
   # From patch-go's verify step. No new findings introduced.
   before: {fixable: 28, fixableAnySeverity: 68}
-  after: {fixable: 0, fixableAnySeverity: 0}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}
 check: "A --dry-run Job with this image gave the same result as upstream's image (same plugins, all nodes underutilized, 0 evictions); the next nightly run completes"
 files:
   goChanges: descheduler.go-changes.txt   # what the Go rebuild changed (- upstream, + ours)

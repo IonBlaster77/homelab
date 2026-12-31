@@ -6,7 +6,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: quay.io/prometheus-operator/prometheus-operator:v0.96.0
 sourceProxy: registry.jupitertech.net/quay
-patched: registry.jupitertech.net/homelab/patched/prometheus-operator:v0.96.0-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/prometheus-operator:v0.96.0-patched.20261231@sha256:71f960fa58a6b7a5976cecc4f14ec9db01a60b3b5599c4374e0027080943debb
 patchedOn: "2026-12-31"
 patcher: "patch-go: /bin/operator (Trivy 0.77.0)"
 goRebuild:
@@ -31,3 +31,11 @@ goRebuild:
   fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0
   test: go test -short -timeout 15m ./cmd/... ./internal/... ./pkg/...
   sourceDateEpoch: "1797257072"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 0, fixableAnySeverity: 7}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}

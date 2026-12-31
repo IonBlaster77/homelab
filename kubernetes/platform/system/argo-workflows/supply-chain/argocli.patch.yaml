@@ -6,7 +6,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: quay.io/argoproj/argocli:v4.1.8
 sourceProxy: registry.jupitertech.net/quay
-patched: registry.jupitertech.net/homelab/patched/argocli:v4.1.8-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/argocli:v4.1.8-patched.20261231@sha256:9abbbd543bd5498b8873448f92f3852769d8cb9f791318c9959b36fa57d99376
 patchedOn: "2026-12-31"
 patcher: "patch-go: /usr/bin/argo (Trivy 0.77.0)"
 goRebuild:
@@ -99,3 +99,11 @@ goRebuild:
   fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/metric@v1.48.0 go.opentelemetry.io/otel/sdk/metric@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp@v1.48.0
   test: go test -short -timeout 15m -tags=kubernetes_protomessage_one_more_release ./cmd/argo/... ./server/... ./util/...
   sourceDateEpoch: "1797608226"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; failing in both: util/sqldb, util/telemetry"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 1, fixableAnySeverity: 13}
+  after: {fixable: 0, unfixed: 1, fixableAnySeverity: 0}

@@ -7,7 +7,7 @@
 upstreamImage: ghcr.io/cloudnative-pg/plugin-barman-cloud:v0.16.0
 # Pulled for patching through Harbor's proxy cache
 sourceProxy: registry.jupitertech.net/ghcr
-patched: registry.jupitertech.net/homelab/patched/plugin-barman-cloud:v0.16.0-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/plugin-barman-cloud:v0.16.0-patched.20261231@sha256:aed53bb8de03c719644a7f7ec1ca2d44ad5f9edcf587258021cfc7c60798b330
 patchedOn: "2026-12-31"
 patcher: "patch-image (glibc and libgcc), then patch-go: /manager rebuilt from source (Trivy 0.77.0)"
 # System packages first (patch-image's parameters; source is goRebuild.upstream).
@@ -39,4 +39,4 @@ goRebuild:
 results:
   # Critical/High. No new findings introduced.
   before: {fixable: 16}
-  after: {fixable: 0}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}

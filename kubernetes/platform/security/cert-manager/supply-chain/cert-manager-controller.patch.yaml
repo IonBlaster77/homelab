@@ -6,7 +6,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: quay.io/jetstack/cert-manager-controller:v1.22.0
 sourceProxy: registry.jupitertech.net/quay
-patched: registry.jupitertech.net/homelab/patched/cert-manager-controller:v1.22.0-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/cert-manager-controller:v1.22.0-patched.20261231@sha256:20950b11148d983341c94e7af2f74abfb61a99d19c86dca36f67c2bd37a99f0e
 patchedOn: "2026-12-31"
 patcher: "patch-go: /app/cmd/controller/controller (Trivy 0.77.0)"
 goRebuild:
@@ -28,3 +28,11 @@ goRebuild:
   fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0
   test: go test -short -timeout 15m ./pkg/controller/... ./pkg/issuer/... ./pkg/acme/... ./pkg/util/...
   sourceDateEpoch: "1797523193"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 0, fixableAnySeverity: 4}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}
