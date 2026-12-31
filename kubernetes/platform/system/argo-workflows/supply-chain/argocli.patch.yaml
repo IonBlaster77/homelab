@@ -6,7 +6,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: quay.io/argoproj/argocli:v4.1.8
 sourceProxy: registry.jupitertech.net/quay
-patched: registry.jupitertech.net/homelab/patched/argocli:v4.1.8-patched.20261231@sha256:9abbbd543bd5498b8873448f92f3852769d8cb9f791318c9959b36fa57d99376
+patched: registry.jupitertech.net/homelab/patched/argocli:v4.1.8-patched.20261231b@sha256:9abbbd543bd5498b8873448f92f3852769d8cb9f791318c9959b36fa57d99376
 patchedOn: "2026-12-31"
 patcher: "patch-go: /usr/bin/argo (Trivy 0.77.0)"
 goRebuild:

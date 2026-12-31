@@ -7,7 +7,7 @@
 # Rollback: set the image back to `goRebuild.upstream`'s upstream (same version) and sync.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/grafana/alloy:v1.23.0
-patched: registry.jupitertech.net/homelab/patched/alloy:v1.23.0-patched.20261231
+patched: registry.jupitertech.net/homelab/patched/alloy:v1.23.0-patched.20261231@sha256:11f3c02e04fe358856b90584440aaf0755a466edfcf4d4c09c8467258e801d32
 patchedOn: "2026-12-31"
 patcher: "patch-image (copa v0.15.0), then patch-go: /usr/bin/alloy (Trivy 0.77.0), run on GitHub"
 osPatch: {}
@@ -50,5 +50,5 @@ goRebuild:
 results:
   # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 3}
-  after: {fixable: 0}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 1}
 check: "New log lines from every node in Loki"
