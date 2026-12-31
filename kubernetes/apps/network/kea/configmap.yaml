@@ -36,6 +36,10 @@ data:
           "host": "kea-db-rw.kea.svc.cluster.local",
           "name": "kea",
           "user": "kea",
+          // Only talk to a server whose certificate comes from our internal
+          // CA and matches the name above (docs/projects/central-ca.md).
+          "ssl-mode": "verify-full",
+          "trust-anchor": "/etc/db-ca/ca.crt",
           // Ride out a lost database connection (a CNPG switchover, a primary
           // restart) instead of exiting. Kea's default, stop-retry-exit, made
           // the pod crash on every switchover: 17 restarts by 2026-11-22.
