@@ -29,8 +29,21 @@ volumes:
       name: homelab-internal-root
 ```
 
-For Postgres: `sslmode=verify-full` and `sslrootcert=<mount>/ca.crt`, with the
-full `.svc` host name.
+### Postgres, by driver
+
+Always the full `.svc.cluster.local` host name: the certificates have no short
+names, and CNPG's `host` and `uri` keys use one (`fqdn-uri` doesn't).
+
+| Driver | Settings | Used by |
+|---|---|---|
+| libpq (psql, psycopg2) | `PGSSLMODE=verify-full`, `PGSSLROOTCERT=<mount>/ca.crt` | Bazarr, Kea's schema step |
+| Kea | `"ssl-mode": "verify-full"`, `"trust-anchor"` | Kea |
+| Grafana | `ssl_mode: verify-full`, `ca_cert_path` | Grafana |
+| Node and Bun (`pg`, `postgres.js`) | `?sslmode=verify-full` on the URL, `NODE_EXTRA_CA_CERTS=<mount>/ca.crt` | Streamystats, arr-dashboard |
+
+Don't put `sslrootcert` in a `postgres.js` URL: it sends the setting to the
+server, which refuses it. After replacing the root, restart these apps: some
+read the file only at startup.
 
 ## Replace the root
 
