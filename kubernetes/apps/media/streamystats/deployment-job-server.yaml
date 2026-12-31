@@ -38,6 +38,9 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: db-ca
+              mountPath: /etc/db-ca
+              readOnly: true
           securityContext:
             # MS-13: read-only root. It runs as nobody, so /app (root-owned) was never
             # writable anyway; Bun puts any temp files in /tmp, an emptyDir.
@@ -57,11 +60,20 @@ spec:
               value: 0.0.0.0
             # CNPG-generated (cluster-streamystats-db.yaml): the read-write
             # service, the app user and its password.
-            - name: DATABASE_URL
+            # fqdn-uri: the server certificate has no short names. verify-full
+            # accepts only a certificate from a trusted CA that matches the
+            # name (docs/projects/central-ca.md).
+            - name: DB_URI
               valueFrom:
                 secretKeyRef:
                   name: streamystats-db-app
-                  key: uri
+                  key: fqdn-uri
+            - name: DATABASE_URL
+              value: $(DB_URI)?sslmode=verify-full
+            # Trust our internal CA too. sslrootcert in the URL breaks
+            # postgres.js: it sends the setting to the server.
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/db-ca/ca.crt
             - name: TZ
               value: Australia/Adelaide
           startupProbe:
@@ -89,6 +101,10 @@ spec:
               memory: 1Gi
               cpu: 1000m
       volumes:
+        # The internal root, put in every namespace by trust-manager.
+        - name: db-ca
+          configMap:
+            name: homelab-internal-root
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
