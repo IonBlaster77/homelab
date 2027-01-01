@@ -9,7 +9,7 @@ loki:
     # 3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
     registry: ghcr.io
     repository: ionblaster77/patched/loki
-    tag: "3.7.11-patched.20261226@sha256:e18806867cb34252a38a45cdc777dc2d9d3404cdc42e17a14f8d92a15871b387"
+    tag: "3.7.11-patched.20261231@sha256:f4e8d476dd85cbbbbafe368b3e445d3a58e255d1708cd9dea7367235eb1f26f5"
   # MS-07: the chart sets readiness (/ready) but no liveness. TCP on the HTTP
   # port, not /ready: /ready fails while Loki replays its WAL after a restart,
   # and a liveness restart then would only start the replay over.
