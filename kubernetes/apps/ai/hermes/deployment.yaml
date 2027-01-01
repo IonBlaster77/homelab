@@ -461,7 +461,7 @@ spec:
             requests:
               cpu: 10m
               memory: 32Mi
-          image: ghcr.io/nesquena/hermes-webui:0.52.804@sha256:62050099bf510805d0409b5ce1e326baf64d713fd6d8821fce3d3760ae9b896f
+          image: ghcr.io/nesquena/hermes-webui:0.52.808@sha256:ffb8a0e6a3c9c7d5897b347ad80c7b0c8ccba53c925ca6476d4e53fb2a892365
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -733,7 +733,7 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
-          image: ghcr.io/nesquena/hermes-webui:0.52.804@sha256:62050099bf510805d0409b5ce1e326baf64d713fd6d8821fce3d3760ae9b896f
+          image: ghcr.io/nesquena/hermes-webui:0.52.808@sha256:ffb8a0e6a3c9c7d5897b347ad80c7b0c8ccba53c925ca6476d4e53fb2a892365
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
