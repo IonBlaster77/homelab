@@ -7,7 +7,7 @@ Step 5 started 2026-12-31: Bazarr, Kea, Grafana, Streamystats, arr-dashboard,
 Prowlarr, Radarr, Seerr, Langfuse, Forgejo, Home Assistant, Nextcloud, Matrix,
 Authentik and Harbor (Atlas already did it), finished 2027-01-01. Paperclip's
 settings are in, untested while it's parked. Left: Sonarr (4 has no setting for it; 5 does).
-Step 7 live since 2027-01-01, report-only (MS-28, MS-29). Step 6 (Kyverno) prepared 2027-01-01, not live until its PR merges. Task **#67** in the
+Step 7 live since 2027-01-01, report-only (MS-28, MS-29). Step 6 (Kyverno) live since 2027-01-01. Task **#67** in the
 homelab task list. Proposed 2026-12-04, corrected 2026-12-29 after research
 and local tests (see [What changed](#what-changed-on-2026-12-29)).
 Secrets (ESO, OpenBao) are a separate project:
