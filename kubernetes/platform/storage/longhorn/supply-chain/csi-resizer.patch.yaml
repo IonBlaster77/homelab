@@ -1,0 +1,48 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# One of Longhorn's storage helpers. Set in values.yaml (image.csi.resizer);
+# Longhorn's driver deployer then recreates the Deployment.
+# Rollback: remove image.csi.resizer from values.yaml (same version).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/longhornio/csi-resizer:v2.3.1-20261210
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/csi-resizer:v2.3.1-20261210-patched.20261231@sha256:2b9092b023a66f7522c72834c46fc853385f56880ba73612c0644ad7e44b6af7
+patchedOn: "2026-12-31"
+patcher: "patch-go: /csi-resizer (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/dockerhub/longhornio/csi-resizer:v2.3.1-20261210@sha256:92fdd70b7a1dd0abec56e60a484a1a3de0aaef4e8360bd516d8366596202a746
+  upstream: registry.jupitertech.net/dockerhub/longhornio/csi-resizer:v2.3.1-20261210@sha256:92fdd70b7a1dd0abec56e60a484a1a3de0aaef4e8360bd516d8366596202a746
+  binary: /csi-resizer
+  repo: https://github.com/longhorn/csi-resizer.git
+  commit: "8032460873b1828b4fa79465bfc4abffa0ebd8ba"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /home/runner/work/csi-resizer/csi-resizer
+  prepare: |
+    # Same Go folder as on upstream's GitHub runner: it ends up inside the program.
+    v=$(go env GOVERSION); d=/home/runner/go/pkg/mod/golang.org/toolchain@v0.0.1-$v.linux-amd64; mkdir -p "$(dirname "$d")"
+    mv /usr/local/go "$d"; ln -s "$d" /usr/local/go
+    # Go stamps the tag and commit into the program.
+    git init -q .
+    git fetch -q --no-tags --depth 1 https://github.com/longhorn/csi-resizer.git refs/tags/v2.3.1-20261210:refs/tags/v2.3.1-20261210
+    test "$(git rev-parse 'v2.3.1-20261210^{commit}')" = 8032460873b1828b4fa79465bfc4abffa0ebd8ba
+    git reset -q 8032460873b1828b4fa79465bfc4abffa0ebd8ba
+  build: |
+    export GOROOT=$(readlink -f /usr/local/go)
+    cd cmd/csi-resizer
+    go build -a -ldflags ' -X main.version=v -extldflags "-static"' -o /tmp/csi-resizer .
+  output: /tmp/csi-resizer
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0
+  test: go test -short ./cmd/... ./pkg/...
+  sourceDateEpoch: "1796862693"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 0, fixableAnySeverity: 4}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}

@@ -144,6 +144,26 @@ image:
       registry: ghcr.io
       repository: ionblaster77/patched/longhorn-ui
       tag: "v1.13.1-patched.20270102@sha256:228e48b3353d402a9756b7b958792af33b8d1e143484f3cca8871ef11931a3e5"
+  # Storage helpers (create, attach, resize, snapshot): our builds with newer Go
+  # libraries, run from their GHCR copies. Longhorn's driver deployer creates
+  # them. Recipes and rollback: supply-chain/csi-*.patch.yaml.
+  csi:
+    attacher:
+      registry: ghcr.io
+      repository: ionblaster77/patched/csi-attacher
+      tag: "v4.13.1-20261210-patched.20261231@sha256:6d0402c467d3de30648c4782066b26dbe8c01fb0ab459aee5209f00c415e068c"
+    provisioner:
+      registry: ghcr.io
+      repository: ionblaster77/patched/csi-provisioner
+      tag: "v6.4.1-20261210-patched.20261231@sha256:72fc22ba234d065d91a9e1d06491c8703bca6dc7864598a8af63b5be3185143f"
+    resizer:
+      registry: ghcr.io
+      repository: ionblaster77/patched/csi-resizer
+      tag: "v2.3.1-20261210-patched.20261231@sha256:2b9092b023a66f7522c72834c46fc853385f56880ba73612c0644ad7e44b6af7"
+    snapshotter:
+      registry: ghcr.io
+      repository: ionblaster77/patched/csi-snapshotter
+      tag: "v8.7.1-20261210-patched.20261231@sha256:bd7c63574fec62f17ca704490b5d3d518d2ed017602c2fb55b8b9b110a9e29c0"
 csi:
   kubeletRootDir: /var/lib/kubelet
 service:
