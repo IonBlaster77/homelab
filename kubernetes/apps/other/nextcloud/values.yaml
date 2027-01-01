@@ -90,10 +90,17 @@ nextcloud:
   # so php-fpm and nginx share one emptyDir. On disk, not RAM, because
   # PHP_UPLOAD_LIMIT is 16G and nginx buffers request bodies there.
   extraVolumes:
+    # The internal root, put in every namespace by trust-manager.
+    - name: db-ca
+      configMap:
+        name: homelab-internal-root
     - name: tmp
       emptyDir:
         sizeLimit: 20Gi
   extraVolumeMounts:
+    - name: db-ca
+      mountPath: /etc/db-ca
+      readOnly: true
     - name: tmp
       mountPath: /tmp
 
@@ -111,6 +118,13 @@ nextcloud:
         secretKeyRef:
           name: nextcloud-redis
           key: redis-password
+    # Only talk to a database server whose certificate comes from our
+    # internal CA and matches its name (docs/projects/central-ca.md).
+    # PHP's driver (libpq) reads both; the cron job gets them too.
+    - name: PGSSLMODE
+      value: verify-full
+    - name: PGSSLROOTCERT
+      value: /etc/db-ca/ca.crt
 
   # Merged into config.php. Settings that live in the database (sharing
   # defaults, background-job mode, apps) are set by the hooks below.
@@ -151,6 +165,9 @@ nextcloud:
         'overwriteprotocol' => 'https',
         'overwrite.cli.url' => 'https://cloud.jupitertech.net',
         'default_phone_region' => 'AU',
+        // The database's full name, over the short one the installer wrote
+        // to config.php: the server certificate has no short names.
+        'dbhost' => 'nextcloud-db-rw.nextcloud.svc.cluster.local',
         // Heavy background jobs run in a 4h window from this hour (UTC):
         // 17:00 UTC = 03:30 ACDT / 02:30 ACST, after the 16:30 UTC Longhorn
         // daily backup has started.
@@ -232,12 +249,13 @@ internalDatabase:
 externalDatabase:
   enabled: true
   type: postgresql
+  # Used at install only; homelab.config.php sets dbhost after that.
+  host: nextcloud-db-rw.nextcloud.svc.cluster.local
   existingSecret:
     enabled: true
     secretName: nextcloud-db-app
     usernameKey: username
     passwordKey: password
-    hostKey: host
     databaseKey: dbname
 
 # The in-namespace Redis (deployment-redis.yaml), not the shared Sentinel one,
