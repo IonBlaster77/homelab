@@ -3,8 +3,10 @@
 image:
   # Our patched copy (supply-chain/homepage.patch.yaml): upstream minus npm.
   repository: ghcr.io/ionblaster77/patched/homepage
+  # Back on the 2026-12-23 build: in 20270101 every card failed (a library file,
+  # "anynum", is missing from it).
   # MS-17: pinned by digest; Renovate updates tag and digest together.
-  tag: "v2.11.0-patched.20270101@sha256:6f3200476f491498ee79555e272d5d6dc25a5021f2733be13894e40c99ca5019"
+  tag: "v2.11.0-patched.20261223b@sha256:8eb304bdf856ee180e9ca9c46649811e6a1cb693a1e7716cf21843f2bff91153"
 
 enableRbac: true
 serviceAccount:
