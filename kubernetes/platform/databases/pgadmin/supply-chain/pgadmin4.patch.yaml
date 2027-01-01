@@ -1,18 +1,18 @@
 # We run a patched copy of this third-party image: upstream's image with its
 # fixable Alpine OS packages updated by Copacetic, and the system pip removed
-# (patch-python, fixes "-pip"). How it works, how to
+# (drop-pip/Dockerfile). How it works, how to
 # re-patch and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest.
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/pgadmin4, same digest).
-# Rollback: set values.yaml image back to upstreamImage (digest below) and sync.
-# Upstream release: Renovate bumps upstreamImage; re-run patch-image, then
-# patch-python, for the new version (or drop the patch if upstream is clean) and update `patched` and
+# Rollback: set values.yaml image back to upstreamImage (digest in `source`) and sync.
+# Upstream release: Renovate bumps upstreamImage; rebuild
+# for the new version (or drop the patch if upstream is clean) and update `patched` and
 # the manifest in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/dpage/pgadmin4:9.20
 source: registry.jupitertech.net/dockerhub/dpage/pgadmin4:9.20@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077
-patched: registry.jupitertech.net/homelab/patched/pgadmin4:9.20-patched.20270101
+patched: registry.jupitertech.net/homelab/patched/pgadmin4:9.20-patched.20270101@sha256:01d9599d746c7460d47329134c5fa65b378af5fbbf091cbadd7e278213477d7c
 patchedOn: "2027-01-01"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
@@ -20,7 +20,7 @@ build:
   context: drop-pip
 results:
   # Critical/High fixable findings, from the patch-image verify step.
-  before: {fixable: 12}
+  before: {fixable: 14}
   after: {fixable: 0}
   remaining: "none"
 check: "/misc/ping answers PING; the sign-in page loads"

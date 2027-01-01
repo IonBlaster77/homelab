@@ -8,7 +8,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: quay.io/kiwigrid/k8s-sidecar:2.20.1
 source: registry.jupitertech.net/quay/kiwigrid/k8s-sidecar:2.20.1@sha256:3260acaa04490c2dcab11f08040cf4267ee7212a4320d8e86f608ee51078ca42
-patched: registry.jupitertech.net/homelab/patched/k8s-sidecar:2.20.1-patched.20270101
+patched: registry.jupitertech.net/homelab/patched/k8s-sidecar:2.20.1-patched.20270101@sha256:95c1115ceb5227b8eed8e40288518adad675f567fcf323b9d1e8cea74a21af99
 patchedOn: "2027-01-01"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), on GitHub"
 osPatch: {}

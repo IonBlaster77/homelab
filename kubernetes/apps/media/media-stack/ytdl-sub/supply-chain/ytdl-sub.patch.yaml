@@ -8,7 +8,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/jmbannon/ytdl-sub:2026.12.29
 source: registry.jupitertech.net/ghcr/jmbannon/ytdl-sub:2026.12.29@sha256:6c5011299e36327817a54c8c5540fd9598585d0e93801fe5263fb214bca5f1a8
-patched: registry.jupitertech.net/homelab/patched/ytdl-sub:2026.12.29-patched.20270101
+patched: registry.jupitertech.net/homelab/patched/ytdl-sub:2026.12.29-patched.20270101@sha256:7b8ef6c9e101dbc79a2312353d99d77635d9520a9105f1acf858997a6c9f081a
 patchedOn: "2027-01-01"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), on GitHub"
 osPatch: {}

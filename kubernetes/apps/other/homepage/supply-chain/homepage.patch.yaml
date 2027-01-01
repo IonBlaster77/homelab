@@ -9,7 +9,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/gethomepage/homepage:v2.11.0
 source: registry.jupitertech.net/ghcr/gethomepage/homepage:v2.11.0@sha256:4a82cc6e2cd63d709039a9ea8827274751a1bb04575ef354b8f7295c1d5403b3
-patched: registry.jupitertech.net/homelab/patched/homepage:v2.11.0-patched.20270101
+patched: registry.jupitertech.net/homelab/patched/homepage:v2.11.0-patched.20270101@sha256:6f3200476f491498ee79555e272d5d6dc25a5021f2733be13894e40c99ca5019
 patchedOn: "2027-01-01"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
@@ -17,7 +17,7 @@ build:
   context: web-libs
 results:
   # Critical/High fixable, Trivy 0.77.0.
-  before: {fixable: 25}
+  before: {fixable: 29}
   after: {fixable: 0}
   remaining: "none"
 check: "dashboard loads; widgets render"
