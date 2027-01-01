@@ -1,0 +1,48 @@
+# The hold list: images with a fix out that we can't take yet, shown in Atlas
+# as "waiting upstream" instead of overdue (services/atlas/src/api/groups.ts).
+# Atlas rereads it within a couple of minutes, no restart.
+#
+# - images are exact names, no tags or wildcards.
+# - After reviewBy a hold stops working and the findings count as overdue
+#   again. Check whether it still applies before moving the date.
+# - Known-exploited findings (CISA KEV) are never held.
+# - One bad entry rejects the whole list: everything then counts normally.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: atlas-holds
+  namespace: atlas
+data:
+  holds.json: |
+    {
+      "holds": [
+        {
+          "images": [
+            "registry.k8s.io/kube-apiserver",
+            "registry.k8s.io/kube-controller-manager",
+            "registry.k8s.io/kube-scheduler"
+          ],
+          "reason": "Cilium 1.20 is tested up to Kubernetes 1.36, the version we run.",
+          "until": "Cilium 1.21, then Kubernetes 1.37 and 1.38.",
+          "link": "https://github.com/IonBlaster77/homelab/pull/586",
+          "reviewBy": "2027-02-28"
+        },
+        {
+          "images": ["quay.io/cilium/cilium-envoy"],
+          "reason": "Each Cilium release is built for its own Envoy version.",
+          "until": "A Cilium release with a newer Envoy.",
+          "link": "https://github.com/cilium/cilium/releases",
+          "reviewBy": "2027-02-28"
+        },
+        {
+          "images": [
+            "index.docker.io/longhornio/longhorn-engine",
+            "index.docker.io/longhornio/longhorn-instance-manager"
+          ],
+          "reason": "We already run the newest Longhorn release.",
+          "until": "A Longhorn release with updated system packages.",
+          "link": "https://github.com/longhorn/longhorn/releases",
+          "reviewBy": "2027-02-28"
+        }
+      ]
+    }

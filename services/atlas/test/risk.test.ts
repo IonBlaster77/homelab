@@ -204,6 +204,10 @@ describe("priorityOf", () => {
     assert.equal(priorityOf({ severity: "CRITICAL", kev: false, epss: 0.02, exposure: "internal" }), "P3");
     assert.equal(priorityOf({ severity: "HIGH", kev: false, epss: null, exposure: "lan" }), "P3");
     assert.equal(priorityOf({ severity: "CRITICAL", kev: false, epss: 0.001, exposure: "internal" }), "P4");
+    // Low with a high EPSS: not at the top, not lost either.
+    assert.equal(priorityOf({ severity: "LOW", kev: false, epss: 0.74, exposure: "internet" }), "P3");
+    assert.equal(priorityOf({ severity: "LOW", kev: false, epss: 0.05, exposure: "internet" }), "P4");
+    assert.equal(priorityOf({ severity: "UNKNOWN", kev: false, epss: 0.2, exposure: "internal" }), "P2");
   });
 
   test("KEV caps the SLA", () => {

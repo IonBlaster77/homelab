@@ -10,7 +10,7 @@ function why(f: FindingDetail["finding"], exposure: Exposure): string[] {
   const out: string[] = [];
   const severe = f.severity === "CRITICAL" || f.severity === "HIGH";
   if (f.kev) out.push("Known to be exploited in the wild (CISA KEV). The SLA is capped at 7 days.");
-  if ((f.epss ?? 0) >= 0.1) out.push(`EPSS ${pct(f.epss)}: likely to be exploited in the next 30 days (≥ 10%).`);
+  if ((f.epss ?? 0) >= 0.1) out.push(`EPSS ${pct(f.epss)}: likely to be exploited in the next 30 days (≥ 10%)${f.severity === "LOW" ? ", but rated Low" : ""}.`);
   if (severe && exposure === "internet") out.push("Critical/High on a workload reachable from the internet.");
   if ((f.epss ?? 0) >= 0.01 && (f.epss ?? 0) < 0.1 && severe) out.push(`EPSS ${pct(f.epss)} on a ${f.severity.toLowerCase()} finding (≥ 1%).`);
   if (severe && exposure === "lan") out.push("Critical/High on a LAN-reachable workload.");
@@ -22,8 +22,8 @@ const PRIORITY_OF = (f: FindingDetail["finding"], exposure: Exposure) => {
   const severe = f.severity === "CRITICAL" || f.severity === "HIGH";
   const epss = f.epss ?? 0;
   if (f.kev) return "P1" as const;
-  if (epss >= 0.1 || (severe && exposure === "internet")) return "P2" as const;
-  if (severe && (epss >= 0.01 || exposure === "lan")) return "P3" as const;
+  if ((epss >= 0.1 && f.severity !== "LOW") || (severe && exposure === "internet")) return "P2" as const;
+  if (epss >= 0.1 || (severe && (epss >= 0.01 || exposure === "lan"))) return "P3" as const;
   return "P4" as const;
 };
 
@@ -45,7 +45,7 @@ export function FindingDrawer({ id, onClose }: { id: number | undefined; onClose
   const rank = { internet: 2, lan: 1, internal: 0 } as const;
   const exposure: Exposure = (d?.exposure ?? []).reduce<Exposure>((m, e) => (rank[e.exposure] > rank[m] ? e.exposure : m), "internal");
   const sla = f ? Math.min(SLA[f.severity] ?? 180, f.kev ? 7 : Infinity) : 0;
-  const due = f?.fix_in_control_at ? new Date(new Date(f.fix_in_control_at).getTime() + sla * 86_400_000) : null;
+  const action = d?.action;
   const active = d?.sightings.filter((s) => s.active) ?? [];
   const versions = [...new Set(active.map((s) => s.installed_version).filter(Boolean))];
 
@@ -129,10 +129,18 @@ export function FindingDrawer({ id, onClose }: { id: number | undefined; onClose
             </Section>
 
             <Section title="Clocks">
-              {f.fixed_version && !f.fix_in_control_at && (
+              {action?.hold && (
                 <p className="mb-2 rounded-lg bg-p2/10 px-3 py-2 text-xs text-p2">
-                  A fix exists ({f.fixed_version}) but no newer tag of this image ships it yet, so the SLA clock hasn't started. Options: wait for
-                  upstream, rebuild the image, or mitigate.
+                  Waiting upstream: {action.hold.reason} Until: {action.hold.until}{" "}
+                  <a href={action.hold.link} target="_blank" rel="noreferrer" className="underline">
+                    Details
+                  </a>
+                  . Review by {action.hold.reviewBy}.
+                </p>
+              )}
+              {action?.group === "rebuild" && (
+                <p className="mb-2 rounded-lg bg-p2/10 px-3 py-2 text-xs text-p2">
+                  A fix exists ({f.fixed_version}), but there is no newer image, so we can rebuild this one ourselves.
                 </p>
               )}
               <Timeline
@@ -140,8 +148,8 @@ export function FindingDrawer({ id, onClose }: { id: number | undefined; onClose
                   { label: "Published", at: f.published_at },
                   { label: "First seen here (exposure clock starts)", at: f.first_seen_at },
                   { label: "Fix published", at: f.fix_available_at },
-                  { label: "Fix within our control (SLA clock starts)", at: f.fix_in_control_at },
-                  { label: `SLA due (${sla} days${f.kev ? ", KEV" : ""})`, at: due?.toISOString() ?? null, due: true },
+                  { label: "Newer image available", at: f.fix_in_control_at },
+                  { label: `SLA due (${sla} days${f.kev ? ", KEV" : ""})`, at: action?.dueAt ?? null, due: true },
                 ]}
               />
             </Section>

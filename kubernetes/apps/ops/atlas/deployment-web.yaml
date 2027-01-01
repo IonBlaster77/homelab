@@ -39,7 +39,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: registry.jupitertech.net/homelab/atlas:85db5e116b5b@sha256:c100c7c855717b4bf76b2f6e757e01c9ee42b4395abba2d32123661f2a7c0cdb
+          image: registry.jupitertech.net/homelab/atlas:4b60c05fe5b3@sha256:5e89876be3f5bfb66f477cff1940fe1cc0dcdf554969b9cbf4fb78f5bd383304
           command: ["node", "src/api/main.ts"]
           env:
             - name: HOST
@@ -67,6 +67,9 @@ spec:
             # network policy admits only the Homepage pod to it.
             - name: INTERNAL_PORT
               value: "8082"
+            # Images waiting on an upstream release (configmap-holds.yaml).
+            - name: HOLDS_FILE
+              value: /config/holds/holds.json
           ports:
             - name: http
               containerPort: 8081
@@ -89,6 +92,10 @@ spec:
               readOnly: true
             - name: db-ca
               mountPath: /secrets/db-ca
+              readOnly: true
+            # The whole directory, not a subPath: edits reach the running pod.
+            - name: holds
+              mountPath: /config/holds
               readOnly: true
           resources:
             requests:
@@ -115,6 +122,9 @@ spec:
             items:
               - key: ca.crt
                 path: ca.crt
+        - name: holds
+          configMap:
+            name: atlas-holds
 ---
 apiVersion: v1
 kind: Service

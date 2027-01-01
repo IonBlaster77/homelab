@@ -168,7 +168,7 @@ export function FindingsTable({
             <Th k="image" sort={sort} setSort={setSort}>Image</Th>
             <span>Workloads</span>
             <span>Fix</span>
-            <Th k="due" sort={sort} setSort={setSort} title="Remediation SLA: from when the fix came within our control">SLA</Th>
+            <Th k="due" sort={sort} setSort={setSort} title="Remediation SLA: from when a newer image or a fixed package came out">SLA</Th>
             <Th k="age" sort={sort} setSort={setSort} title="Days since first seen (exposure clock)">Age</Th>
           </div>
           <div ref={parent} className="h-[560px] overflow-y-auto">
@@ -250,7 +250,16 @@ export function FindingsTable({
 }
 
 function SlaCell({ f }: { f: FindingRow }) {
-  if (f.overdueDays === null) return <span className="text-faint" title="The fix isn't within our control yet (no newer image tag)">waiting</span>;
+  if (f.overdueDays === null)
+    return f.hold ? (
+      <span className="text-muted" title={`${f.hold.reason} Until: ${f.hold.until}`}>
+        upstream
+      </span>
+    ) : (
+      <span className="text-faint" title="No fixed version yet">
+        —
+      </span>
+    );
   if (f.overdueDays > 0) return <span className="font-semibold text-p1">{f.overdueDays}d over</span>;
   const left = -f.overdueDays;
   return <span className={cn(left <= 7 ? "font-medium text-p2" : "text-muted")}>{left}d left</span>;

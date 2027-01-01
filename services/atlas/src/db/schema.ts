@@ -115,6 +115,7 @@ export const findingSightings = pgTable(
 
 /**
  * Append-only history. Types: first_seen, fix_available, fix_in_control,
+ * fix_out_of_control (running the newest image, still affected),
  * severity_changed, resolved, reopened, kev_listed (its CVE joined CISA's
  * KEV catalog while the finding was open). `details` holds the before/after
  * values and the source (collector, backfill or intel).
