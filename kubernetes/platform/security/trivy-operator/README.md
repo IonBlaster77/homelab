@@ -32,6 +32,7 @@ to Harbor is that scan jobs pull images through Harbor's pull-through cache.
 | `app.yaml` | Argo CD Application for this folder. Server-Side Apply |
 | `values.yaml` | Built-in Trivy server, 2 scans at a time (one per node), scan jobs on workers only and not talos4, Harbor mirrors, per-CVE metrics, accepted-risk list |
 | `kustomization.yaml` | Renders the chart, adds the network policies, and keeps the Trivy server on workers (its database update would slow etcd's disk) |
+| `patch-db-interval.yaml` | Small helper beside the Trivy server: a new database twice a day (see "Database updates") |
 | `networkpolicy.yaml` | Default deny, plus DNS, API server, Harbor VIP, HTTPS out, intra-namespace, and Prometheus scrapes |
 | `cronjob-package-lists.yaml`, `scripts/recheck.py` | Package list per running image, rechecked hourly (report-only, see "Package lists") |
 
@@ -45,11 +46,36 @@ Elsewhere:
 | `apps/comms/matrix/configmap-alertmanager-receiver.yaml` | Room mapping for `alerts-vulnerabilities` |
 | `apps/other/homepage/values.yaml` | Patch Ops → Vulnerabilities cards |
 
+## Database updates
+
+Trivy normally publishes a database every 6 h. The server takes one every 12 h:
+each download unpacks ~2 GB and writes ~9 GB in about two minutes, so not more
+often.
+
+Trivy has no setting for this. The server looks every hour and downloads once
+the `NextUpdate` date in its `metadata.json` has passed, and every database
+says 24 h after it was built. That gave a download every ~18 h, and every 2 h
+(always the same file) when Trivy stopped publishing on 2026-12-31. The
+`db-interval` container (`patch-db-interval.yaml`) sets that date to 11.5 h
+after the last download; the server does the rest itself, without a restart.
+
+```bash
+kubectl -n trivy-system logs trivy-server-0 -c db-interval     # next one due
+kubectl -n trivy-system exec trivy-server-0 -c trivy-server -- \
+  cat /home/scanner/.cache/trivy/db/metadata.json              # all dates, UTC
+```
+
+A recent `DownloadedAt` with an old `UpdatedAt` means Trivy itself published
+nothing new. Check its [build runs](https://github.com/aquasecurity/trivy-db/actions/workflows/cron.yml).
+
+Undo: remove `patch-db-interval.yaml` and its two entries in
+`kustomization.yaml`. The next download puts Trivy's own date back.
+
 ## Package lists (report-only)
 
-Reports can lag a new fix by up to ~42 h: the Trivy server takes a new
-database about every 18 h (Trivy publishes one every 6 h, each marked "next
-update in 24 h"), and an image is rescanned when its report is 24 h old.
+Reports can lag a new database by up to ~36 h: the Trivy server takes one
+every 12 h (see "Database updates"), and an image is rescanned when its report
+is 24 h old.
 
 The `trivy-package-lists` CronJob (hourly at :42) prepares a faster way. It
 keeps one package list (CycloneDX SBOM, gzipped) per running image digest on
@@ -73,8 +99,8 @@ operator's reports:
 kubectl -n trivy-system logs -l app=trivy-package-lists --tail=-1
 ```
 
-Planned next, each its own PR: take the database twice a day, then have only
-the images whose results changed rescanned.
+Planned next, its own PR: have only the images whose results changed
+rescanned. That brings the ~36 h down to about 13 h.
 
 Undo: remove `cronjob-package-lists.yaml`, the `configMapGenerator` and the
 `replacements` from `kustomization.yaml`. Argo CD then deletes the job and its

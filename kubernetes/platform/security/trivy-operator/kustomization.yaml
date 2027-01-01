@@ -36,7 +36,15 @@ replacements:
           name: trivy-package-lists
         fieldPaths:
           - spec.jobTemplate.spec.template.spec.volumes.[name=trivy].image.reference
+      # And so does the small container that sets the database interval.
+      - select:
+          kind: StatefulSet
+          name: trivy-server
+        fieldPaths:
+          - spec.template.spec.initContainers.[name=db-interval].image
 patches:
+  # A new database every 12 h.
+  - path: patch-db-interval.yaml
   # The Trivy server runs on workers only, and rather not on talos4. Twice a day
   # it downloads a new vulnerability database and unpacks it in /tmp, on the
   # node's system disk: ~9 GB of writes in about two minutes. On talos1-3 etcd
