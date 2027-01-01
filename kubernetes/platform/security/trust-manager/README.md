@@ -36,12 +36,14 @@ names, and CNPG's `host` and `uri` keys use one (`fqdn-uri` doesn't).
 
 | Driver | Settings | Used by |
 |---|---|---|
-| libpq (psql, psycopg2) | `PGSSLMODE=verify-full`, `PGSSLROOTCERT=<mount>/ca.crt` | Bazarr, Kea's schema step |
+| libpq (psql, psycopg2, PHP) | `PGSSLMODE=verify-full`, `PGSSLROOTCERT=<mount>/ca.crt` | Bazarr, Home Assistant, Nextcloud (and `dbhost` in its config), Kea's schema step |
+| Forgejo | `SSL_MODE: verify-full`, `PGSSLROOTCERT` | Forgejo |
+| Prisma (its own engine) | `?sslmode=require&sslaccept=strict&sslcert=<mount>/ca.crt` | Langfuse |
 | Kea | `"ssl-mode": "verify-full"`, `"trust-anchor"` | Kea |
 | Grafana | `ssl_mode: verify-full`, `ca_cert_path` | Grafana |
 | Radarr, Prowlarr (Npgsql) | `<APP>__POSTGRES__MAINDBCONNECTIONSTRING` and `LOGDBCONNECTIONSTRING` with `SSL Mode=VerifyFull;Root Certificate=<mount>/ca.crt`; remove the separate `HOST` and other settings | Radarr, Prowlarr |
 | Seerr | `DB_USE_SSL=true`, `DB_SSL_CA_FILE` | Seerr |
-| Node and Bun (`pg`, `postgres.js`) | `?sslmode=verify-full` on the URL, `NODE_EXTRA_CA_CERTS=<mount>/ca.crt` | Streamystats, arr-dashboard |
+| Node and Bun (`pg`, `postgres.js`) | `?sslmode=verify-full` on the URL, `NODE_EXTRA_CA_CERTS=<mount>/ca.crt` | Streamystats, arr-dashboard, Paperclip |
 
 Don't put `sslrootcert` in a `postgres.js` URL: it sends the setting to the
 server, which refuses it. After replacing the root, restart these apps: some

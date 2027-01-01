@@ -4,8 +4,9 @@
 Step 3 live since 2026-12-30 on all 18 databases (Paperclip's is paused and picks
 its certificate up when it resumes). Step 4 live since 2026-12-31 on all 18.
 Step 5 started 2026-12-31: Bazarr, Kea, Grafana, Streamystats, arr-dashboard,
-Prowlarr, Radarr and Seerr (Atlas already did it). Sonarr 4 has no setting for
-it; Sonarr 5 does. Task **#67** in the
+Prowlarr, Radarr, Seerr, Langfuse, Forgejo, Home Assistant and Nextcloud (Atlas
+already did it). Paperclip's settings are in, untested while it's parked. Left:
+Matrix, Harbor, Authentik, and Sonarr (4 has no setting for it; 5 does). Task **#67** in the
 homelab task list. Proposed 2026-12-04, corrected 2026-12-29 after research
 and local tests (see [What changed](#what-changed-on-2026-12-29)).
 Secrets (ESO, OpenBao) are a separate project:
