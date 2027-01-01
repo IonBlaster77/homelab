@@ -257,18 +257,23 @@ spec:
           - |
             for which in source target; do
               [ $which = source ] && img="{{workflow.parameters.source}}" || img="{{workflow.parameters.target}}"
-              trivy image -q --scanners vuln --severity CRITICAL,HIGH \
+              trivy image -q --scanners vuln \
                 --platform "{{workflow.parameters.platform}}" --timeout 20m \
-                -f template --template @/tpl/findings.tpl "$img" | grep . | sort -u > /work/$which.txt || true
+                -f template --template @/tpl/findings.tpl "$img" > /work/raw
+              grep . /work/raw | sort -u > /work/$which.txt || true
               trivy image -q --scanners vuln --list-all-pkgs --pkg-types os \
                 --platform "{{workflow.parameters.platform}}" --timeout 20m \
-                -f template --template @/tpl/packages.tpl "$img" | grep . | sort -u > /work/$which.pkgs || true
+                -f template --template @/tpl/packages.tpl "$img" > /work/raw
+              grep . /work/raw | sort -u > /work/$which.pkgs || true
             done
             for which in source target; do
-              echo "$which: fixable C/H $(grep -c '|fixable|' /work/$which.txt || true), unfixed C/H $(grep -c '|unfixed|' /work/$which.txt || true)"
+              f=/work/$which.txt
+              echo "$which: fixable C/H $(grep -cE '^(CRITICAL|HIGH)[|]fixable' $f || true), unfixed C/H $(grep -cE '^(CRITICAL|HIGH)[|]unfixed' $f || true), fixable any severity $(grep -c '|fixable|' $f || true)"
             done
-            echo "--- C/H findings in target that are not in source (must be empty):"
+            echo "--- findings in target that are not in source, any severity (must be empty):"
             comm -13 /work/source.txt /work/target.txt
+            echo "--- fixable findings left in target, any severity:"
+            grep '|fixable|' /work/target.txt || echo "(none)"
             echo "--- OS packages changed by the patch (- upstream, + patched):"
             diff -U0 /work/source.pkgs /work/target.pkgs | grep -E '^[-+][^-+]' || echo "(none)"
         env:
@@ -296,7 +301,7 @@ metadata:
   name: patch-image-templates
   namespace: argo-builds
 data:
-  # One line per Critical/High finding: severity|fixable or unfixed|CVE|package
+  # One line per finding: severity|fixable or unfixed|CVE|package
   findings.tpl: |
     {{range .}}{{range .Vulnerabilities}}{{.Severity}}|{{if .FixedVersion}}fixable{{else}}unfixed{{end}}|{{.VulnerabilityID}}|{{.PkgName}}
     {{end}}{{end}}

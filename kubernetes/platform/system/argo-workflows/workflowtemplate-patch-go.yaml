@@ -390,9 +390,11 @@ spec:
             for which in base target; do
               [ $which = base ] && img="$BASE" || img="$TARGET"
               trivy image -q --scanners vuln --platform linux/amd64 --timeout 20m \
-                -f template --template @/tpl/findings.tpl "$img" | grep . | sort -u > /work/$which.txt || true
+                -f template --template @/tpl/findings.tpl "$img" > /work/raw
+              grep . /work/raw | sort -u > /work/$which.txt || true
               trivy image -q --scanners vuln --list-all-pkgs --platform linux/amd64 --timeout 20m \
-                -f template --template @/tpl/packages.tpl "$img" | grep . | sort -u > /work/$which.pkgs || true
+                -f template --template @/tpl/packages.tpl "$img" > /work/raw
+              grep . /work/raw | sort -u > /work/$which.pkgs || true
             done
             for which in base target; do
               f=/work/$which.txt
@@ -400,7 +402,7 @@ spec:
             done
             echo "--- findings in target that are not in base (must be empty):"
             comm -13 /work/base.txt /work/target.txt
-            echo "--- fixable findings left in target:"
+            echo "--- fixable findings left in target, any severity:"
             grep '|fixable|' /work/target.txt || echo "(none)"
             echo "--- packages changed (- base, + target):"
             diff -U0 /work/base.pkgs /work/target.pkgs | grep -E '^[-+][^-+]' || echo "(none)"
