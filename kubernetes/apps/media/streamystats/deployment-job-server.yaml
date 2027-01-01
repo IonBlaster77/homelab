@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: job-server
-          # Our Copacetic-patched copy of ghcr.io/fredrikburmester/streamystats-job-server:v2.23.2 (OS packages; fixable
+          # Our Copacetic-patched copy of ghcr.io/fredrikburmester/streamystats-job-server:v2.23.9 (OS packages; fixable
           # Critical/High 18 -> 0). Upstream, results, rollback:
           # supply-chain/streamystats-job-server.patch.yaml.
           image: ghcr.io/ionblaster77/patched/streamystats-job-server:v2.23.9-patched.20270101@sha256:d38f372d844f06da7857a313c8554d0f295458117986257d18212d79cfaced9b
