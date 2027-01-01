@@ -106,6 +106,13 @@ admissionController:
       repository: ionblaster77/patched/kyvernopre
       tag: "v1.20.0-patched.20261231@sha256:4e3d84ece5d845b3a7380d28503a13ccc61b85f14b998347be7528436493397f"
   container:
+    # Webhook certificate from cert-manager (certificates.yaml). The chart
+    # already passes both Secret names with its defaults; these come later on
+    # the command line, and the last one wins.
+    extraArgs:
+      caSecretName: kyverno-webhook-ca
+      tlsSecretName: kyverno-webhook-tls
+      disableCertManagerController: true
     image:
       registry: ghcr.io
       # Patched copy: supply-chain/kyverno.patch.yaml. Rollback: kyverno/kyverno

@@ -12,6 +12,7 @@ helmCharts:
     valuesFile: values.yaml
     includeCRDs: true
 resources:
+  - certificates.yaml
   - networkpolicy.yaml
   - rbac.yaml
   - policies/validatingpolicy-ms-03-requests.yaml
