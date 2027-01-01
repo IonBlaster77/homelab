@@ -8,7 +8,7 @@ existingSecret: pgadmin-credentials
 image:
   registry: ghcr.io
   repository: ionblaster77/patched/pgadmin4
-  tag: "9.20-patched.20261223@sha256:919d711fbbd8b162e3afcf07bcc0aead0ed0296e78a3ff98ca10ec0cbc18bc01"
+  tag: "9.20-patched.20270101@sha256:01d9599d746c7460d47329134c5fa65b378af5fbbf091cbadd7e278213477d7c"
 env:
   email: admin@jupitertech.net
   variables:
