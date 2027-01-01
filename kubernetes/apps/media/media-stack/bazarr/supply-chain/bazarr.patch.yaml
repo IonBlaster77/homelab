@@ -5,7 +5,7 @@
 # (ghcr.io/ionblaster77/patched/bazarr, same digest).
 # Rollback: set the image back to `source`'s upstream (same version) and sync.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.3-ls379
+upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.3-ls380
 source: registry.jupitertech.net/ghcr/linuxserver/bazarr:v1.6.3-ls379@sha256:492fc7168d647b0e01d4b1ebe4189f5d860aa67f58672cb91ea92bfd450831d9
 patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.3-ls379-patched.20270101@sha256:399be89b17938a446bd4fc4bb5c6026191851d3dd9b1950c0cac25ccb697008e
 patchedOn: "2027-01-01"
