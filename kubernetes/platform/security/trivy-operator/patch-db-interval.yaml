@@ -1,0 +1,74 @@
+# Takes the vulnerability database twice a day. Trivy has no setting for this:
+# the server looks every hour, but only downloads once the "NextUpdate" date in
+# its metadata.json has passed, and every database says 24 h after it was built.
+# - Normal days: that made it a download about every 18 h.
+# - When Trivy publishes nothing new (from 2026-12-31), the date stays in the
+#   past, and the same file is downloaded again every 2 h (~9 GB of writes each).
+# This container sets the date to 11.5 h after the last download, so the
+# server's own hourly look takes one exactly every 12 h in both cases. The
+# server does the download and the switch itself, without a restart.
+# Not shorter: each download writes ~9 GB. See README.md, "Database updates".
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: trivy-server
+  namespace: trivy-system
+spec:
+  template:
+    spec:
+      # An init container that keeps running (restartPolicy Always) is
+      # Kubernetes' own form for a helper beside the main container.
+      initContainers:
+        - name: db-interval
+          restartPolicy: Always
+          # The server's own image, filled in by the replacements in
+          # kustomization.yaml. Only its shell is used.
+          image: set-by-kustomize
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              umask 002
+              trap 'exit 0' TERM INT
+              f="$DB_DIR/metadata.json"
+              new="$DB_DIR/.metadata.json.new"
+              while true; do
+                old=$(cat "$f" 2>/dev/null)
+                # Anything unexpected (no file yet, half written, another
+                # format) gives an empty $at, and the file is left alone.
+                at=$(printf '%s' "$old" | sed -n 's/^{.*"DownloadedAt":"\(20[0-9-]*\)T\([0-9:]*\)[.0-9]*Z".*}$/\1 \2/p')
+                sec=$(date -u -d "${at:-none}" +%s 2>/dev/null)
+                if [ -n "$at" ] && [ -n "$sec" ]; then
+                  next=$(date -u -d "@$((sec + INTERVAL_MINUTES * 60))" +%Y-%m-%dT%H:%M:%SZ)
+                  want=$(printf '%s' "$old" | sed "s/\"NextUpdate\":\"[^\"]*\"/\"NextUpdate\":\"$next\"/")
+                  # Written beside it and renamed, so the server never reads
+                  # half a file; skipped if the server just changed it.
+                  if [ "$want" != "$old" ] && printf '%s\n' "$want" > "$new" \
+                    && [ "$(cat "$f")" = "$old" ] && mv "$new" "$f"; then
+                    echo "database downloaded $at UTC, next one due from $next"
+                  fi
+                fi
+                sleep "$CHECK_SECONDS" & wait $!
+              done
+          env:
+            - name: DB_DIR
+              value: /home/scanner/.cache/trivy/db
+            - name: INTERVAL_MINUTES
+              value: "690"
+            - name: CHECK_SECONDS
+              value: "300"
+          resources:
+            requests:
+              cpu: 1m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /home/scanner/.cache
