@@ -88,9 +88,12 @@ kube-state-metrics:
     - volumeattachments
   # MS-17: pinned by digest.
   image:
-    registry: registry.k8s.io
-    repository: kube-state-metrics/kube-state-metrics
-    tag: "v2.21.0@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47"
+    # Our patched copy (supply-chain/kube-state-metrics.patch.yaml), for OpenTelemetry fixes.
+    # Rollback: registry.k8s.io kube-state-metrics/kube-state-metrics
+    # v2.21.0@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
+    registry: ghcr.io
+    repository: ionblaster77/patched/kube-state-metrics
+    tag: "v2.21.0-patched.20261231@sha256:355eb79197ce9330aa334afc12dca5ab444667b44e2ddd80ef0c8895c9d3ee14"
   priorityClassName: homelab-critical
   # Resized 2026-12-04 (CriticalPodOverMemoryRequest): 7-day p95 165 MiB,
   # max 189 MiB (98% of the old 192Mi limit), VPA target 194 MiB. Use grows
