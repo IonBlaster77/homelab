@@ -6,7 +6,8 @@ its certificate up when it resumes). Step 4 live since 2026-12-31 on all 18.
 Step 5 started 2026-12-31: Bazarr, Kea, Grafana, Streamystats, arr-dashboard,
 Prowlarr, Radarr, Seerr, Langfuse, Forgejo, Home Assistant, Nextcloud, Matrix,
 Authentik and Harbor (Atlas already did it), finished 2027-01-01. Paperclip's
-settings are in, untested while it's parked. Left: Sonarr (4 has no setting for it; 5 does). Task **#67** in the
+settings are in, untested while it's parked. Left: Sonarr (4 has no setting for it; 5 does).
+Step 7 live since 2027-01-01, report-only (MS-28, MS-29). Step 6 not started. Task **#67** in the
 homelab task list. Proposed 2026-12-04, corrected 2026-12-29 after research
 and local tests (see [What changed](#what-changed-on-2026-12-29)).
 Secrets (ESO, OpenBao) are a separate project:
@@ -120,7 +121,9 @@ separate CAs, also run by cert-manager or the app: anything used as a login
   expiry items and the runbook (`docs/runbooks/internal-ca.md`, added with
   step 1) cover that.
 - **Any namespace that can create a `Certificate` can use a ClusterIssuer.**
-  Here that means Argo CD and admins; step 7 adds rules.
+  Here that means Argo CD and admins; Kyverno MS-28
+  reports names outside the Certificate's own namespace (Audit, so it doesn't
+  refuse them yet).
 - **Bootstrap order:** clusters wait for cert-manager and the signing CA.
 - **Losing the root key** means a new root and new trust everywhere.
 
