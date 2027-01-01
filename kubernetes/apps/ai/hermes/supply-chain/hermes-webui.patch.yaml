@@ -1,5 +1,5 @@
-# Our patched copy of this third-party image: upstream's image with pip updated
-# (webui-pip/). How it works and the rules: docs/projects/image-patching.md.
+# Our patched copy of this third-party image: upstream's image without its unused
+# system pip (webui-pip/). How it works and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 # Not in use. Upstream releases several times a day, so this goes stale quickly:
 # drop it once upstream's image has a current pip.
