@@ -4,6 +4,11 @@ authentik:
     name: authentik
     user: authentik
     password: ""
+    # Encrypt (the default is no encryption), and only talk to a server whose
+    # certificate comes from our internal CA and matches the name above
+    # (docs/projects/central-ca.md).
+    sslmode: verify-full
+    sslrootcert: /etc/db-ca/ca.crt
 
 # OOM protection (docs/projects/oom-protection.md): every login goes through
 # Authentik, so it is evicted after ordinary pods. Sized 2026-11-07: memory
@@ -59,6 +64,10 @@ server:
       drop:
         - ALL
   volumes:
+    # The internal root, put in every namespace by trust-manager.
+    - name: db-ca
+      configMap:
+        name: homelab-internal-root
     - name: tmp
       emptyDir:
         sizeLimit: 256Mi
@@ -69,6 +78,9 @@ server:
       emptyDir:
         sizeLimit: 256Mi
   volumeMounts:
+    - name: db-ca
+      mountPath: /etc/db-ca
+      readOnly: true
     - name: tmp
       mountPath: /tmp
     - name: data
@@ -126,6 +138,10 @@ worker:
       drop:
         - ALL
   volumes:
+    # The internal root, put in every namespace by trust-manager.
+    - name: db-ca
+      configMap:
+        name: homelab-internal-root
     - name: tmp
       emptyDir:
         sizeLimit: 256Mi
@@ -136,6 +152,9 @@ worker:
       emptyDir:
         sizeLimit: 256Mi
   volumeMounts:
+    - name: db-ca
+      mountPath: /etc/db-ca
+      readOnly: true
     - name: tmp
       mountPath: /tmp
     - name: data
