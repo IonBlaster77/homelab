@@ -1,0 +1,38 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# NOT DEPLOYED: test a copy first.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/argoproj/workflow-controller:v4.1.8
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/workflow-controller:v4.1.8-patched.20261231@sha256:6d0de25b637766c9dcdf9a341f8c8b23156cab7a3898806325a7b094899796e5
+patchedOn: "2026-12-31"
+patcher: "patch-go: /usr/bin/workflow-controller (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/quay/argoproj/workflow-controller:v4.1.8@sha256:87c01c73eb277bc16cf84ce24e3acbbbbaa16aa32be614ecad4bc2f8de803e51
+  upstream: registry.jupitertech.net/quay/argoproj/workflow-controller:v4.1.8@sha256:87c01c73eb277bc16cf84ce24e3acbbbbaa16aa32be614ecad4bc2f8de803e51
+  binary: /usr/bin/workflow-controller
+  repo: https://github.com/argoproj/argo-workflows.git
+  commit: "f35309420c4c81033e1c3eb8c28aa9a18d42d973"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef
+  workdir: /go/src/github.com/argoproj/argo-workflows
+  build: |
+    # Upstream builds from a vendor folder that isn't in git.
+    export GOFLAGS=-tags=kubernetes_protomessage_one_more_release
+    go mod vendor
+    go build -ldflags '-X github.com/argoproj/argo-workflows/v4.version=v4.1.8 -X github.com/argoproj/argo-workflows/v4.buildDate=2026-12-18T15:33:58Z -X github.com/argoproj/argo-workflows/v4.gitCommit=f35309420c4c81033e1c3eb8c28aa9a18d42d973 -X github.com/argoproj/argo-workflows/v4.gitTreeState=clean -X github.com/argoproj/argo-workflows/v4.gitTag=v4.1.8 -extldflags -static' -o /tmp/workflow-controller ./cmd/workflow-controller
+  output: /tmp/workflow-controller
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/metric@v1.48.0 go.opentelemetry.io/otel/sdk/metric@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp@v1.48.0
+  test: go test -short -timeout 15m -tags=kubernetes_protomessage_one_more_release ./workflow/... ./util/...
+  sourceDateEpoch: "1797608116"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; failing in both: util/sqldb, util/telemetry, executor/osspecific, workflow/sync"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 1, fixableAnySeverity: 13}
+  after: {fixable: 0, unfixed: 1, fixableAnySeverity: 0}
