@@ -252,7 +252,7 @@ def main():
         who = f"{o['kind']}/{o['metadata']['name']}"
         vols = {v["name"]: v for v in pod.get("volumes") or []}
         for c in (pod.get("containers") or []) + (pod.get("initContainers") or []):
-            pods += "goauthentik" in str(c.get("image"))
+            pods += any(n in str(c.get("image")) for n in ("goauthentik", "patched/authentik-server"))
             for e in c.get("env") or []:
                 if str(e.get("name", "")).upper().startswith("AUTHENTIK_BLUEPRINTS"):
                     problems.append(f"{who} sets {e['name']}: blueprints must come from the mounted ConfigMaps")

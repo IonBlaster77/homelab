@@ -18,8 +18,8 @@ global:
   # MS-17: server and worker image pinned by digest; renovate.json groups it
   # with the chart.
   image:
-    repository: ghcr.io/goauthentik/server
-    tag: "2026.11.1@sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d"
+    repository: ghcr.io/ionblaster77/patched/authentik-server
+    tag: "2026.11.1-patched.20270102@sha256:2aac9d458e64b5dc51017bcca214e29eee6e94897abba6ebcbc4387093e33c5f"
   priorityClassName: homelab-critical
   # Pod Security restricted (MS-08): declare the RuntimeDefault seccomp profile
   # on the server and worker pods (every kubelet already defaults to it).
