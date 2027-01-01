@@ -17,15 +17,15 @@ upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.4
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 source: registry.jupitertech.net/ghcr/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea
-patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.4-patched.20261229@sha256:07be1ebcd57a0bc9e457bbcf7fcfdf3641c418876520d98cc15c47a83bb359d8
-patchedOn: "2026-12-29"
+patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.4-patched.20270101@sha256:6a3fc88296d7b5f1660de54f23eb2e2b6c81307a82acbc52716407ee1a091648
+patchedOn: "2027-01-01"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then drop-tempio/Dockerfile"
 osPatch: {}
 build:
   context: drop-tempio
 results:
   # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
-  before: {fixable: 242}
+  before: {fixable: 244}
   after: {fixable: 1}
   remaining: "setuptools 70.3.0: false alarm (pip's own parts list, pip/_vendor/bom.cdx.json)"
 check: "Before rollout: old and new image side by side on a fresh config gave the same version, components, entities, services and set-up forms. After: Frontend loads on :8123; no setup errors in the log; recorder writes to home-assistant-db"
