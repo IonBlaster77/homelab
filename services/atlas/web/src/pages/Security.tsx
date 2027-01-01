@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { Clock, Flame, Globe, Radar, Timer, Wrench } from "lucide-react";
-import { useMemo, useState, type ComponentType } from "react";
+import { Clock, Flame, Globe, Radar, Timer } from "lucide-react";
+import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { EChart, cssVar, useColorScheme, type EChartsOption } from "../components/EChart";
-import { api, type FindingRow, type Priority, type Severity, type Summary } from "../lib/api";
-import { ago, Card, CardHeader, cn, fmt, PRIORITIES, PRIORITY_INFO, SEVERITIES, shortImage } from "../lib/ui";
+import { api, type ActionGroup, type FindingRow, type Priority, type Severity, type Summary } from "../lib/api";
+import { CAN_FIX, GROUPS, hasRecipe, highestRisk, patchFirst, PRIORITIES, SEVERITIES, type ImageRow } from "../lib/findings";
+import { ago, Card, CardHeader, cn, fmt, GROUP_INFO, GroupBadge, PRIORITY_INFO, shortImage } from "../lib/ui";
 import { FindingDrawer } from "./FindingDrawer";
 import { FindingsTable } from "./FindingsTable";
 
@@ -14,7 +15,8 @@ export interface SecuritySearch {
   sev?: string;
   exp?: string;
   q?: string;
-  fixable?: boolean;
+  /** Comma-separated groups, e.g. "update,rebuild". */
+  g?: string;
   image?: string;
   /** Open finding (detail panel). */
   f?: number;
@@ -31,16 +33,11 @@ export function SecurityPage() {
 
   const setSearch = (patch: Partial<SecuritySearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false });
-  const togglePriority = (p: Priority) => {
-    const cur = new Set((search.p ?? "").split(",").filter(Boolean));
-    if (cur.size === 1 && cur.has(p)) cur.clear();
-    else {
-      cur.clear();
-      cur.add(p);
-    }
-    setSearch({ p: cur.size ? [...cur].join(",") : undefined });
+  const show = (patch: Partial<SecuritySearch>) => {
+    setSearch(patch);
     document.getElementById("findings")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const toggle = (key: "p" | "g", v: string) => show({ [key]: search[key] === v ? undefined : v });
 
   return (
     <div className="mx-auto max-w-[1600px] px-4 py-5 md:px-6">
@@ -48,7 +45,7 @@ export function SecurityPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Security</h1>
           <p className="mt-0.5 text-sm text-muted">
-            Vulnerabilities in every running image, ranked by real risk: known exploitation, exploit likelihood and exposure first, CVSS second.
+            Every running image, ranked by real risk. The tiles count findings: one flaw in one package of one image.
           </p>
         </div>
         {s && (
@@ -62,42 +59,41 @@ export function SecurityPage() {
 
       {summary.isError && <ErrorBox message={String(summary.error)} />}
 
-      {/* KPIs */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {(["P1", "P2", "P3"] as const).map((p) => (
-          <PriorityKpi key={p} p={p} n={s?.byPriority[p]} active={search.p === p} onClick={() => togglePriority(p)} />
+      {/* What can be done, in every finding's one group */}
+      <section aria-label="What can be done" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {GROUPS.map((g) => (
+          <GroupKpi key={g} g={g} n={s ? (s.byGroup[g] ?? 0) : undefined} active={search.g === g} onClick={() => toggle("g", g)} />
         ))}
-        <Kpi icon={Timer} label="SLA due in 7 days" value={s?.dueSoon} hint="We can fix it, due soon" tone={s && s.dueSoon > 0 ? "warn" : "ok"} />
-        <Kpi icon={Clock} label="Overdue" value={s?.overdue} hint="Past the remediation SLA" tone={s && s.overdue > 0 ? "bad" : "ok"} />
-        <Kpi
-          icon={Wrench}
-          label="Fixable now"
-          value={s?.inControl}
-          hint={s ? `of ${fmt.format(s.total)} open · newer image tag exists` : ""}
-          onClick={() => setSearch({ fixable: search.fixable ? undefined : true })}
-          active={!!search.fixable}
-        />
       </section>
 
-      {/* Trend + top images */}
-      <section className="mt-3 grid gap-3 xl:grid-cols-3">
-        <TrendCard />
-        <TopImages rows={findings.data} onPick={(image) => setSearch({ image, p: undefined })} active={search.image} />
+      {/* How urgent */}
+      <section aria-label="How urgent" className="mt-3 grid grid-cols-6 gap-3 xl:grid-cols-5">
+        {(["P1", "P2", "P3"] as const).map((p) => (
+          <PriorityKpi key={p} p={p} n={s ? (s.byPriority[p] ?? 0) : undefined} active={search.p === p} onClick={() => toggle("p", p)} />
+        ))}
+        <Kpi icon={Timer} label="Due in 7 days" value={s?.dueSoon} hint="We can fix it, due soon" tone={s && s.dueSoon > 0 ? "warn" : "ok"} />
+        <Kpi icon={Clock} label="Overdue" value={s?.overdue} hint="Past its target date" tone={s && s.overdue > 0 ? "bad" : "ok"} />
       </section>
 
-      {/* Findings */}
+      <section className="mt-3 grid gap-3 lg:grid-cols-2">
+        <PatchFirst rows={findings.data} active={search.image} onPick={(image) => show({ image, g: image && CAN_FIX, p: undefined })} />
+        <HighestRisk rows={findings.data} active={search.image} onPick={(image) => show({ image, g: undefined, p: undefined })} />
+      </section>
+
       <section id="findings" className="mt-3 scroll-mt-4">
         <FindingsTable rows={findings.data} loading={findings.isPending} error={findings.error} search={search} setSearch={setSearch} />
       </section>
 
-      {/* Why priority, exposure, compliance */}
-      <section className="mt-3 grid gap-3 lg:grid-cols-3">
+      <section className="mt-3 grid gap-3 xl:grid-cols-3">
+        <TrendCard />
         <SeverityVsPriority rows={findings.data} />
+      </section>
+      <section className="mt-3 grid gap-3 lg:grid-cols-2">
         <ExposureCard s={s} />
         <ComplianceCard s={s} />
       </section>
 
-      <FindingDrawer id={search.f} onClose={() => setSearch({ f: undefined })} />
+      <FindingDrawer id={search.f} rows={findings.data} onOpen={(f) => setSearch({ f })} onClose={() => setSearch({ f: undefined })} />
     </div>
   );
 }
@@ -117,6 +113,23 @@ function ErrorBox({ message }: { message: string }) {
   return <div className="mb-3 rounded-lg border border-p1/40 bg-p1/10 px-3 py-2 text-sm text-p1">Couldn't load data: {message}</div>;
 }
 
+function GroupKpi({ g, n, active, onClick }: { g: ActionGroup; n: number | undefined; active: boolean; onClick: () => void }) {
+  const i = GROUP_INFO[g];
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      title={`${i.hint} Click to filter.`}
+      className={cn("relative flex flex-col overflow-hidden rounded-xl border border-line bg-panel p-4 text-left transition hover:border-faint", active && "ring-2 ring-inset ring-accent/50")}
+    >
+      <span className="absolute inset-x-0 top-0 h-1" style={{ background: i.color }} />
+      <div className="text-xs font-semibold">{i.label}</div>
+      <div className="tabular mt-1 text-2xl font-semibold">{n === undefined ? "–" : fmt.format(n)}</div>
+      <div className="mt-0.5 hidden text-xs text-muted sm:block">{i.hint}</div>
+    </button>
+  );
+}
+
 function PriorityKpi({ p, n, active, onClick }: { p: Priority; n: number | undefined; active: boolean; onClick: () => void }) {
   const i = PRIORITY_INFO[p];
   return (
@@ -124,14 +137,14 @@ function PriorityKpi({ p, n, active, onClick }: { p: Priority; n: number | undef
       onClick={onClick}
       title={`${i.rule}. Click to filter.`}
       className={cn(
-        "group relative overflow-hidden rounded-xl border border-line bg-panel p-4 text-left transition hover:border-faint",
+        "group relative col-span-2 overflow-hidden rounded-xl border border-line bg-panel p-3 text-left transition hover:border-faint sm:p-4 xl:col-span-1",
         active && "ring-2 ring-inset " + i.ring,
       )}
     >
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: i.color }} />
       <div className="flex items-center justify-between">
         <span className={cn("text-xs font-semibold", i.text)}>{p}</span>
-        <span className="text-[11px] text-faint group-hover:text-muted">{active ? "filtered" : "filter"}</span>
+        <span className="hidden text-[11px] text-faint group-hover:text-muted sm:inline">{active ? "filtered" : "filter"}</span>
       </div>
       <div className="tabular mt-1 text-2xl font-semibold">{n === undefined ? "–" : fmt.format(n)}</div>
       <div className="mt-0.5 text-xs text-muted">{i.label}</div>
@@ -139,29 +152,9 @@ function PriorityKpi({ p, n, active, onClick }: { p: Priority; n: number | undef
   );
 }
 
-function Kpi({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  tone,
-  onClick,
-  active,
-}: {
-  icon: ComponentType<{ className?: string }>;
-  label: string;
-  value: number | undefined;
-  hint?: string;
-  tone?: "ok" | "warn" | "bad";
-  onClick?: () => void;
-  active?: boolean;
-}) {
-  const Comp = onClick ? "button" : "div";
+function Kpi({ icon: Icon, label, value, hint, tone }: { icon: ComponentType<{ className?: string }>; label: string; value: number | undefined; hint: string; tone: "ok" | "warn" | "bad" }) {
   return (
-    <Comp
-      onClick={onClick}
-      className={cn("rounded-xl border border-line bg-panel p-4 text-left", onClick && "transition hover:border-faint", active && "ring-2 ring-inset ring-accent/50")}
-    >
+    <div className="col-span-3 rounded-xl border border-line bg-panel p-3 text-left sm:p-4 xl:col-span-1">
       <div className="flex items-center gap-1.5 text-xs text-muted">
         <Icon className="size-3.5" />
         {label}
@@ -169,8 +162,8 @@ function Kpi({
       <div className={cn("tabular mt-1 text-2xl font-semibold", tone === "bad" && "text-p1", tone === "warn" && "text-p2", tone === "ok" && "text-ok")}>
         {value === undefined ? "–" : fmt.format(value)}
       </div>
-      {hint && <div className="mt-0.5 truncate text-xs text-faint">{hint}</div>}
-    </Comp>
+      <div className="mt-0.5 truncate text-xs text-faint">{hint}</div>
+    </div>
   );
 }
 
@@ -289,65 +282,121 @@ export function Segmented<T extends string | number>({
   );
 }
 
-/** Images ranked by their worst findings: what to rebuild or bump first. */
-function TopImages({ rows, onPick, active }: { rows: FindingRow[] | undefined; onPick: (image: string | undefined) => void; active?: string }) {
-  const top = useMemo(() => {
-    const m = new Map<string, { image: string; P1: number; P2: number; P3: number; fixable: number; internet: boolean }>();
-    for (const f of rows ?? []) {
-      if (f.priority === "P4") continue;
-      let e = m.get(f.image);
-      if (!e) m.set(f.image, (e = { image: f.image, P1: 0, P2: 0, P3: 0, fixable: 0, internet: false }));
-      e[f.priority as "P1" | "P2" | "P3"]++;
-      if (f.inControl) e.fixable++;
-      if (f.exposure === "internet") e.internet = true;
-    }
-    return [...m.values()].sort((a, b) => b.P1 - a.P1 || b.P2 - a.P2 || b.P3 - a.P3).slice(0, 9);
-  }, [rows]);
-  const max = Math.max(1, ...top.map((t) => t.P1 + t.P2 + t.P3));
+const LIST_SIZE = 6;
 
+/** A ranked list of images: the worst few, the rest on request. */
+function ImageList({
+  title,
+  hint,
+  empty,
+  items,
+  active,
+  onPick,
+  note,
+}: {
+  title: string;
+  hint: string;
+  empty: string;
+  items: ImageRow[] | undefined;
+  active?: string;
+  onPick: (image: string | undefined) => void;
+  note: (r: ImageRow) => ReactNode;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items?.slice(0, LIST_SIZE);
   return (
     <Card>
       <CardHeader
-        title="Fix these images first"
-        hint="Ranked by P1, then P2, then P3 findings"
+        title={title}
+        hint={hint}
         right={
           active && (
-            <button onClick={() => onPick(undefined)} className="text-xs text-accent hover:underline">
+            <button onClick={() => onPick(undefined)} className="shrink-0 text-xs text-accent hover:underline">
               Clear filter
             </button>
           )
         }
       />
-      <ul className="px-2 pb-3">
-        {top.map((t) => (
+      <ul className={cn("px-2 pb-2", all && "max-h-[420px] overflow-y-auto")}>
+        {shown?.map((t) => (
           <li key={t.image}>
             <button
               onClick={() => onPick(active === t.image ? undefined : t.image)}
-              className={cn("w-full rounded-lg px-2 py-1.5 text-left hover:bg-panel-2", active === t.image && "bg-panel-2")}
+              aria-pressed={active === t.image}
+              className={cn("w-full rounded-lg px-2 py-2 text-left hover:bg-panel-2", active === t.image && "bg-panel-2")}
               title={t.image}
             >
-              <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5">
-                  {t.internet && <Globe className="size-3 shrink-0 text-p2" />}
-                  <span className="truncate font-mono">{shortImage(t.image)}</span>
+                  {t.internet && <Globe className="size-3 shrink-0 text-p2" aria-label="Reachable from the internet" />}
+                  <span className="truncate font-mono text-xs">{shortImage(t.image)}</span>
                 </span>
-                <span className="tabular shrink-0 text-muted">
-                  {t.P1 > 0 && <b className="text-p1">{t.P1} </b>}
-                  {t.P2 > 0 && <span className="text-p2">{t.P2} </span>}
-                  <span className="text-p3">{t.P3}</span>
+                <span className="tabular flex shrink-0 gap-2 text-xs">
+                  {PRIORITIES.filter((p) => t.by[p] > 0).map((p) => (
+                    <span key={p} className={PRIORITY_INFO[p].text}>
+                      {p} <b>{t.by[p]}</b>
+                    </span>
+                  ))}
                 </span>
               </div>
-              <div className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-panel-2">
-                {PRIORITIES.slice(0, 3).map((p) => (
-                  <span key={p} style={{ width: `${(t[p as "P1"] / max) * 100}%`, background: PRIORITY_INFO[p].color }} />
-                ))}
-              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">{note(t)}</div>
             </button>
           </li>
         ))}
-        {rows && top.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted">Nothing above P4. 🎉</li>}
+        {items?.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted">{empty}</li>}
+        {!items && <li className="px-2 py-6 text-center text-sm text-muted">Loading…</li>}
       </ul>
+      {items && items.length > LIST_SIZE && (
+        <button onClick={() => setAll(!all)} className="w-full border-t border-line px-4 py-2.5 text-xs text-accent hover:bg-panel-2">
+          {all ? "Show fewer" : `Show all ${items.length}`}
+        </button>
+      )}
     </Card>
+  );
+}
+
+type ListProps = { rows: FindingRow[] | undefined; active?: string; onPick: (image: string | undefined) => void };
+
+/** Only what we can fix today. */
+function PatchFirst({ rows, active, onPick }: ListProps) {
+  const items = useMemo(() => rows && patchFirst(rows), [rows]);
+  return (
+    <ImageList
+      title="Patch these first"
+      hint="Only flaws we can fix now, worst first"
+      empty="Nothing to patch right now."
+      items={items}
+      active={active}
+      onPick={onPick}
+      note={(t) => (
+        <>
+          <GroupBadge g={t.group} />
+          {t.group === "rebuild" && hasRecipe(t.image) && <span title="We already build this image, so there is a recipe for it">recipe ready</span>}
+          {t.severe > 0 && <span>{t.severe} Critical/High</span>}
+          {t.daysLeft !== null && (
+            <span className={cn(t.daysLeft < 0 ? "font-semibold text-p1" : t.daysLeft <= 7 && "font-medium text-p2")}>
+              {t.daysLeft < 0 ? `${-t.daysLeft} days overdue` : `due in ${t.daysLeft} days`}
+            </span>
+          )}
+        </>
+      )}
+    />
+  );
+}
+
+/** The most dangerous images, whether or not a fix exists. */
+function HighestRisk({ rows, active, onPick }: ListProps) {
+  const items = useMemo(() => rows && highestRisk(rows), [rows]);
+  return (
+    <ImageList
+      title="Highest risk"
+      hint="By P1, then P2, then P3, fix or no fix"
+      empty="Nothing above P4."
+      items={items}
+      active={active}
+      onPick={onPick}
+      note={(t) => (t.canFix > 0 ? <span className="text-ok">{t.canFix} can be fixed now</span> : <GroupBadge g={t.group} />)}
+    />
   );
 }
 

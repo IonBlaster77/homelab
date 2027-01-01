@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Flame, Globe, House, Lock, Skull, X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { api, type Exposure, type FindingDetail } from "../lib/api";
+import { api, type Exposure, type FindingDetail, type FindingRow } from "../lib/api";
 import { cn, date, ExposureBadge, KevBadge, pct, PRIORITY_INFO, PriorityBadge, SeverityBadge, shortImage } from "../lib/ui";
 
 // Same rule as src/collector/priority.ts, explained for one finding.
@@ -29,7 +29,17 @@ const PRIORITY_OF = (f: FindingDetail["finding"], exposure: Exposure) => {
 
 const SLA: Record<string, number> = { CRITICAL: 7, HIGH: 30, MEDIUM: 90, LOW: 180, UNKNOWN: 180 };
 
-export function FindingDrawer({ id, onClose }: { id: number | undefined; onClose: () => void }) {
+export function FindingDrawer({
+  id,
+  rows,
+  onOpen,
+  onClose,
+}: {
+  id: number | undefined;
+  rows: FindingRow[] | undefined;
+  onOpen: (id: number) => void;
+  onClose: () => void;
+}) {
   const q = useQuery({ queryKey: ["finding", id], queryFn: () => api.finding(id!), enabled: id !== undefined });
 
   useEffect(() => {
@@ -46,6 +56,9 @@ export function FindingDrawer({ id, onClose }: { id: number | undefined; onClose
   const exposure: Exposure = (d?.exposure ?? []).reduce<Exposure>((m, e) => (rank[e.exposure] > rank[m] ? e.exposure : m), "internal");
   const sla = f ? Math.min(SLA[f.severity] ?? 180, f.kev ? 7 : Infinity) : 0;
   const action = d?.action;
+  // The page lists a flaw once per image, so its other packages are linked here.
+  const self = rows?.find((r) => r.id === id);
+  const siblings = self ? rows!.filter((r) => r.vulnId === self.vulnId && r.image === self.image && r.id !== id) : [];
   const active = d?.sightings.filter((s) => s.active) ?? [];
   const versions = [...new Set(active.map((s) => s.installed_version).filter(Boolean))];
 
@@ -79,6 +92,19 @@ export function FindingDrawer({ id, onClose }: { id: number | undefined; onClose
 
         {f && d && (
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm">
+            {siblings.length > 0 && (
+              <p className="text-xs text-muted">
+                Shown: <span className="font-mono">{f.pkg_name}</span>. Also in this image:{" "}
+                {siblings.map((r, i) => (
+                  <span key={r.id}>
+                    {i > 0 && ", "}
+                    <button onClick={() => onOpen(r.id)} className="font-mono text-accent hover:underline">
+                      {r.pkgName}
+                    </button>
+                  </span>
+                ))}
+              </p>
+            )}
             <Section title="Why this priority">
               <ul className={cn("space-y-1 rounded-lg border-l-2 bg-panel-2 px-3 py-2", "border-[color:var(--c)]")} style={{ ["--c" as string]: PRIORITY_INFO[PRIORITY_OF(f, exposure)].color }}>
                 {why(f, exposure).map((w, i) => (

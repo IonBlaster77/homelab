@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Placeholder, Shell } from "./components/Shell";
 import "./index.css";
+import { CAN_FIX } from "./lib/findings";
 import { SecurityPage, type SecuritySearch } from "./pages/Security";
 
 const queryClient = new QueryClient({
@@ -32,7 +33,8 @@ const security = createRoute({
     sev: typeof s.sev === "string" ? s.sev : undefined,
     exp: typeof s.exp === "string" ? s.exp : undefined,
     q: typeof s.q === "string" ? s.q : undefined,
-    fixable: s.fixable === true || s.fixable === "true" ? true : undefined,
+    // ?fixable=true is how links to "can be fixed" looked before the groups.
+    g: typeof s.g === "string" ? s.g : s.fixable === true || s.fixable === "true" ? CAN_FIX : undefined,
     image: typeof s.image === "string" ? s.image : undefined,
     f: typeof s.f === "number" ? s.f : typeof s.f === "string" && /^\d+$/.test(s.f) ? Number(s.f) : undefined,
   }),
