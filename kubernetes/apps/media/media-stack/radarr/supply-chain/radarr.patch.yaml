@@ -12,14 +12,15 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/linuxserver/radarr:7.1.2.11103-ls333
 source: registry.jupitertech.net/ghcr/linuxserver/radarr:7.1.2.11103-ls333@sha256:19c62708aa10459ab1a71261e0b3d4827f619a08a6b0d9b10deea854b587f25a
-patched: registry.jupitertech.net/homelab/patched/radarr:7.1.2.11103-ls333-patched.20261228@sha256:81151b695f8342fc77bd20807b8cdeb3e5895453022b94d67a6580c64c6593ed
-patchedOn: "2026-12-28"
-patcher: "the folder below, on GitHub; upstream OS packages are clean"
+patched: registry.jupitertech.net/homelab/patched/radarr:7.1.2.11103-ls333-patched.20270101@sha256:e13e56169900f259454c68ddc290de1aa9f5306af99036de1e6831cf2ce3f8dd
+patchedOn: "2027-01-01"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
+osPatch: {}
 build:
   context: imagesharp
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
-  before: {fixable: 24}
+  before: {fixable: 6}
   after: {fixable: 0}
   remaining: "none"
 check: "UI loads; /ping ok; library and indexers listed"
