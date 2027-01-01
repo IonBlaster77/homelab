@@ -12,7 +12,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/fredrikburmester/streamystats-nextjs:v2.23.10
 source: registry.jupitertech.net/ghcr/fredrikburmester/streamystats-nextjs:v2.23.10@sha256:21467d414c9fca4ef39661416e952c8afc79e47e8095ceb6224ba2e0ee3be27e
-patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.23.10-patched.20270101
+patched: registry.jupitertech.net/homelab/patched/streamystats-nextjs:v2.23.10-patched.20270101@sha256:1c8c83f9bf1b1b83c329398f8d6faeb62c97fcd382ace99c9914adb06e8e27cf
 patchedOn: "2027-01-01"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then drop-npm/Dockerfile (removes npm, unused at runtime)"
 osPatch: {}
