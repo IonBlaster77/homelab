@@ -1,0 +1,18 @@
+# Our patched copy of this third-party image: upstream's image with SUSE's
+# security updates (suse-updates/). Longhorn's own program is unchanged, and so
+# is its one finding (golang.org/x/net): fixing that needs a rebuilt engine.
+# How it works and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# Rollback: set the volume's engine image back to upstreamImage, restart its app.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: longhornio/longhorn-engine:v1.13.1
+source: registry.jupitertech.net/dockerhub/longhornio/longhorn-engine:v1.13.1@sha256:292e7aedc43c47c5a8d2625b8ec84287cce455c1d864c8a869d0a10b38d0342d
+patched: registry.jupitertech.net/homelab/patched/longhorn-engine:v1.13.1-patched.20270102@sha256:b444c1cf49d942911a29113ba7993fd9c09735ab5b784b556f4079624581f847
+patchedOn: "2027-01-02"
+patcher: "patch-go.sh github"
+build: {context: suse-updates}
+results:
+  # Fixable findings of any severity, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 37}
+  after: {fixable: 2}
+check: "On a throwaway volume first: attach, write, snapshot, resize, detach and reattach with the data unchanged, back up; then a few unimportant volumes for a day"

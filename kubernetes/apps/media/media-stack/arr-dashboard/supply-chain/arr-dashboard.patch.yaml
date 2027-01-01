@@ -13,15 +13,15 @@ upstreamImage: docker.io/khak1s/arr-dashboard:2.25.4
 sourceProxy: registry.jupitertech.net/dockerhub
 upstreamDigest: sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
 source: registry.jupitertech.net/dockerhub/khak1s/arr-dashboard:2.25.4@sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
-patched: registry.jupitertech.net/homelab/patched/arr-dashboard:2.25.4-patched.20261227@sha256:51781ea962bab90e81f90dea08277d6ac7a945ca48feccd798404f5e34a33f2b
-patchedOn: "2026-12-27"
+patched: registry.jupitertech.net/homelab/patched/arr-dashboard:2.25.4-patched.20270102@sha256:45dce114eb5c14da3464fa97874ac03ad98c64eae76b93b2247543c79a14b757
+patchedOn: "2027-01-02"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then node-libs/Dockerfile"
 osPatch: {}
 build:
   context: node-libs
 changed: "busybox 1.37.0-r32 -> r35"
 results:
-  # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
-  before: {fixable: 8}
+  # Fixable findings of any severity, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 18}
   after: {fixable: 0}
 check: "Pod ready, sign-in page loads, no database errors in the log"
