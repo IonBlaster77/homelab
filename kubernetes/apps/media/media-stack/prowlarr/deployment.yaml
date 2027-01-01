@@ -71,30 +71,27 @@ spec:
             # prowlarr-log. These env vars override config.xml. Moved off
             # SQLite on 2026-11-28 with pgloader (Servarr wiki recipe);
             # /config/prowlarr.db and logs.db are unused.
-            - name: PROWLARR__POSTGRES__HOST
-              valueFrom:
-                secretKeyRef:
-                  name: prowlarr-db-app
-                  key: host
-            - name: PROWLARR__POSTGRES__PORT
-              valueFrom:
-                secretKeyRef:
-                  name: prowlarr-db-app
-                  key: port
-            - name: PROWLARR__POSTGRES__USER
+            # Connection strings, because the separate HOST/USER/... settings
+            # can't ask for a certificate check (and can't be combined with
+            # these). VerifyFull: only talk to a server whose certificate comes
+            # from our internal CA and matches the full name
+            # (docs/projects/central-ca.md).
+            - name: DB_USER
               valueFrom:
                 secretKeyRef:
                   name: prowlarr-db-app
                   key: username
-            - name: PROWLARR__POSTGRES__PASSWORD
+            - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: prowlarr-db-app
                   key: password
-            - name: PROWLARR__POSTGRES__MAINDB
-              value: prowlarr-main
-            - name: PROWLARR__POSTGRES__LOGDB
-              value: prowlarr-log
+            - name: PROWLARR__POSTGRES__MAINDBCONNECTIONSTRING
+              value: >-
+                Host=prowlarr-db-rw.media.svc.cluster.local;Port=5432;Database=prowlarr-main;Username=$(DB_USER);Password=$(DB_PASSWORD);SSL Mode=VerifyFull;Root Certificate=/etc/db-ca/ca.crt
+            - name: PROWLARR__POSTGRES__LOGDBCONNECTIONSTRING
+              value: >-
+                Host=prowlarr-db-rw.media.svc.cluster.local;Port=5432;Database=prowlarr-log;Username=$(DB_USER);Password=$(DB_PASSWORD);SSL Mode=VerifyFull;Root Certificate=/etc/db-ca/ca.crt
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -110,6 +107,9 @@ spec:
               subPath: run
             - name: tmp
               mountPath: /tmp
+            - name: db-ca
+              mountPath: /etc/db-ca
+              readOnly: true
           livenessProbe:
             tcpSocket:
               port: 9696
@@ -130,6 +130,10 @@ spec:
               memory: 512Mi
               cpu: 250m
       volumes:
+        # The internal root, put in every namespace by trust-manager.
+        - name: db-ca
+          configMap:
+            name: homelab-internal-root
         - name: config
           persistentVolumeClaim:
             claimName: prowlarr-config
