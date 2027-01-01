@@ -16,6 +16,26 @@ helmCharts:
     includeCRDs: true
 resources:
   - networkpolicy.yaml
+  - cronjob-package-lists.yaml
+configMapGenerator:
+  - name: trivy-package-lists
+    namespace: trivy-system
+    files:
+      - scripts/recheck.py
+generatorOptions:
+  disableNameSuffixHash: true
+replacements:
+  # The package-list job mounts the Trivy server's own image for its binary.
+  - source:
+      kind: StatefulSet
+      name: trivy-server
+      fieldPath: spec.template.spec.containers.[name=trivy-server].image
+    targets:
+      - select:
+          kind: CronJob
+          name: trivy-package-lists
+        fieldPaths:
+          - spec.jobTemplate.spec.template.spec.volumes.[name=trivy].image.reference
 patches:
   # The Trivy server runs on workers only, and rather not on talos4. Twice a day
   # it downloads a new vulnerability database and unpacks it in /tmp, on the
