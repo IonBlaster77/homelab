@@ -45,6 +45,9 @@ spec:
                   key: uri
             - name: INTERVAL_SECONDS
               value: "600"
+            # Only its /version page: how old Trivy's flaw database is.
+            - name: TRIVY_SERVER
+              value: http://trivy-service.trivy-system.svc:4954
             # Trust the API server's CA for in-cluster HTTPS (k8s.ts).
             - name: NODE_EXTRA_CA_CERTS
               value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt

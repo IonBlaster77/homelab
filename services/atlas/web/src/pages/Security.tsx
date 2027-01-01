@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { Clock, Flame, Globe, Radar, Timer } from "lucide-react";
+import { Clock, Database, Flame, Globe, Radar, ScanSearch, Timer } from "lucide-react";
 import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { EChart, cssVar, useColorScheme, type EChartsOption } from "../components/EChart";
 import { api, type ActionGroup, type FindingRow, type Priority, type Severity, type Summary } from "../lib/api";
@@ -50,9 +50,23 @@ export function SecurityPage() {
         </div>
         {s && (
           <div className="flex flex-wrap gap-2 text-xs text-muted">
-            <Fresh icon={Radar} label="Trivy scan ingest" at={s.freshness.collector} />
-            <Fresh icon={Flame} label="KEV + EPSS" at={s.freshness.intel} />
-            <Fresh icon={Globe} label="Exposure" at={s.freshness.exposure} />
+            <Fresh icon={Radar} label="Results read" at={s.freshness.collector} staleHours={3} hint="When Atlas last read Trivy's results." />
+            <Fresh
+              icon={ScanSearch}
+              label="Oldest scan"
+              at={s.freshness.oldestScan}
+              staleHours={30}
+              hint={`The image scanned longest ago${s.freshness.oldestScanImage ? `: ${s.freshness.oldestScanImage}` : ""}.`}
+            />
+            <Fresh
+              icon={Database}
+              label="Flaw database"
+              at={s.freshness.database}
+              staleHours={30}
+              hint={`When Trivy built its list of known flaws. Newer flaws are missing everywhere.${s.freshness.databaseFetched ? ` Last fetched ${ago(s.freshness.databaseFetched)}.` : ""}`}
+            />
+            <Fresh icon={Flame} label="KEV + EPSS" at={s.freshness.intel} staleHours={12} hint="When the lists of exploited and likely-exploited flaws were updated." />
+            <Fresh icon={Globe} label="Exposure" at={s.freshness.exposure} staleHours={3} hint="When Atlas last checked what is reachable from outside." />
           </div>
         )}
       </header>
@@ -98,12 +112,17 @@ export function SecurityPage() {
   );
 }
 
-function Fresh({ icon: Icon, label, at }: { icon: ComponentType<{ className?: string }>; label: string; at: string | null }) {
-  const stale = !at || Date.now() - new Date(at).getTime() > 3 * 3600_000 * (label.startsWith("KEV") ? 4 : 1);
+/** One "how old is this" chip: amber past `staleHours`, or when unknown. */
+function Fresh(p: { icon: ComponentType<{ className?: string }>; label: string; at: string | null; staleHours: number; hint: string }) {
+  const { icon: Icon, label, at } = p;
+  const stale = !at || Date.now() - new Date(at).getTime() > p.staleHours * 3600_000;
   return (
-    <span title={at ? new Date(at).toLocaleString() : "never"} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1">
+    <span
+      title={`${p.hint} ${at ? new Date(at).toLocaleString() : "Not known yet."}`}
+      className={cn("inline-flex items-center gap-1.5 rounded-full border bg-panel px-2.5 py-1", stale ? "border-p2/60 text-fg" : "border-line")}
+    >
       <span className={cn("size-1.5 rounded-full", stale ? "bg-p2" : "bg-ok")} />
-      <Icon className="size-3.5" />
+      <Icon className="hidden size-3.5 sm:block" />
       {label} · {ago(at)}
     </span>
   );

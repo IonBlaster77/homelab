@@ -33,6 +33,20 @@ On its first start (empty database) it imports history from Prometheus
 the reports of the last good run, it resolves nothing, so an API hiccup
 can't close every finding at once.
 
+A missing report is not a fixed flaw: Trivy deletes a report when it is 24 h
+old and then rescans, and a new version has none until its first scan. So a
+finding stays open while a workload it was seen in still exists and has no
+report (`waiting.ts`; `keptForScan` and `workloadsAwaitingScan` in the run's
+stats). If only one of a workload's containers lacks a report, it waits two
+hours, as that container may have been removed. Before 2027-01-02 these gaps
+were recorded as resolved and reopened (~6,000 findings on 2026-12-28), so
+older `resolved` events overstate what was fixed.
+
+Each run also records the age of the oldest scan, and when Trivy built its
+flaw database (the Trivy server's `/version`, `TRIVY_SERVER`). The page shows
+both beside "Results read", amber past 30 h. An old database means newer flaws
+are missing everywhere, however fresh the scans are.
+
 The same run then reads Kyverno's reports (on its own: a Kyverno failure
 never stops the vulnerability part, `stats.policy.error` records it):
 
@@ -50,7 +64,8 @@ never stops the vulnerability part, `stats.policy.error` records it):
 Metrics (`/metrics`): `atlas_policy_violations_open{policy,category,workload_namespace}` (not `namespace`: Prometheus sets that to `atlas` at scrape time),
 `atlas_policy_workloads{policy,category,result}`,
 `atlas_policy_violations_new_7d`, `atlas_policy_violations_resolved_7d{resolution}`,
-`atlas_policy_last_success_timestamp_seconds` (alert `AtlasPolicyIngestStale`).
+`atlas_policy_last_success_timestamp_seconds` (alert `AtlasPolicyIngestStale`),
+`atlas_trivy_db_built_timestamp_seconds`.
 
 ## Risk ranking
 

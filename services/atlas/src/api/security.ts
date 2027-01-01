@@ -183,9 +183,23 @@ export async function freshness(pool: Pool) {
   const { rows } = await pool.query(`
     select (select max(finished_at) from collector_runs where ok) as collector,
            (select max(updated_at) from vuln_intel) as intel,
-           (select max(last_seen_at) from workload_exposure where active) as exposure
+           (select max(last_seen_at) from workload_exposure where active) as exposure,
+           (select stats->'oldestScan' from collector_runs where ok and kind = 'collect' order by id desc limit 1) as oldest_scan,
+           -- The last answer, even if a later run got none: the date stays true.
+           (select stats->'trivyDb' from collector_runs
+             where kind = 'collect' and stats->'trivyDb'->>'updatedAt' is not null order by id desc limit 1) as trivy_db
   `);
-  return { collector: iso(rows[0].collector), intel: iso(rows[0].intel), exposure: iso(rows[0].exposure) };
+  const scan = rows[0].oldest_scan as { at: string; image: string } | null;
+  const db = rows[0].trivy_db as { updatedAt: string; downloadedAt: string | null } | null;
+  return {
+    oldestScan: scan?.at ?? null,
+    oldestScanImage: scan?.image ?? null,
+    database: db?.updatedAt ?? null,
+    databaseFetched: db?.downloadedAt ?? null,
+    collector: iso(rows[0].collector),
+    intel: iso(rows[0].intel),
+    exposure: iso(rows[0].exposure),
+  };
 }
 
 // ---------------------------------------------------------------------------

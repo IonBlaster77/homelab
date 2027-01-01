@@ -46,7 +46,17 @@ export interface Summary {
   dueSoon: number;
   imagesWithP1P2: number;
   policy: { category: string; open: number; resolved7d: number }[];
-  freshness: { collector: string | null; intel: string | null; exposure: string | null };
+  freshness: {
+    /** When Atlas last read Trivy's results. */
+    collector: string | null;
+    oldestScan: string | null;
+    oldestScanImage: string | null;
+    /** When Trivy built its flaw database, and when our server fetched it. */
+    database: string | null;
+    databaseFetched: string | null;
+    intel: string | null;
+    exposure: string | null;
+  };
 }
 
 export interface TrendPoint {
