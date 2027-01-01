@@ -341,9 +341,12 @@ grafana:
   # The dashboard/datasource sidecars: ~90 MiB each, flat
   sidecar:
     image:  # MS-17: pinned by digest
-      registry: quay.io
-      repository: kiwigrid/k8s-sidecar
-      tag: "2.20.1@sha256:3260acaa04490c2dcab11f08040cf4267ee7212a4320d8e86f608ee51078ca42"
+      # Our patched copy (supply-chain/k8s-sidecar.patch.yaml). Rollback:
+      # quay.io kiwigrid/k8s-sidecar
+      # 2.20.1@sha256:3260acaa04490c2dcab11f08040cf4267ee7212a4320d8e86f608ee51078ca42
+      registry: ghcr.io
+      repository: ionblaster77/patched/k8s-sidecar
+      tag: "2.20.1-patched.20270101@sha256:95c1115ceb5227b8eed8e40288518adad675f567fcf323b9d1e8cea74a21af99"
     # MS-22: ConfigMaps only (nothing comes from a Secret); see
     # clusterrole-grafana-sidecar.yaml.
     # MS-07. Both sidecars serve /healthz on $HEALTH_PORT, which defaults to
