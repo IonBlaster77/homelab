@@ -132,7 +132,9 @@ password; only the network policy decides who can reach it.
   minutes after any Redis roll, run
   `kubectl -n langfuse logs deploy/langfuse-worker --since=5m | grep -c -i -E "sentinel|socket timeout"`;
   if it isn't 0, `kubectl -n langfuse rollout restart deploy/langfuse-worker`.
-  The `LangfuseTraceQueueStalled` alert catches it after 15 minutes: on
+  Since 2027-01-01 its liveness probe restarts it after 10 minutes without a
+  job (`langfuse.worker.livenessProbe` in Langfuse's `values.yaml`).
+  The `LangfuseTraceQueueStalled` alert catches what that misses after 15 minutes: on
   2026-12-20 the worker hung again, its logs later went quiet, and no traces
   were processed for 37 hours. The alert reads the queue's length through the
   second endpoint in `servicemonitor.yaml`; if a Langfuse upgrade renames the

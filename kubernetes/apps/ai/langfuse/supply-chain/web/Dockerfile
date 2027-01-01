@@ -30,14 +30,14 @@ RUN set -eu; x() { mkdir -p "$2"; tar -xzf /$1.tgz -C "$2" --strip-components=1;
 
 FROM registry.jupitertech.net/dockerhub/library/node:26-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS build
 RUN npm install -g turbo@2.11.14 pnpm@12.23.0
-ADD https://github.com/langfuse/langfuse.git#c4270b9ee2cf12d7d65319808c51ac4e032d47e5 /src
+ADD https://github.com/langfuse/langfuse.git#e83606d00a3a80177bd26ecfeb55b4b483602ec1 /src
 WORKDIR /src
 RUN turbo prune web --docker && mkdir /app && cp out/pnpm-lock.yaml out/pnpm-workspace.yaml /app/ && cp -r out/json/. /app/
 WORKDIR /app
 RUN pnpm install --frozen-lockfile
 # The steps of upstream's web/Dockerfile ("builder"), after the swap.
 ENV pnpm_config_verify_deps_before_run=false DOCKER_BUILD=1 NEXT_MANUAL_SIG_HANDLE=true NEXT_TELEMETRY_DISABLED=1 CI=true \
-    NEXT_PUBLIC_BUILD_ID=c4270b9ee2cf12d7d65319808c51ac4e032d47e5 SENTRY_RELEASE=c4270b9ee2cf12d7d65319808c51ac4e032d47e5
+    NEXT_PUBLIC_BUILD_ID=e83606d00a3a80177bd26ecfeb55b4b483602ec1 SENTRY_RELEASE=e83606d00a3a80177bd26ecfeb55b4b483602ec1
 COPY cron.cjs /tmp/
 RUN set -eu; cp -r /src/out/full/. .; mkdir -p scripts/vitest; cp /src/scripts/vitest/ci-reporter.ts scripts/vitest/; \
     node packages/shared/clickhouse/scripts/prepare-migrations.mjs materialize packages/shared/clickhouse/migrations; rm -f web/src/middleware.ts; \
@@ -51,7 +51,7 @@ RUN find web/.next/standalone -type f -name '*.nft.json' -delete && sh /src/scri
     ls web/.next/standalone web/.next/standalone/web; ls -d web/.next/standalone/node_modules/.pnpm/domutils* web/.next/standalone/node_modules/.pnpm/cron-parser*; \
     grep -h '"version"' web/.next/standalone/node_modules/.pnpm/domutils@3.2.2/node_modules/domutils/package.json web/.next/standalone/node_modules/.pnpm/cron-parser@4.9.0/node_modules/cron-parser/package.json || true
 
-FROM registry.jupitertech.net/dockerhub/langfuse/langfuse:4.107.0@sha256:81af1b0608ef598ed221f9c01497ce15b1b8b61e11f8ad9a36af688552f5da80
+FROM registry.jupitertech.net/dockerhub/langfuse/langfuse:4.108.0@sha256:0ae6de26017759d5e1fdb1733ecf6f52b07662aa2e54aaf3629586f6569413eb
 USER root
 RUN set -eu; cd /usr/local/lib/node_modules/prisma/node_modules; \
     grep -q '"version": "3.21.0"' effect/package.json; grep -q '"version": "7.1.5"' deepmerge-ts/package.json; \
