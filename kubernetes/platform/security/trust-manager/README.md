@@ -37,6 +37,9 @@ names, and CNPG's `host` and `uri` keys use one (`fqdn-uri` doesn't).
 | Driver | Settings | Used by |
 |---|---|---|
 | libpq (psql, psycopg2, PHP) | `PGSSLMODE=verify-full`, `PGSSLROOTCERT=<mount>/ca.crt` | Bazarr, Home Assistant, Nextcloud (and `dbhost` in its config), Kea's schema step |
+| Synapse | `sslMode: verify-full` in the chart, and `database.args.sslrootcert` under `additional`: the chart sets `system` (public CAs), which refuses ours | Matrix |
+| Matrix Authentication Service | `sslMode: verify-full`, `database.ssl_ca_file` under `additional` | Matrix |
+| Authentik | `sslmode: verify-full`, `sslrootcert` under `authentik.postgresql` | Authentik |
 | Forgejo | `SSL_MODE: verify-full`, `PGSSLROOTCERT` | Forgejo |
 | Prisma (its own engine) | `?sslmode=require&sslaccept=strict&sslcert=<mount>/ca.crt` | Langfuse |
 | Kea | `"ssl-mode": "verify-full"`, `"trust-anchor"` | Kea |
