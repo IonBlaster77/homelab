@@ -10,10 +10,10 @@
 # Upstream release: Renovate bumps upstreamImage; re-run patch-image for the
 # new version and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/fredrikburmester/streamystats-job-server:v2.23.10
-source: registry.jupitertech.net/ghcr/fredrikburmester/streamystats-job-server:v2.23.10@sha256:cde7cf274d7e1659fb631a9da45a8206a6031149ed8339dc96a1ac45b29b7212
-patched: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.23.10-patched.20270101@sha256:6d4a102dd3cb879f44fa888086c875437c634ece43a0136944610bb33a13d774
-patchedOn: "2027-01-01"
+upstreamImage: ghcr.io/fredrikburmester/streamystats-job-server:v2.24.0
+source: registry.jupitertech.net/ghcr/fredrikburmester/streamystats-job-server:v2.24.0@sha256:2b31d4bd873bf913ec39d1ba39c9c3ecaa2573a8e5c28499dfca55471e1e188d
+patched: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.24.0-patched.20270102@sha256:b654ba4e4feecc222bff6ef920cccbc53454463a8023f857bca626756803dac0
+patchedOn: "2027-01-02"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages; Trivy 0.77.0)"
 osPatch: {}
 results:
