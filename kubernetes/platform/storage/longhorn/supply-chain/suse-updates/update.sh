@@ -1,10 +1,14 @@
 #!/bin/bash
-# Update the packages with fixable Critical/High findings, from SUSE's own
+# Update the packages with fixable findings (any severity), from SUSE's own
 # repository only. The share manager image also has openSUSE Factory and
 # devel:tools repositories configured: a plain update could mix those in.
 set -euo pipefail
 want="glibc krb5 libexpat1 libldb2 libpython3_6m1_0 python3-base samba-client-libs
-libssh4 libssh-config shadow libsubid5 login_defs update-alternatives"
+libssh4 libssh-config shadow libsubid5 login_defs update-alternatives
+libtalloc2 libtevent0 libopenssl3 openssl-3 libopenssl-3-fips-provider libzstd1
+libpopt0 diffutils perl-base libgpg-error0 libselinux1 libsemanage2
+libsemanage-conf ca-certificates-mozilla libpython3_11-1_0 python311-base
+libavahi-client3 libavahi-common3"
 t=$(mktemp -d)
 
 state() { # <before|after>
@@ -15,7 +19,8 @@ state() { # <before|after>
   # Programs and libraries that can't find a library they need
   { find /usr/bin /usr/sbin /sbin /usr/local -type f -perm -u+x; find /usr/lib64 /usr/local -name '*.so*' -type f; } | sort -u |
     while read -r f; do ldd "$f" 2>/dev/null | sed -n "s#^\s*\(.*not found.*\)#$f: \1#p" || true; done > "$t/missing.$1"
-  for c in "longhorn-manager --version" "/longhorn-share-manager --version" "mount.nfs -V" "mount.cifs -V" \
+  for c in "longhorn-manager --version" "/longhorn-share-manager --version" "longhorn --version" "longhorn-instance-manager --version" \
+    "qemu-img --version" "mount.nfs -V" "mount.cifs -V" \
     "ganesha.nfsd -v" "mkfs.ext4 -V" "mkfs.xfs -V" "smartctl --version" "ip -V" "getent passwd root" "getent hosts localhost"; do
     command -v "${c%% *}" >/dev/null || continue
     echo "\$ $c"; { timeout 20 $c 2>&1 || echo "exit $?"; } | sed 's/^time="[^"]*"/time=.../'
