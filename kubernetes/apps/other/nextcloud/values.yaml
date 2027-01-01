@@ -10,7 +10,7 @@ image:
   # 7482c7fdea7301b0b48b52a954a9bde5c88870118a6d7ac83993c23af8671cec
   registry: ghcr.io
   repository: ionblaster77/patched/nextcloud
-  tag: "35.0.4-fpm-alpine-patched.20261230@sha256:82336080bd474a270cfc769155795e47b31d24e2412297c2098e15b45c58b9ed"
+  tag: "35.0.4-fpm-alpine-patched.20270101@sha256:bb5f04f1c05892acdf957c7a90171e9cc6d38dab2c2fe164d8720b740eaf6f80"
   flavor: fpm-alpine
 
 # nginx serves static files and passes PHP to FPM on 127.0.0.1:9000. The
