@@ -39,8 +39,10 @@ reaching it and fails. Check on the primary that `last_archived_time` in
 ## 2. Scratch namespace, credentials, network
 
 ```bash
-kubectl create namespace pitr-test
-kubectl label namespace pitr-test pod-security.kubernetes.io/enforce=restricted
+# The label has to be there from the start: Kyverno MS-11 refuses a namespace without it.
+kubectl create namespace pitr-test --dry-run=client -o yaml \
+  | kubectl label --local -f - pod-security.kubernetes.io/enforce=restricted -o yaml \
+  | kubectl create -f -
 # copy the cluster's backup key (read access to its prefix is all it needs)
 kubectl get secret $C-backup-s3 -n $NS -o json \
   | sed -e "s/\"namespace\": \"$NS\"/\"namespace\": \"pitr-test\"/" \

@@ -25,8 +25,9 @@ metadata:
       docs/projects/manifest-standards.md.
     homelab/controls: NIST 800-53 SC-7, SC-7(5), CM-7, AC-4
 spec:
+  # Blocks since 2027-01-01 (README.md, "What blocks").
   validationActions:
-    - Audit
+    - Deny
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:

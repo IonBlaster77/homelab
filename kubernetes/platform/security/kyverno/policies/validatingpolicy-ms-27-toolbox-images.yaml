@@ -7,10 +7,10 @@
 # Matches by name, whichever registry or proxy the image comes through. It
 # can't judge an image that isn't listed: scan those before running them.
 #
-# `kubectl debug --image=... POD` is reported by the background scan, which reads
-# the whole pod. Don't add pods/ephemeralcontainers here while this is Audit: the
-# reports controller may not read it, so the policy never becomes ready.
-# Blocking those too needs it (plus that permission, see ../rbac.yaml).
+# `kubectl debug --image=... POD` isn't blocked, only reported, by the background
+# scan, which reads the whole pod. Blocking it needs pods/ephemeralcontainers
+# here plus permission for the reports controller to read it (../rbac.yaml), or
+# the policy never becomes ready.
 apiVersion: policies.kyverno.io/v1beta1
 kind: ValidatingPolicy
 metadata:
@@ -27,9 +27,9 @@ metadata:
     homelab/controls: >-
       NIST 800-53 CM-7(5), RA-5, SI-2; Essential Eight patch applications
 spec:
-  # Audit first. To block: Deny, once the reports show only real toolboxes.
+  # Blocks since 2027-01-01 (README.md, "What blocks").
   validationActions:
-    - Audit
+    - Deny
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:
