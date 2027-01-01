@@ -33,7 +33,7 @@ to Harbor is that scan jobs pull images through Harbor's pull-through cache.
 | `values.yaml` | Built-in Trivy server, 2 scans at a time (one per node), scan jobs on workers only and not talos4, Harbor mirrors, per-CVE metrics, accepted-risk list |
 | `kustomization.yaml` | Renders the chart, adds the network policies, and keeps the Trivy server on workers (its database update would slow etcd's disk) |
 | `patch-db-interval.yaml` | Small helper beside the Trivy server: a new database twice a day (see "Database updates") |
-| `networkpolicy.yaml` | Default deny, plus DNS, API server, Harbor VIP, HTTPS out, intra-namespace, and Prometheus scrapes |
+| `networkpolicy.yaml` | Default deny, plus DNS, API server, Harbor VIP, HTTPS out, intra-namespace, Prometheus scrapes, and Homepage reading the server's `/version` |
 | `cronjob-package-lists.yaml`, `scripts/recheck.py` | Package list per running image, rechecked hourly (report-only, see "Package lists") |
 
 Elsewhere:
@@ -65,6 +65,7 @@ kubectl -n trivy-system exec trivy-server-0 -c trivy-server -- \
   cat /home/scanner/.cache/trivy/db/metadata.json              # all dates, UTC
 ```
 
+Homepage shows both dates: Patch Ops → Vulnerabilities → "Flaw data age".
 A recent `DownloadedAt` with an old `UpdatedAt` means Trivy itself published
 nothing new. Check its [build runs](https://github.com/aquasecurity/trivy-db/actions/workflows/cron.yml).
 

@@ -158,7 +158,7 @@ config:
       Vulnerabilities:
         tab: Patch Ops
         style: row
-        # 7 cards: the Critical/High row of four, then the other three.
+        # 8 cards: the Critical/High row of four, then the other four.
         columns: 4
         icon: mdi-shield-bug
       Compliance:
@@ -1135,10 +1135,10 @@ config:
                   label: Firmware
 
     # Atlas (kubernetes/apps/ops/atlas) ranks every open finding by real-world
-    # risk, not severity alone: P1 = CISA KEV, P2 = EPSS >= 10% or
-    # Critical/High on an internet-facing workload, P3 = Critical/High with
-    # EPSS >= 1% or LAN-reachable, P4 = the rest (services/atlas/src/collector/
-    # priority.ts). Counts are Atlas findings (image + CVE + package), from the
+    # risk, not severity alone: P1 = CISA KEV, P2 = EPSS >= 10% (not
+    # if rated Low) or Critical/High on an internet-facing workload, P3 =
+    # Critical/High with EPSS >= 1% or LAN-reachable, or Low with EPSS >= 10%,
+    # P4 = the rest (services/atlas/src/collector/priority.ts). Counts are Atlas findings (image + CVE + package), from the
     # collector's atlas_findings_open_priority metric; it updates every ~10 min.
     - Risk Priority:
         - P1 · Known exploited:
@@ -1156,7 +1156,7 @@ config:
                   format: number
         - P2 · Likely or exposed:
             id: risk-p2-card
-            description: EPSS ≥ 10%, or Critical/High on an internet-facing app
+            description: EPSS ≥ 10% (unless rated Low), or Critical/High on an internet-facing app
             href: https://atlas.jupitertech.net
             icon: mdi-alert
             widget:
@@ -1321,6 +1321,26 @@ config:
                 - field: data.result.0.value.1
                   label: Images
                   format: number
+        # Every card above is only as current as this. Asked from the Trivy
+        # server itself; its network policy lets Homepage read /version only.
+        # Normal: built under a day ago. Older means Trivy published nothing
+        # new (as from 2026-12-31), so new flaws are missing everywhere here.
+        - Flaw data age:
+            id: vuln-db-age-card
+            description: Over a day old means newer flaws are missing
+            href: https://github.com/aquasecurity/trivy-db/actions/workflows/cron.yml
+            icon: mdi-database-clock
+            widget:
+              type: customapi
+              url: http://trivy-service.trivy-system.svc:4954/version
+              refreshInterval: 600000
+              mappings:
+                - field: VulnerabilityDB.UpdatedAt
+                  label: Built by Trivy
+                  format: relativeDate
+                - field: VulnerabilityDB.DownloadedAt
+                  label: Last fetched
+                  format: relativeDate
 
     # Kyverno policy results, as recorded by the Atlas collector
     # (kubernetes/apps/ops/atlas). Counts are violations: one policy failing
