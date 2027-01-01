@@ -25,11 +25,12 @@ data:
       const dir = fs.readdirSync(pnpm).find((d) => d.startsWith("ioredis@"));
       const Redis = require(`${pnpm}/${dir}/node_modules/ioredis`);
       const e = process.env;
+      const { REDIS_USERNAME: username, REDIS_AUTH: password } = e;
       const redis = new Redis({
         sentinels: e.REDIS_SENTINEL_NODES.split(",").map((n) => ({ host: n.split(":")[0], port: +n.split(":")[1] })),
         name: e.REDIS_SENTINEL_MASTER_NAME,
-        username: e.REDIS_USERNAME,
-        password: e.REDIS_AUTH,
+        username,
+        password,
         maxRetriesPerRequest: 1,
       });
       redis.on("error", () => {});
