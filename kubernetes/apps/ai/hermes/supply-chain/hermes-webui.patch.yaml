@@ -7,12 +7,12 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/nesquena/hermes-webui:0.52.808
 source: registry.jupitertech.net/ghcr/nesquena/hermes-webui:0.52.808@sha256:ffb8a0e6a3c9c7d5897b347ad80c7b0c8ccba53c925ca6476d4e53fb2a892365
-patched: registry.jupitertech.net/homelab/patched/hermes-webui:0.52.808-patched.20270102@sha256:a715c42bab2b8b3055ab00e2862b32f01c834496b1b9ac6682f466a8aa18ed84
+patched: registry.jupitertech.net/homelab/patched/hermes-webui:0.52.808-patched.20270102@sha256:a79bf8f0368b6a86c27bdb1223b2b999e5bc52fb26987c11f058a0e03c482ec0
 patchedOn: "2027-01-02"
 patcher: "patch-go.sh github"
 build: {context: webui-pip}
 results:
-  # All severities, Trivy 0.77.0, upstream's image against ours.
+  # Fixable findings of any severity, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 7}
   after: {fixable: 1}
   remaining: "rsa inside uv: the newest uv (0.14.0) still has it"

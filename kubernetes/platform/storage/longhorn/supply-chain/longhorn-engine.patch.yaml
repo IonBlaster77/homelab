@@ -7,12 +7,12 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: longhornio/longhorn-engine:v1.13.1
 source: registry.jupitertech.net/dockerhub/longhornio/longhorn-engine:v1.13.1@sha256:292e7aedc43c47c5a8d2625b8ec84287cce455c1d864c8a869d0a10b38d0342d
-patched: registry.jupitertech.net/homelab/patched/longhorn-engine:v1.13.1-patched.20270102@sha256:dd5b58cd63481cbed77d115888b75d1946c9459398fc341102b46e226c3eac8a
+patched: registry.jupitertech.net/homelab/patched/longhorn-engine:v1.13.1-patched.20270102@sha256:b444c1cf49d942911a29113ba7993fd9c09735ab5b784b556f4079624581f847
 patchedOn: "2027-01-02"
 patcher: "patch-go.sh github"
 build: {context: suse-updates}
 results:
-  # Critical/High, Trivy 0.77.0, upstream's image against ours.
-  before: {fixable: 18}
-  after: {fixable: 1}
+  # Fixable findings of any severity, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 37}
+  after: {fixable: 2}
 check: "On a throwaway volume first: attach, write, snapshot, resize, detach and reattach with the data unchanged, back up; then a few unimportant volumes for a day"
