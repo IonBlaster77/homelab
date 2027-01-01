@@ -9,7 +9,7 @@
 # new version (or drop the patch if upstream is clean) and update `patched` and
 # the manifest in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/recyclarr/recyclarr:9.3.0
+upstreamImage: ghcr.io/recyclarr/recyclarr:9.4.0
 source: registry.jupitertech.net/ghcr/recyclarr/recyclarr:9.3.0@sha256:a6fc5ce8b9597e05d525520812dfc9fad6e589929fc63de714ed3336894601eb
 patched: registry.jupitertech.net/homelab/patched/recyclarr:9.3.0-patched.20261227@sha256:56bdad15811f8f73888b68491eabe75321754ed06a66091da8bcfa127d88268f
 patchedOn: "2026-12-27"
