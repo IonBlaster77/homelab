@@ -1,7 +1,7 @@
 # Package list (SBOM) per running image, rechecked every hour against the
-# Trivy server's database. REPORT-ONLY for now: it logs how the results differ
-# from the operator's reports and changes nothing. Script: scripts/recheck.py.
-# Why, and what comes next: README.md, "Package lists".
+# Trivy server's database. Where a rescan would bring in something that matters,
+# it asks the operator for one, a few per run. Script: scripts/recheck.py.
+# Why and how: README.md, "Package lists".
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -16,7 +16,12 @@ metadata:
 rules:
   - apiGroups: ["aquasecurity.github.io"]
     resources: ["vulnerabilityreports"]
-    verbs: ["get", "list"]
+    # patch: marks a report outdated, which is how a rescan is asked for.
+    verbs: ["get", "list", "patch"]
+  # Which workload versions are stopped, so no rescan is asked for those.
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -68,7 +73,7 @@ spec:
             app: trivy-package-lists
         spec:
           serviceAccountName: trivy-package-lists
-          # Reads the VulnerabilityReports.
+          # Reads the VulnerabilityReports and marks outdated ones.
           automountServiceAccountToken: true
           restartPolicy: Never
           priorityClassName: homelab-batch
@@ -106,6 +111,11 @@ spec:
               env:
                 - name: TRIVY_SERVER
                   value: http://trivy-service.trivy-system:4954
+                # Rescans waiting at once, at most. The operator does two at a
+                # time, a few minutes each, so six are done well before the
+                # hourly storage backup. "0" makes the job report-only.
+                - name: RESCANS_PER_RUN
+                  value: "6"
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
                 - name: HOME

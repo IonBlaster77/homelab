@@ -4,8 +4,10 @@ A list only depends on the image digest, so it is made once. Rechecking one
 takes under a second and pulls nothing, which makes it cheap to ask "would a
 rescan of this image find anything else?" as soon as Trivy's database changes.
 
-REPORT-ONLY: logs the differences with the operator's VulnerabilityReports and
-changes nothing in the cluster. Stdlib only. Docs: README.md, "Package lists".
+Where the answer is yes and it matters, it asks the operator for that rescan,
+a few per run. The operator still makes every report itself: this only marks
+the old one as outdated. RESCANS_PER_RUN=0 makes it report-only.
+Stdlib only. Docs: README.md, "Package lists".
 """
 import fnmatch, gzip, json, os, pathlib, re, ssl, subprocess, sys, time
 import urllib.parse, urllib.request
@@ -21,6 +23,14 @@ TMP = pathlib.Path(os.environ.get("TMP_DIR", "/tmp"))
 # storage backup. What's left is done by the next runs.
 BUILD_SECONDS = int(os.environ.get("BUILD_SECONDS", "1500"))
 KEEP_DAYS = 14
+# Rescans asked for and not done yet, at most. 0: only log the differences.
+RESCANS = int(os.environ.get("RESCANS_PER_RUN", "0"))
+# The operator rescans a workload when a report's copy of its pod spec hash is
+# not the current one. Changing it asks for a rescan while the old report stays
+# until the new one replaces it. Deleting the report would also work, but then
+# Atlas sees its flaws as fixed until the scan is done.
+HASH_LABEL = "resource-spec-hash"
+ASKED = "rescan-requested"
 SA = pathlib.Path("/var/run/secrets/kubernetes.io/serviceaccount")
 START = time.monotonic()
 
@@ -36,6 +46,46 @@ def get(url, token=False):
         ctx = ssl.create_default_context(cafile=str(SA / "ca.crt"))
     with urllib.request.urlopen(req, timeout=60, context=ctx) as r:
         return json.load(r)
+
+
+def stopped_versions():
+    """ReplicaSets kept at 0 for rollback. The operator never rescans those, so
+    asking would only take up a place until the report expires."""
+    out, cont = set(), ""
+    while True:
+        page = get(f"{API}/apis/apps/v1/replicasets?limit=200" + (f"&continue={urllib.parse.quote(cont)}" if cont else ""),
+                   token=True)
+        out |= {(i["metadata"]["namespace"], "ReplicaSet", i["metadata"]["name"])
+                for i in page["items"] if not i["spec"].get("replicas")}
+        cont = page["metadata"].get("continue")
+        if not cont:
+            return out
+
+
+def ask_rescan(r):
+    """Marks one report outdated. Refused (409) if it changed since we read it."""
+    url = f"{API}/apis/aquasecurity.github.io/v1alpha1/namespaces/{r['ns']}/vulnerabilityreports/{r['report']}"
+    body = {"metadata": {"resourceVersion": r["version"], "labels": {HASH_LABEL: ASKED}}}
+    req, ctx = urllib.request.Request(url, json.dumps(body).encode(), method="PATCH"), None
+    req.add_header("Content-Type", "application/merge-patch+json")
+    if (SA / "token").exists():
+        req.add_header("Authorization", "Bearer " + (SA / "token").read_text())
+        ctx = ssl.create_default_context(cafile=str(SA / "ca.crt"))
+    urllib.request.urlopen(req, timeout=30, context=ctx).close()
+
+
+def urgency(changes):
+    """0: a High/Critical with a fix. 1: a High/Critical, or any with a fix.
+    None: only Medium and lower without a fix, which can wait for the daily
+    rescan (those often hit every image on the same base at once)."""
+    best = None
+    for (_, _, _, fixed), severity in changes:
+        severe = severity in ("HIGH", "CRITICAL")
+        if severe and fixed:
+            return 0
+        if severe or fixed:
+            best = 1
+    return best
 
 
 def when(ts):
@@ -57,12 +107,16 @@ def read_reports():
             out.append({
                 "name": it["metadata"]["namespace"] + "/" + it["metadata"]["name"],
                 "ns": it["metadata"]["namespace"],
+                "report": it["metadata"]["name"],
+                "version": it["metadata"]["resourceVersion"],
+                "asked": labels.get(HASH_LABEL) == ASKED,
+                "kind": labels.get("trivy-operator.resource.kind", ""),
                 "workload": labels.get("trivy-operator.resource.name", ""),
                 "image": f'{r["registry"]["server"]}/{art["repository"]}',
                 "digest": art["digest"],
                 "at": when(r["updateTimestamp"]),
-                "found": {(v["vulnerabilityID"], v["resource"], v["installedVersion"], v.get("fixedVersion") or "")
-                          for v in r.get("vulnerabilities") or []},
+                "found": {(v["vulnerabilityID"], v["resource"], v["installedVersion"], v.get("fixedVersion") or ""):
+                          v.get("severity", "") for v in r.get("vulnerabilities") or []},
             })
         cont = page["metadata"].get("continue")
         if not cont:
@@ -124,11 +178,35 @@ def recheck(digest, policy):
     if policy:
         args += ["--ignore-policy", str(CONFIG / policy)]
     trivy(*args, str(src), timeout=120)
-    found = set()
+    found = {}
     for r in json.loads(res.read_text()).get("Results") or []:
         for v in r.get("Vulnerabilities") or []:
-            found.add((v["VulnerabilityID"], v["PkgName"], v.get("InstalledVersion", ""), v.get("FixedVersion") or ""))
+            found[v["VulnerabilityID"], v["PkgName"], v.get("InstalledVersion", ""), v.get("FixedVersion") or ""] = \
+                v.get("Severity", "")
     return found
+
+
+def request_rescans(reports, wanted):
+    stopped = stopped_versions()
+    waiting = {(r["ns"], r["kind"], r["workload"]) for r in reports if r["asked"]} - stopped
+    todo = sorted((x for o, x in wanted.items() if o not in waiting | stopped), key=lambda x: (x[0], x[1]["at"]))
+    log(f"rescans worth doing: {len(todo)}, {sum(u == 0 for u, _ in todo)} for a High/Critical with a fix; "
+        f"{len(waiting)} asked for earlier and not done yet")
+    if not RESCANS:
+        log("RESCANS_PER_RUN is 0: not asking for any")
+        return
+    if time.monotonic() - START > BUILD_SECONDS:
+        log("too close to the storage backup: leaving them for the next run")
+        return
+    asked = 0
+    for _, r in todo[:max(0, RESCANS - len(waiting))]:
+        try:
+            ask_rescan(r)
+            asked += 1
+            log(f"rescan asked for: {r['ns']}/{r['workload']} ({r['image']})")
+        except OSError as e:  # also every HTTP error
+            log(f"WARN could not ask for a rescan of {r['name']}: {e}")
+    log(f"rescans asked for: {asked}, {len(todo) - asked} left")
 
 
 def main():
@@ -166,6 +244,7 @@ def main():
     # and that difference is what a rescan would bring in.
     cache, tally = {}, {"same": 0, "differs, report older than database": 0, "MISMATCH, same database": 0}
     errors, t = 0, time.monotonic()
+    wanted = {}  # workload -> (urgency, report): one rescan covers all its containers
     for r in reports:
         key = (r["digest"], policy_for(r["ns"], r["workload"]))
         if not list_path(r["digest"]).exists():
@@ -180,17 +259,27 @@ def main():
         now = cache[key]
         if now is None:
             continue
-        if now == r["found"]:
+        new, gone = now.keys() - r["found"].keys(), r["found"].keys() - now.keys()
+        if not new and not gone:
             tally["same"] += 1
             continue
         kind = "MISMATCH, same database" if r["at"] > downloaded else "differs, report older than database"
         tally[kind] += 1
-        log(f"{kind}: {r['name']} ({r['image']}): {len(now - r['found'])} new, {len(r['found'] - now)} gone")
-        for sign, items in (("+", now - r["found"]), ("-", r["found"] - now)):
+        log(f"{kind}: {r['name']} ({r['image']}): {len(new)} new, {len(gone)} gone")
+        for sign, items in (("+", new), ("-", gone)):
             for v in sorted(items)[:3]:
                 log(f"    {sign} {' '.join(v)}")
+        # A mismatch on the same database would come back after every rescan.
+        if r["at"] > downloaded:
+            continue
+        u = urgency([(k, now[k]) for k in new] + [(k, r["found"][k]) for k in gone])
+        owner = (r["ns"], r["kind"], r["workload"])
+        if u is not None and (owner not in wanted or u < wanted[owner][0]):
+            wanted[owner] = (u, r)
     log(f"rechecked {len(cache)} lists in {time.monotonic() - t:.0f} s: "
         + ", ".join(f"{n} {k}" for k, n in tally.items()))
+
+    request_rescans(reports, wanted)
 
     for f in (DATA / "lists").iterdir():
         if time.time() - f.stat().st_mtime > KEEP_DAYS * 86400:

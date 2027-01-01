@@ -34,7 +34,7 @@ to Harbor is that scan jobs pull images through Harbor's pull-through cache.
 | `kustomization.yaml` | Renders the chart, adds the network policies, and keeps the Trivy server on workers (its database update would slow etcd's disk) |
 | `patch-db-interval.yaml` | Small helper beside the Trivy server: a new database twice a day (see "Database updates") |
 | `networkpolicy.yaml` | Default deny, plus DNS, API server, Harbor VIP, HTTPS out, intra-namespace, and Prometheus scrapes |
-| `cronjob-package-lists.yaml`, `scripts/recheck.py` | Package list per running image, rechecked hourly (report-only, see "Package lists") |
+| `cronjob-package-lists.yaml`, `scripts/recheck.py` | Package list per running image, rechecked hourly; asks for a rescan where it matters (see "Package lists") |
 
 Elsewhere:
 
@@ -71,36 +71,48 @@ nothing new. Check its [build runs](https://github.com/aquasecurity/trivy-db/act
 Undo: remove `patch-db-interval.yaml` and its two entries in
 `kustomization.yaml`. The next download puts Trivy's own date back.
 
-## Package lists (report-only)
+## Package lists
 
-Reports can lag a new database by up to ~36 h: the Trivy server takes one
-every 12 h (see "Database updates"), and an image is rescanned when its report
-is 24 h old.
+An image is rescanned when its report is 24 h old. On its own, that makes a new
+database reach the reports up to ~36 h late (12 h for the database, see
+"Database updates", then 24 h).
 
-The `trivy-package-lists` CronJob (hourly at :42) prepares a faster way. It
-keeps one package list (CycloneDX SBOM, gzipped) per running image digest on
-a small volume, **not** in etcd, and rechecks them all against the Trivy
-server's database. That takes well under a second each and pulls nothing. A
-list is made once per digest, a few per run, and dropped after 14 days unused.
+The `trivy-package-lists` CronJob (hourly at :42) shortens that to about 13 h
+for what matters. It keeps one package list (CycloneDX SBOM, gzipped) per
+running image digest on a small volume, **not** in etcd, and rechecks them all
+against the Trivy server's database. That takes about a second each and pulls
+nothing. A list is made once per digest, a few per run, and dropped after 14
+days unused.
+
+Where the recheck differs from the report, it asks the operator for a rescan:
+
+| Difference | Rescan |
+|---|---|
+| High/Critical with a fix | First in line |
+| Other High/Critical, or anything with a fix | Next |
+| Medium and lower without a fix | No, waits for the daily rescan |
+
+At most 6 wait at once (`RESCANS_PER_RUN`), so a new database can't set off
+scans of everything. It asks by changing the report's `resource-spec-hash`
+label: the operator then sees a report for another version of the workload,
+scans it, and writes the new report over the old one. The old one stays until
+then. Deleting it would leave a gap, in which Atlas sees the flaws as fixed.
 
 It uses the scan jobs' own ConfigMap (ignore rules, severity order, mirrors)
 and the Trivy server's own image, so neither is repeated anywhere.
 
-**It changes nothing yet**; it logs how its results compare with the
-operator's reports:
-
 | In the log | Meaning |
 |---|---|
-| `same` | Identical findings |
 | `differs, report older than database` | What a rescan would bring in |
-| `MISMATCH, same database` | Should not happen: look into it before relying on the lists |
+| `rescan asked for` | Asked for now |
+| `asked for earlier and not done yet` | The operator hasn't scanned it yet. The same number for hours: look at its log |
+| `MISMATCH, same database` | Should not happen. Never rescanned, as it would come back every time |
 
 ```bash
 kubectl -n trivy-system logs -l app=trivy-package-lists --tail=-1
 ```
 
-Planned next, its own PR: have only the images whose results changed
-rescanned. That brings the ~36 h down to about 13 h.
+Only the rescans off: set `RESCANS_PER_RUN` to `"0"`.
 
 Undo: remove `cronjob-package-lists.yaml`, the `configMapGenerator` and the
 `replacements` from `kustomization.yaml`. Argo CD then deletes the job and its
