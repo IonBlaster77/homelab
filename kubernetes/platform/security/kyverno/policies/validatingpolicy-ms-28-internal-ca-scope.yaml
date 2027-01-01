@@ -1,0 +1,71 @@
+# MS-28: our internal CA (ClusterIssuer homelab-internal) only signs server
+# certificates for services in the certificate's own namespace, by full name.
+# - The signing CA already refuses logins, public names and short names, but
+#   only when a client checks the certificate. This says so before that.
+# - The own-namespace part is new: without it, a Certificate in one namespace
+#   could ask for another namespace's database name.
+# - usages must be set: cert-manager's default doesn't include server auth.
+# - commonName and literalSubject stay unset: clients check dnsNames.
+# docs/projects/central-ca.md, step 7.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-28-internal-ca-scope
+  annotations:
+    policies.kyverno.io/title: "MS-28 Internal CA scope"
+    policies.kyverno.io/category: Cryptography
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Certificate
+    policies.kyverno.io/description: >-
+      Certificates from the homelab-internal ClusterIssuer must be server
+      certificates (no CA, no client auth) for full Service names in their own
+      namespace. See docs/projects/central-ca.md.
+    homelab/controls: NIST 800-53 SC-12, SC-17, SC-23, AC-6
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cert-manager.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [certificates]
+  matchConditions:
+    - name: from-internal-ca
+      expression: >-
+        object.spec.issuerRef.name == 'homelab-internal' &&
+        object.spec.issuerRef.?kind.orValue('Issuer') == 'ClusterIssuer'
+  variables:
+    - name: usages
+      expression: object.spec.?usages.orValue([])
+    - name: names
+      expression: object.spec.?dnsNames.orValue([])
+    - name: ns
+      expression: object.metadata.?namespace.orValue('')
+  validations:
+    - expression: "!object.spec.?isCA.orValue(false)"
+      messageExpression: >-
+        'MS-28: Certificate ' + object.metadata.name + ' asks the internal CA for another CA (isCA)'
+    - expression: >-
+        'server auth' in variables.usages &&
+        variables.usages.all(u, u in ['server auth', 'digital signature', 'key encipherment'])
+      messageExpression: >-
+        'MS-28: Certificate ' + object.metadata.name + ' must set usages to server auth only (not client auth, not unset)'
+    - expression: >-
+        size(variables.names) > 0 &&
+        variables.names.all(n,
+          n.endsWith('.' + variables.ns + '.svc') ||
+          n.endsWith('.' + variables.ns + '.svc.cluster.local'))
+      messageExpression: >-
+        'MS-28: Certificate ' + object.metadata.name + ' needs dnsNames that are full Service names in its own namespace (<service>.' +
+        variables.ns + '.svc or .svc.cluster.local)'
+    - expression: >-
+        object.spec.?commonName.orValue('') == '' &&
+        object.spec.?literalSubject.orValue('') == '' &&
+        size(object.spec.?ipAddresses.orValue([])) == 0 &&
+        size(object.spec.?uris.orValue([])) == 0 &&
+        size(object.spec.?emailAddresses.orValue([])) == 0 &&
+        size(object.spec.?otherNames.orValue([])) == 0
+      messageExpression: >-
+        'MS-28: Certificate ' + object.metadata.name + ' may only use dnsNames (no commonName, literalSubject, IP, URI or email)'

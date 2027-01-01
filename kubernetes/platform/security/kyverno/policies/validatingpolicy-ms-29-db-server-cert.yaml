@@ -1,0 +1,58 @@
+# MS-29: every CloudNativePG cluster uses a server certificate from our internal
+# CA, so apps can check they're talking to the real database.
+# - Without serverTLSSecret the operator makes its own CA per cluster, which
+#   no app trusts. Apps set to verify-full then can't connect.
+# - Two halves, so this needs no lookup and CI can check it: the Cluster must
+#   name the Secret <cluster>-server-tls, and a Certificate for a database's
+#   read-write Service (<cluster>-rw) must come from homelab-internal.
+# - Not seen here: a Secret of that name made by hand.
+# - The operator's own certificates for replication logins stay per cluster, on
+#   purpose. docs/projects/central-ca.md, step 7.
+apiVersion: policies.kyverno.io/v1beta1
+kind: ValidatingPolicy
+metadata:
+  name: ms-29-db-server-cert
+  annotations:
+    policies.kyverno.io/title: "MS-29 Database server certificate"
+    policies.kyverno.io/category: Cryptography
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Cluster, Certificate
+    policies.kyverno.io/description: >-
+      CloudNativePG clusters must use a server certificate issued by the
+      homelab-internal ClusterIssuer. See docs/projects/central-ca.md.
+    homelab/controls: NIST 800-53 SC-8, SC-17, SC-23
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [postgresql.cnpg.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [clusters]
+      - apiGroups: [cert-manager.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [certificates]
+  matchConditions:
+    - name: cluster-or-database-certificate
+      expression: >-
+        object.kind == 'Cluster' ||
+        object.spec.?dnsNames.orValue([]).exists(n, n.contains('-rw.'))
+  variables:
+    - name: want
+      expression: object.metadata.name + '-server-tls'
+    - name: ok
+      expression: >-
+        object.kind == 'Cluster'
+        ? (object.spec.?certificates.?serverTLSSecret.orValue('') == variables.want &&
+           object.spec.?certificates.?serverCASecret.orValue('') == variables.want)
+        : (object.spec.issuerRef.name == 'homelab-internal' &&
+           object.spec.issuerRef.?kind.orValue('Issuer') == 'ClusterIssuer')
+  validations:
+    - expression: variables.ok
+      messageExpression: >-
+        object.kind == 'Cluster'
+        ? 'MS-29: Cluster ' + object.metadata.name + ' must set certificates.serverTLSSecret and serverCASecret to ' + variables.want
+        : 'MS-29: Certificate ' + object.metadata.name + ' is for a database, so its issuer must be ClusterIssuer homelab-internal'

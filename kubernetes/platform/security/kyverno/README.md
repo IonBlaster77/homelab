@@ -42,8 +42,10 @@ Kyverno answers "is what we deploy configured the way we said it would be?".
 | MS-25 | `ms-25-cert-key-strength` | A cert-manager Certificate whose key isn't ECDSA P-384/P-521 or RSA 3072+ (an unset `privateKey` is cert-manager's RSA 2048 and fails) |
 | MS-26 | `ms-26-gateway-pq-kex` | A TLS-terminating Gateway listener without `X25519MLKEM768` first in `tls.options["cilium.io/tls-ecdh-curves"]` (Cilium 1.21+; on 1.20 every listener fails) |
 | MS-27 | `ms-27-toolbox-images` | A public network/debug toolbox image (`nicolaka/netshoot` and similar). Use `ghcr.io/ionblaster77/patched/nettools` |
+| MS-28 | `ms-28-internal-ca-scope` | A Certificate from the `homelab-internal` CA that isn't a plain server certificate for full Service names in its own namespace (a CA, client auth, unset `usages`, a `commonName`, a short name or another namespace's name) |
+| MS-29 | `ms-29-db-server-cert` | A CloudNativePG Cluster without `serverTLSSecret`/`serverCASecret` set to `<cluster>-server-tls`, or a database Certificate from another issuer |
 
-MS-13..MS-27 each carry a `homelab/controls` annotation naming the NIST
+MS-13..MS-29 each carry a `homelab/controls` annotation naming the NIST
 800-53 controls (and the Essential Eight strategy, where one fits) they give
 evidence for, and a category Atlas groups by: Workload hardening, Supply
 chain, Access control, Network exposure, Cryptography.
@@ -72,8 +74,8 @@ Hardening Guide describe. Trivy Operator's `ClusterComplianceReport`
 | `values.yaml` | Engine: GHCR images, fail-open webhooks, admission reports off, exceptions only from this namespace, background/cleanup controllers off, 2 admission replicas, reports controller on workers only, sizing |
 | `values-policies.yaml` | Pod Security Standards set to `restricted`; Audit, except the three that block |
 | `policies/` | Our own CEL `ValidatingPolicy` rules (MS-xx) |
-| `policies/tests/` | `kyverno test` fixtures: a passing and a failing resource per rule, plus edge cases. Not applied to the cluster. `tests/hardening/` holds the MS-13..MS-24 set, `tests/toolbox/` MS-27, `tests/crypto/` MS-25 (MS-26 is checked with `kyverno apply --crd-paths`, see that folder) |
-| `rbac.yaml` | Read-only ClusterRoles aggregated into the reports and admission controllers: RBAC objects (MS-19..MS-23) and CiliumNetworkPolicies (MS-10) |
+| `policies/tests/` | `kyverno test` fixtures: a passing and a failing resource per rule, plus edge cases. Not applied to the cluster. `tests/hardening/` holds the MS-13..MS-24 set, `tests/toolbox/` MS-27, `tests/crypto/` MS-25, `tests/internal-ca/` MS-28 (MS-26 and MS-29 are checked with `kyverno apply --crd-paths`, see those folders) |
+| `rbac.yaml` | Read-only ClusterRoles aggregated into the reports and admission controllers: RBAC objects (MS-19..MS-23), CiliumNetworkPolicies (MS-10), Gateways (MS-26) and CloudNativePG Clusters (MS-29) |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `networkpolicy.yaml` | Default deny, plus DNS, API server out, webhook in from the API server (:9443), intra-namespace, Prometheus scrapes (:8000) |
 

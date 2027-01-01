@@ -1,0 +1,257 @@
+# Fixtures for MS-28 (internal CA scope) and MS-29 (database server
+# certificate). Not applied to the cluster.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: good, namespace: fixtures}
+spec:
+  secretName: good-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+  dnsNames:
+    - app.fixtures.svc
+    - app.fixtures.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: good-db, namespace: fixtures}
+spec:
+  secretName: good-db-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+  dnsNames:
+    - app-db-rw.fixtures.svc
+    - app-db-rw.fixtures.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: good-pod-name, namespace: fixtures}
+spec:
+  secretName: good-pod-name-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - db-0.db.fixtures.svc
+---
+# Not ours: MS-28 skips it.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: other-issuer, namespace: fixtures}
+spec:
+  secretName: other-issuer-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - example.com
+---
+# A namespaced Issuer that happens to share the name: MS-28 skips it.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: same-name-issuer, namespace: fixtures}
+spec:
+  secretName: same-name-issuer-tls
+  issuerRef:
+    name: homelab-internal
+    kind: Issuer
+  dnsNames:
+    - app.fixtures.svc
+    - app.fixtures.svc.cluster.local
+---
+# Fails: asks for a CA.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: is-ca, namespace: fixtures}
+spec:
+  secretName: is-ca-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+  dnsNames:
+    - app.fixtures.svc
+    - app.fixtures.svc.cluster.local
+  isCA: true
+---
+# Fails: could be used to log in.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: client-auth, namespace: fixtures}
+spec:
+  secretName: client-auth-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+    - client auth
+  dnsNames:
+    - app.fixtures.svc
+    - app.fixtures.svc.cluster.local
+---
+# Fails: cert-manager's default has no server auth.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: no-usages, namespace: fixtures}
+spec:
+  secretName: no-usages-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  dnsNames:
+    - app.fixtures.svc
+    - app.fixtures.svc.cluster.local
+---
+# Fails: short name.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: short-name, namespace: fixtures}
+spec:
+  secretName: short-name-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+  dnsNames:
+    - app
+---
+# Fails: a name in someone else's namespace.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: other-namespace, namespace: fixtures}
+spec:
+  secretName: other-namespace-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+  dnsNames:
+    - harbor-db-rw.harbor.svc
+---
+# Fails: ends with the namespace's letters, but isn't it.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: lookalike-namespace, namespace: fixtures}
+spec:
+  secretName: lookalike-namespace-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+  dnsNames:
+    - app.notfixtures.svc
+---
+# Fails: no dnsNames.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: no-names, namespace: fixtures}
+spec:
+  secretName: no-names-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+---
+# Fails: a commonName, as in a database login.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: login-name, namespace: fixtures}
+spec:
+  secretName: login-name-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+  dnsNames:
+    - app.fixtures.svc
+    - app.fixtures.svc.cluster.local
+  commonName: streaming_replica
+---
+# Fails: an IP address.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: ip-address, namespace: fixtures}
+spec:
+  secretName: ip-address-tls
+  issuerRef:
+    name: homelab-internal
+    kind: ClusterIssuer
+  usages:
+    - server auth
+  dnsNames:
+    - app.fixtures.svc
+    - app.fixtures.svc.cluster.local
+  ipAddresses:
+    - 10.0.0.1
+---
+# Fails MS-29: a database certificate from elsewhere.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: db-wrong-issuer, namespace: fixtures}
+spec:
+  secretName: db-wrong-issuer-tls
+  issuerRef:
+    name: homegrown
+    kind: Issuer
+  usages:
+    - server auth
+  dnsNames:
+    - x-db-rw.fixtures.svc
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: {name: managed, namespace: fixtures}
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  certificates:
+    serverTLSSecret: managed-server-tls  # scan-secrets: reference
+    serverCASecret: managed-server-tls  # scan-secrets: reference
+---
+# Fails: the operator makes its own CA.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: {name: unmanaged, namespace: fixtures}
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+---
+# Fails: only half set.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: {name: no-ca-secret, namespace: fixtures}
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  certificates:
+    serverTLSSecret: no-ca-secret-server-tls  # scan-secrets: reference
+---
+# Fails: another cluster's Secret.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: {name: wrong-secret, namespace: fixtures}
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  certificates:
+    serverTLSSecret: managed-server-tls  # scan-secrets: reference
+    serverCASecret: managed-server-tls  # scan-secrets: reference
