@@ -41,7 +41,9 @@ spec:
         - name: cloudflared
           # Pinned by tag and digest (the version that was running when
           # :latest was retired, 2026-10-15). Upgrade deliberately: bump both.
-          image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+          # Our patched copy (supply-chain/cloudflared.patch.yaml). Rollback:
+          # cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+          image: ghcr.io/ionblaster77/patched/cloudflared:2026.12.2-patched.20261231@sha256:809d80364dc3637c3157e3c6ac566086f098e6ffe7826d50db8b2474c9613c56
           imagePullPolicy: IfNotPresent
           command:
             - cloudflared
