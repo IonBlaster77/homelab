@@ -14,15 +14,15 @@ upstreamImage: nousresearch/hermes-agent:v0.23.6
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/dockerhub
 source: registry.jupitertech.net/dockerhub/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
-patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20270102
+patched: registry.jupitertech.net/homelab/patched/hermes-agent:v0.23.6-patched.20270102@sha256:f0a98b1ac1fec31f4dabdf99416de9f9254d95195faf9489472ac06bf296dd73
 patchedOn: "2027-01-02"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then npm-pip/Dockerfile"
 osPatch: {}
 build:
   context: npm-pip
 results:
-  # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
-  before: {fixable: 454}
-  after: {fixable: 2}
-  remaining: "both false alarms: hermes-agent 0.0.0 (upstream's build has no version; v0.23.6 is newer than the fix) and setuptools 70.3.0 (only a mention in pip's parts list)"
+  # Fixable findings of any severity, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 3821}
+  after: {fixable: 12}
+  remaining: "rsa inside uv: the newest uv (0.14.0) still has it. False alarms: hermes-agent 0.0.0 (8; upstream's build has no version, v0.23.6 is newer than the fixes) and setuptools 70.3.0 (3; only a mention in pip's parts list)"
 check: "Pod 2/2; Matrix sync and a DM reply; Langfuse traces arrive"

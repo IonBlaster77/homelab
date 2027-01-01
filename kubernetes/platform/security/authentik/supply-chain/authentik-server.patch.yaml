@@ -6,13 +6,13 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/goauthentik/server:2026.11.1
 source: registry.jupitertech.net/ghcr/goauthentik/server:2026.11.1@sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d
-patched: registry.jupitertech.net/homelab/patched/authentik-server:2026.11.1-patched.20270102
+patched: registry.jupitertech.net/homelab/patched/authentik-server:2026.11.1-patched.20270102@sha256:2aac9d458e64b5dc51017bcca214e29eee6e94897abba6ebcbc4387093e33c5f
 patchedOn: "2027-01-02"
 patcher: "patch-go.sh github"
 build: {context: sqlparse}
 results:
-  # Fixable findings of any severity, Trivy 0.77.0, upstream's image against ours.
-  before: {fixable: 4}
-  after: {fixable: 3}
-  remaining: "rsa inside uv: the newest uv (0.14.0) still has it; setuptools 70.3.0 twice: false alarm (only a mention in pip's parts list)"
+  # Fixable findings of any severity, Trivy 0.77.0, upstream's image against ours. No new findings.
+  before: {fixable: 5}
+  after: {fixable: 4}
+  remaining: "rsa inside uv: the newest uv (0.14.0) still has it; setuptools 70.3.0 (3): false alarm, only a mention in pip's parts list"
 check: "Server and worker Ready; sign in works; Grafana and Langfuse logins work"
