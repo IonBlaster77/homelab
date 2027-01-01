@@ -175,7 +175,7 @@ patches:
         value: docker.io/longhornio/longhorn-manager:v1.13.1
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
+        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20270102@sha256:434a40aec66e7180dbb3498e07b225631d9665123f951748975398a3369b8c1c
   - target:
       kind: Deployment
       name: longhorn-driver-deployer
@@ -210,25 +210,25 @@ patches:
         value: docker.io/longhornio/longhorn-manager:v1.13.1
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
+        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20270102@sha256:434a40aec66e7180dbb3498e07b225631d9665123f951748975398a3369b8c1c
       - op: test
         path: /spec/template/spec/containers/1/image
         value: docker.io/longhornio/longhorn-share-manager:v1.13.1
       - op: replace
         path: /spec/template/spec/containers/1/image
-        value: ghcr.io/ionblaster77/patched/longhorn-share-manager:v1.13.1-patched.20261228@sha256:392d46d3bc4da3093a6cfa34f0b43dee2e9f4464db22bc727aea87b590a81a27
+        value: ghcr.io/ionblaster77/patched/longhorn-share-manager:v1.13.1-patched.20261231@sha256:498f56c5bc0888f3f10f8f3cdf60277097c2e82ae241bfee0415b360f4cee71f
       - op: test
         path: /spec/template/spec/containers/0/command/8
         value: docker.io/longhornio/longhorn-share-manager:v1.13.1
       - op: replace
         path: /spec/template/spec/containers/0/command/8
-        value: ghcr.io/ionblaster77/patched/longhorn-share-manager:v1.13.1-patched.20261228@sha256:392d46d3bc4da3093a6cfa34f0b43dee2e9f4464db22bc727aea87b590a81a27
+        value: ghcr.io/ionblaster77/patched/longhorn-share-manager:v1.13.1-patched.20261231@sha256:498f56c5bc0888f3f10f8f3cdf60277097c2e82ae241bfee0415b360f4cee71f
       - op: test
         path: /spec/template/spec/containers/0/command/14
         value: docker.io/longhornio/longhorn-manager:v1.13.1
       - op: replace
         path: /spec/template/spec/containers/0/command/14
-        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20261228@sha256:65f5aebbdc61c27ffae6bed9e8eb05335b39a7cdb82a7d505f627ae1d7c88ab3
+        value: ghcr.io/ionblaster77/patched/longhorn-manager:v1.13.1-patched.20270102@sha256:434a40aec66e7180dbb3498e07b225631d9665123f951748975398a3369b8c1c
   # MS-19: the chart gives a support-bundle ServiceAccount cluster-admin all
   # year for a feature used on the rare day a bundle is sent upstream. See
   # README.md "Support bundles" for how to bring it back for an hour.
