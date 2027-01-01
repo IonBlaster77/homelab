@@ -1,0 +1,159 @@
+# Package list (SBOM) per running image, rechecked every hour against the
+# Trivy server's database. REPORT-ONLY for now: it logs how the results differ
+# from the operator's reports and changes nothing. Script: scripts/recheck.py.
+# Why, and what comes next: README.md, "Package lists".
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: trivy-package-lists
+  namespace: trivy-system
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: trivy-package-lists
+rules:
+  - apiGroups: ["aquasecurity.github.io"]
+    resources: ["vulnerabilityreports"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: trivy-package-lists
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: trivy-package-lists
+subjects:
+  - kind: ServiceAccount
+    name: trivy-package-lists
+    namespace: trivy-system
+---
+# ~10 MB of lists. One replica: they can all be made again from the images.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: trivy-package-lists
+  namespace: trivy-system
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn-nvme-single
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: trivy-package-lists
+  namespace: trivy-system
+spec:
+  # Done before the hourly Longhorn backup (about :24 to :38): new lists stop
+  # after 25 min (BUILD_SECONDS) and the whole job after 40.
+  schedule: "42 * * * *"
+  timeZone: "Australia/Adelaide"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 2400
+      template:
+        metadata:
+          labels:
+            app: trivy-package-lists
+        spec:
+          serviceAccountName: trivy-package-lists
+          # Reads the VulnerabilityReports.
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          priorityClassName: homelab-batch
+          # Making a list unpacks an image like a scan does, so the same rules
+          # as scanJobAffinity in values.yaml: talos5/6 only, and never next to
+          # a scan job (required anti-affinity works both ways: no scan starts
+          # on this node meanwhile either).
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: node-role.kubernetes.io/control-plane
+                        operator: DoesNotExist
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: [talos4]
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      vulnerabilityReport.scanner: Trivy
+                  topologyKey: kubernetes.io/hostname
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: recheck
+              image: python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
+              command: ["python", "-I", "-u", "/script/recheck.py"]
+              env:
+                - name: TRIVY_SERVER
+                  value: http://trivy-service.trivy-system:4954
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: HOME
+                  value: /tmp
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 512Mi
+                limits:
+                  cpu: 500m
+                  memory: 1536Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+                - name: trivy
+                  mountPath: /trivy
+                  readOnly: true
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+                - name: data
+                  mountPath: /data
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: script
+              configMap:
+                name: trivy-package-lists
+            # The scanner's own image, mounted for its binary. The reference is
+            # filled in from the Trivy server's image (replacements in
+            # kustomization.yaml), so the two can't drift apart.
+            - name: trivy
+              image:
+                reference: set-by-kustomize
+                pullPolicy: IfNotPresent
+            # The scan jobs' settings: ignore rules, severity order, mirrors.
+            - name: config
+              configMap:
+                name: trivy-operator-trivy-config
+            - name: data
+              persistentVolumeClaim:
+                claimName: trivy-package-lists
+            - name: tmp
+              emptyDir:
+                sizeLimit: 4Gi

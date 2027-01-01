@@ -33,6 +33,7 @@ to Harbor is that scan jobs pull images through Harbor's pull-through cache.
 | `values.yaml` | Built-in Trivy server, 2 scans at a time (one per node), scan jobs on workers only and not talos4, Harbor mirrors, per-CVE metrics, accepted-risk list |
 | `kustomization.yaml` | Renders the chart, adds the network policies, and keeps the Trivy server on workers (its database update would slow etcd's disk) |
 | `networkpolicy.yaml` | Default deny, plus DNS, API server, Harbor VIP, HTTPS out, intra-namespace, and Prometheus scrapes |
+| `cronjob-package-lists.yaml`, `scripts/recheck.py` | Package list per running image, rechecked hourly (report-only, see "Package lists") |
 
 Elsewhere:
 
@@ -43,6 +44,41 @@ Elsewhere:
 | `platform/observability/monitoring/cronjob-vulnerability-digest.yaml` (+ configmap) | Weekly digest, Monday 08:30 Adelaide |
 | `apps/comms/matrix/configmap-alertmanager-receiver.yaml` | Room mapping for `alerts-vulnerabilities` |
 | `apps/other/homepage/values.yaml` | Patch Ops → Vulnerabilities cards |
+
+## Package lists (report-only)
+
+Reports can lag a new fix by up to ~42 h: the Trivy server takes a new
+database about every 18 h (Trivy publishes one every 6 h, each marked "next
+update in 24 h"), and an image is rescanned when its report is 24 h old.
+
+The `trivy-package-lists` CronJob (hourly at :42) prepares a faster way. It
+keeps one package list (CycloneDX SBOM, gzipped) per running image digest on
+a small volume, **not** in etcd, and rechecks them all against the Trivy
+server's database. That takes well under a second each and pulls nothing. A
+list is made once per digest, a few per run, and dropped after 14 days unused.
+
+It uses the scan jobs' own ConfigMap (ignore rules, severity order, mirrors)
+and the Trivy server's own image, so neither is repeated anywhere.
+
+**It changes nothing yet**; it logs how its results compare with the
+operator's reports:
+
+| In the log | Meaning |
+|---|---|
+| `same` | Identical findings |
+| `differs, report older than database` | What a rescan would bring in |
+| `MISMATCH, same database` | Should not happen: look into it before relying on the lists |
+
+```bash
+kubectl -n trivy-system logs -l app=trivy-package-lists --tail=-1
+```
+
+Planned next, each its own PR: take the database twice a day, then have only
+the images whose results changed rescanned.
+
+Undo: remove `cronjob-package-lists.yaml`, the `configMapGenerator` and the
+`replacements` from `kustomization.yaml`. Argo CD then deletes the job and its
+volume; the lists can be made again at any time.
 
 ## What alerts, and where
 
