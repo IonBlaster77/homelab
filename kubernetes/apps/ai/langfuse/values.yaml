@@ -123,6 +123,10 @@ langfuse:
                 operator: DoesNotExist
 
   extraVolumes:
+    # The internal root, put in every namespace by trust-manager.
+    - name: db-ca
+      configMap:
+        name: homelab-internal-root
     - name: tmp
       emptyDir:
         sizeLimit: 256Mi
@@ -130,6 +134,9 @@ langfuse:
       emptyDir:
         sizeLimit: 128Mi
   extraVolumeMounts:
+    - name: db-ca
+      mountPath: /etc/db-ca
+      readOnly: true
     - name: tmp
       mountPath: /tmp
     - name: node-cache
@@ -154,6 +161,10 @@ postgresql:
   deploy: false
   host: langfuse-db-rw.langfuse.svc.cluster.local
   port: 5432
+  # Only talk to a server whose certificate comes from our internal CA and
+  # matches the name above (docs/projects/central-ca.md). Prisma's names:
+  # sslaccept=strict is the check, sslcert is the CA.
+  args: sslmode=require&sslaccept=strict&sslcert=/etc/db-ca/ca.crt
   auth:
     username: langfuse
     database: langfuse
