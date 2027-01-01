@@ -32,6 +32,14 @@ crds:
       # v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
       repository: ionblaster77/patched/kyverno-cli
       tag: "v1.20.0-patched.20261231@sha256:1809c2776f2562aef5688acc3221e5881eb042e208b79a5ca5ac9a360e5445ab"
+    # Workers only: on 2027-01-01 this Job pulled its image on the etcd leader
+    # during a sync and etcd had to elect a new one.
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
 
 config:
   webhooks:
