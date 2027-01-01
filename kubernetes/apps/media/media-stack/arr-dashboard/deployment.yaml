@@ -33,7 +33,7 @@ spec:
         - name: arr-dashboard
           # Our copa-patched copy of khak1s/arr-dashboard:2.25.4 (Alpine OS
           # packages): supply-chain/arr-dashboard.patch.yaml, tracked by Renovate.
-          image: ghcr.io/ionblaster77/patched/arr-dashboard:2.25.4-patched.20261227@sha256:51781ea962bab90e81f90dea08277d6ac7a945ca48feccd798404f5e34a33f2b
+          image: ghcr.io/ionblaster77/patched/arr-dashboard:2.25.4-patched.20270102@sha256:45dce114eb5c14da3464fa97874ac03ad98c64eae76b93b2247543c79a14b757
           securityContext:
             # MS-13: read-only root. Runtime writes outside /config: a health marker
             # in /tmp and Next.js's cache dir (empty in the image), both emptyDirs.
