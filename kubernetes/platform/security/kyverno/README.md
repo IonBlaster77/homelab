@@ -14,7 +14,7 @@ Kyverno answers "is what we deploy configured the way we said it would be?".
 | **Charts** | [`kyverno`](https://github.com/kyverno/kyverno) and `kyverno-policies` from `kyverno.github.io/kyverno`, pinned to the same release: the engine in `kustomization.yaml`, the policies in `app.yaml` |
 | **Namespace** | `kyverno` (PSA restricted) |
 | **Storage** | None (reports are API objects) |
-| **Depends on** | API server only; images through Harbor's GHCR proxy |
+| **Depends on** | API server; cert-manager for the webhook certificate (issue and renewal); images through Harbor's GHCR proxy |
 | **Design** | [`docs/projects/manifest-standards.md`](../../../../docs/projects/manifest-standards.md) |
 
 ## What it checks
@@ -75,6 +75,7 @@ Hardening Guide describe. Trivy Operator's `ClusterComplianceReport`
 | `values-policies.yaml` | Pod Security Standards set to `restricted`; Audit, except the three that block |
 | `policies/` | Our own CEL `ValidatingPolicy` rules (MS-xx) |
 | `policies/tests/` | `kyverno test` fixtures: a passing and a failing resource per rule, plus edge cases. Not applied to the cluster. `tests/hardening/` holds the MS-13..MS-24 set, `tests/toolbox/` MS-27, `tests/crypto/` MS-25, `tests/internal-ca/` MS-28 (MS-26 and MS-29 are checked with `kyverno apply --crd-paths`, see those folders) |
+| `certificates.yaml` | The webhook certificate (ECDSA P-384, 90 days) and its own small CA, from cert-manager. `extraArgs` in `values.yaml` points Kyverno at them |
 | `rbac.yaml` | Read-only ClusterRoles aggregated into the reports and admission controllers: RBAC objects (MS-19..MS-23), CiliumNetworkPolicies (MS-10), Gateways (MS-26) and CloudNativePG Clusters (MS-29) |
 | `kustomization.yaml` | Lists this folder's own manifests |
 | `networkpolicy.yaml` | Default deny, plus DNS, API server out, webhook in from the API server (:9443), intra-namespace, Prometheus scrapes (:8000) |
@@ -164,6 +165,12 @@ included, and they need no exception:
   `cnpg-system` (and `kyverno`) are never in the admission path, so they can
   heal on a cold boot before Kyverno is up. They are still in the
   background-scan reports.
+- **Webhook certificate.** cert-manager issues it (`certificates.yaml`).
+  Renewals need no restart. A new pod stays not ready until its certificate
+  matches its CA, so a bad pair stalls a rollout and the old pods keep
+  serving. If a running pair goes bad, webhooks fail open: nothing is refused
+  until it's fixed. Don't turn on the chart's `certManager.enabled` (reason in
+  that file).
 - **Bump both charts together.** `kyverno-policies` is versioned with the
   engine.
 - **Reports aren't in Argo CD.** Argo CD's default `resource.exclusions`

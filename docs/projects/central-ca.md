@@ -7,7 +7,7 @@ Step 5 started 2026-12-31: Bazarr, Kea, Grafana, Streamystats, arr-dashboard,
 Prowlarr, Radarr, Seerr, Langfuse, Forgejo, Home Assistant, Nextcloud, Matrix,
 Authentik and Harbor (Atlas already did it), finished 2027-01-01. Paperclip's
 settings are in, untested while it's parked. Left: Sonarr (4 has no setting for it; 5 does).
-Step 7 live since 2027-01-01, report-only (MS-28, MS-29). Step 6 not started. Task **#67** in the
+Step 7 live since 2027-01-01, report-only (MS-28, MS-29). Step 6 (Kyverno) prepared 2027-01-01, not live until its PR merges. Task **#67** in the
 homelab task list. Proposed 2026-12-04, corrected 2026-12-29 after research
 and local tests (see [What changed](#what-changed-on-2026-12-29)).
 Secrets (ESO, OpenBao) are a separate project:
@@ -93,7 +93,7 @@ separate CAs, also run by cert-manager or the app: anything used as a login
 | MCP servers Hermes calls | `homelab-internal`: infra-mcp first |
 | Argo CD and Longhorn LAN addresses | `homelab-internal`, optional |
 | Prometheus operator webhook | Already cert-manager; leave |
-| Kyverno webhooks (2) | Chart's `certManager.enabled` with **its own** self-signed issuer. It asks for a sub-CA, which `pathlen:0` forbids |
+| Kyverno webhooks (2) | **Its own** small CA from cert-manager (`kyverno/certificates.yaml`). Kyverno refuses a certificate file with the signing CA attached, so `homelab-internal` can't be used. Not the chart's `certManager.enabled`: on a running install it leaves a certificate that doesn't match its CA (tested) |
 | CNPG operator webhook | Only through a setting meant for another installer (`WEBHOOK_CERT_DIR`). Leave |
 | Hubble, Barman plugin | Already cert-manager. mTLS logins: keep their own CAs |
 | Longhorn webhook (2) | Longhorn always makes its own. Can't move |
