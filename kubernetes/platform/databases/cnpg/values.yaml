@@ -17,10 +17,10 @@ resources:
 # in every Postgres pod (OPERATOR_IMAGE_NAME), so changing it rolls every CNPG
 # cluster. Bump the tag and digest together with the chart.
 # Our patched copy (supply-chain/cloudnative-pg.patch.yaml): golang.org/x/net
-# 0.64.0, fixable Critical/High 1 -> 0. Upstream's:
+# 0.64.0 and OpenTelemetry 1.48.0, nothing fixable left. Upstream's:
 # ghcr.io/cloudnative-pg/cloudnative-pg
 # 1.31.0@sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e
 # No documented downgrade to 1.30: fix forward.
 image:
   repository: ghcr.io/ionblaster77/patched/cloudnative-pg
-  tag: "1.31.0-patched.20261227@sha256:4be0f5cb06311b86135ce95ddb291cb98fb4a1395492ddfcb7584798b1469198"
+  tag: "1.31.0-patched.20261231@sha256:a70705809e18d01ed527a1923eff8ede3daa243ef6fc8a80c6ce5fd2ff89af9c"

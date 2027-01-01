@@ -20,7 +20,7 @@ resources:
 image:
   registry: ghcr.io
   repository: ionblaster77/patched/plugin-barman-cloud
-  tag: "v0.16.0-patched.20261226@sha256:605709a0d189f6ae778fd8257ab48a0460e87d7bbaeddff1428f23d3f4619f61"
+  tag: "v0.16.0-patched.20261231@sha256:aed53bb8de03c719644a7f7ec1ca2d44ad5f9edcf587258021cfc7c60798b330"
 # The sidecar the plugin injects into every Postgres pod: our patched copy of
 # v0.16.0 (supply-chain/plugin-barman-cloud-sidecar.patch.yaml), from GHCR so
 # databases can start while Harbor is down. Any change here rolls every CNPG
@@ -31,7 +31,7 @@ image:
 sidecarImage:
   registry: ghcr.io
   repository: ionblaster77/patched/plugin-barman-cloud-sidecar
-  tag: "v0.16.0-patched.20261226@sha256:9b50c73c889e626bf3b78869d8519813a5c749f1a3997a3a615c5921fe01d8bb"
+  tag: "v0.16.0-patched.20261231@sha256:f26cf786753926a1f3f0072f792b92a5ec3360f51253615a100084f90255843a"
 
 # MS-25: both certificates are in certificates.yaml instead, with a stronger
 # key than the chart can set. The chart still makes the issuer.
