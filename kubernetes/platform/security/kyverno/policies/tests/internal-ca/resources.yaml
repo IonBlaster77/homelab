@@ -221,8 +221,8 @@ spec:
   storage:
     size: 1Gi
   certificates:
-    serverTLSSecret: managed-server-tls
-    serverCASecret: managed-server-tls
+    serverTLSSecret: managed-server-tls  # scan-secrets: reference
+    serverCASecret: managed-server-tls  # scan-secrets: reference
 ---
 # Fails: the operator makes its own CA.
 apiVersion: postgresql.cnpg.io/v1
@@ -242,7 +242,7 @@ spec:
   storage:
     size: 1Gi
   certificates:
-    serverTLSSecret: no-ca-secret-server-tls
+    serverTLSSecret: no-ca-secret-server-tls  # scan-secrets: reference
 ---
 # Fails: another cluster's Secret.
 apiVersion: postgresql.cnpg.io/v1
@@ -253,5 +253,5 @@ spec:
   storage:
     size: 1Gi
   certificates:
-    serverTLSSecret: managed-server-tls
-    serverCASecret: managed-server-tls
+    serverTLSSecret: managed-server-tls  # scan-secrets: reference
+    serverCASecret: managed-server-tls  # scan-secrets: reference
