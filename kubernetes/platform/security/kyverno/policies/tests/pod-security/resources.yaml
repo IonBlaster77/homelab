@@ -1,0 +1,106 @@
+# Fixtures for the Pod Security chart's blocking rules: HostProcess, procMount
+# and sysctls. Not applied to the cluster.
+# Passes: nothing set.
+apiVersion: v1
+kind: Pod
+metadata: {name: plain, namespace: fixtures}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0
+---
+# Passes: everything set to its safe value.
+apiVersion: v1
+kind: Pod
+metadata: {name: explicit-safe, namespace: fixtures}
+spec:
+  securityContext:
+    windowsOptions: {hostProcess: false}
+    sysctls:
+      - {name: net.ipv4.ip_unprivileged_port_start, value: "0"}
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0
+      securityContext: {procMount: Default, windowsOptions: {hostProcess: false}}
+---
+# Fails: HostProcess for the whole pod.
+apiVersion: v1
+kind: Pod
+metadata: {name: host-process-pod, namespace: fixtures}
+spec:
+  securityContext:
+    windowsOptions: {hostProcess: true}
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0
+---
+# Fails: HostProcess on one container.
+apiVersion: v1
+kind: Pod
+metadata: {name: host-process-container, namespace: fixtures}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0
+      securityContext: {windowsOptions: {hostProcess: true}}
+---
+# Fails: HostProcess on an init container.
+apiVersion: v1
+kind: Pod
+metadata: {name: host-process-init, namespace: fixtures}
+spec:
+  initContainers:
+    - name: init
+      image: ghcr.io/example/app:1.0.0
+      securityContext: {windowsOptions: {hostProcess: true}}
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0
+---
+# Fails: /proc without its masks.
+apiVersion: v1
+kind: Pod
+metadata: {name: proc-mount, namespace: fixtures}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0
+      securityContext: {procMount: Unmasked}
+---
+# Fails: the same on an init container.
+apiVersion: v1
+kind: Pod
+metadata: {name: proc-mount-init, namespace: fixtures}
+spec:
+  initContainers:
+    - name: init
+      image: ghcr.io/example/app:1.0.0
+      securityContext: {procMount: Unmasked}
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0
+---
+# Fails: a sysctl that affects the whole node.
+apiVersion: v1
+kind: Pod
+metadata: {name: unsafe-sysctl, namespace: fixtures}
+spec:
+  securityContext:
+    sysctls:
+      - {name: kernel.msgmax, value: "65536"}
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0
+---
+# Fails: one safe and one unsafe sysctl.
+apiVersion: v1
+kind: Pod
+metadata: {name: mixed-sysctls, namespace: fixtures}
+spec:
+  securityContext:
+    sysctls:
+      - {name: net.ipv4.tcp_syncookies, value: "1"}
+      - {name: net.core.somaxconn, value: "1024"}
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0.0

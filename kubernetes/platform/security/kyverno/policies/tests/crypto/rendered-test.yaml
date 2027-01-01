@@ -1,0 +1,15 @@
+# Expected results for MS-26, run against the rendered policies and CRDs by
+# scripts/ci/kyverno-policies.sh. `kyverno test` has no Gateway CRD.
+# Same results list as a kyverno-test.yaml; policies are found by name.
+kind: RenderedTest
+resources:
+  - resources.yaml
+results:
+  - policy: ms-26-gateway-pq-kex
+    kind: Gateway
+    resources: [fixtures/pq]
+    result: pass
+  - policy: ms-26-gateway-pq-kex
+    kind: Gateway
+    resources: [fixtures/classical, fixtures/hybrid-last]
+    result: fail

@@ -74,7 +74,7 @@ Hardening Guide describe. Trivy Operator's `ClusterComplianceReport`
 | `values.yaml` | Engine: GHCR images, fail-open webhooks, admission reports off, exceptions only from this namespace, background/cleanup controllers off, 2 admission replicas, reports controller on workers only, sizing |
 | `values-policies.yaml` | Pod Security Standards set to `restricted`; Audit, except the three that block |
 | `policies/` | Our own CEL `ValidatingPolicy` rules (MS-xx) |
-| `policies/tests/` | `kyverno test` fixtures: a passing and a failing resource per rule, plus edge cases. Not applied to the cluster. `tests/hardening/` holds the MS-13..MS-24 set, `tests/toolbox/` MS-27, `tests/crypto/` MS-25, `tests/internal-ca/` MS-28 (MS-26 and MS-29 are checked with `kyverno apply --crd-paths`, see those folders) |
+| `policies/tests/` | `kyverno test` fixtures: a passing and a failing resource per rule, plus edge cases. Not applied to the cluster. `tests/hardening/` holds the MS-13..MS-24 set, `tests/toolbox/` MS-27, `tests/crypto/` MS-25, `tests/internal-ca/` MS-28. `rendered-test.yaml` files hold MS-26, MS-29 and (`tests/pod-security/`) the chart's blocking rules |
 | `certificates.yaml` | The webhook certificate (ECDSA P-384, 90 days) and its own small CA, from cert-manager. `extraArgs` in `values.yaml` points Kyverno at them |
 | `rbac.yaml` | Read-only ClusterRoles aggregated into the reports and admission controllers: RBAC objects (MS-19..MS-23), CiliumNetworkPolicies (MS-10), Gateways (MS-26) and CloudNativePG Clusters (MS-29) |
 | `kustomization.yaml` | Lists this folder's own manifests |
@@ -111,8 +111,13 @@ cd .. && kyverno apply validatingpolicy-ms-*.yaml --cluster -t
 ```
 
 CI runs these tests on every PR (`scripts/ci/kyverno-policies.sh`, in
-manifest-checks) and fails if one does. It finds every `kyverno-test.yaml` by
-itself, so a new test set needs no CI change.
+manifest-checks) and fails if one does. It finds every `kyverno-test.yaml` and
+`rendered-test.yaml` by itself, so a new test set needs no CI change.
+
+`rendered-test.yaml` is ours, for what `kyverno test` can't do: policies on
+custom kinds (it has no CRDs) and the chart's policies (not files here). It has
+the same `results` list, run against the rendered policies. To run it locally:
+`scripts/ci/render-apps.sh <dir> .`, then `scripts/ci/kyverno-policies.sh <dir>`.
 
 `kyverno test .` from `policies/tests` runs every test set. Add a fixture to the set's `resources.yaml` and an
 expected result to its `kyverno-test.yaml` with every new rule or edge case.
