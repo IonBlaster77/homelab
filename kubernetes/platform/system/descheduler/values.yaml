@@ -104,4 +104,4 @@ deschedulerPolicy:
 # "v0.37.0@sha256:88deef34ff5c85cb69676d7073dd641bd5c35b156bc1ef4a35ca8fbf9644da98".
 image:
   repository: ghcr.io/ionblaster77/patched/descheduler
-  tag: "v0.37.0-patched.20261230@sha256:99cfd10958d378e76cb8bc6df2100cc64053b5fca6203dde3161f17b48e40376"
+  tag: "v0.37.0-patched.20261231@sha256:bcea5bfa9a17cc2382ce9638f0427f4da2c0595e8417716ce14111a5d35441ed"
