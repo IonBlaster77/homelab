@@ -31,7 +31,7 @@ crds:
       # Patched copy: supply-chain/kyverno-cli.patch.yaml. Rollback: kyverno/kyverno-cli
       # v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
       repository: ionblaster77/patched/kyverno-cli
-      tag: "v1.20.0-patched.20261230@sha256:9caac1d1a86d42c1328854e4004a782d66a542435b662ba4a9fde65d3eff2e0c"
+      tag: "v1.20.0-patched.20261231@sha256:1809c2776f2562aef5688acc3221e5881eb042e208b79a5ca5ac9a360e5445ab"
 
 config:
   webhooks:
@@ -96,14 +96,14 @@ admissionController:
       # Patched copy: supply-chain/kyvernopre.patch.yaml. Rollback: kyverno/kyvernopre
       # v1.20.0@sha256:339067e083430e0c97007541bef9cfdbac89bee13f7228772c77ae8aead14b8b
       repository: ionblaster77/patched/kyvernopre
-      tag: "v1.20.0-patched.20261230@sha256:fd520ae29db01043bd511f8ee3b4c1d8bf9d2a7f5ca4cdeb02ff3b651375c8b0"
+      tag: "v1.20.0-patched.20261231@sha256:4e3d84ece5d845b3a7380d28503a13ccc61b85f14b998347be7528436493397f"
   container:
     image:
       registry: ghcr.io
       # Patched copy: supply-chain/kyverno.patch.yaml. Rollback: kyverno/kyverno
       # v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d
       repository: ionblaster77/patched/kyverno
-      tag: "v1.20.0-patched.20261230@sha256:755858847fbc220bc044ac25c6a42920b59200adb373564765ee9d8389ef857f"
+      tag: "v1.20.0-patched.20261231@sha256:c1eaaf6eb02ad5dece41cd061276e6e297c2660a5b770e730ddbf77ee8417661"
     # Request resized 2026-12-13 (CriticalPodOverMemoryRequest again): the
     # busiest replica's 7-day p99 is 355 MiB and the highest pod peak 379 MiB,
     # so 355 x 1.15 = 408, rounded up to 416Mi (manifest-standards sizing
@@ -132,7 +132,7 @@ reportsController:
     # Patched copy: supply-chain/kyverno-reports-controller.patch.yaml. Rollback: kyverno/reports-controller
     # v1.20.0@sha256:f54e3cc106fadb1a615d0ec11c42f741f51d3580a5f70dfbe7bd7ec58864ef03
     repository: ionblaster77/patched/kyverno-reports-controller
-    tag: "v1.20.0-patched.20261230@sha256:3a4801053cc87c1ba64eb906148cb7b59ae931246dc2e5d46b1705fc36111e14"
+    tag: "v1.20.0-patched.20261231@sha256:692959eb6c215aafd15313e86cdaab4c7e9dd1f5fb325053da9cd628d6b822a6"
   # Workers only (talos4-6). The first full scan on 2026-11-26 ran it at ~2
   # of talos1's 4 cores for ~6 min (node 40% -> 75% CPU) next to
   # kube-apiserver and the etcd leader. talos1-3 are labelled control-plane
