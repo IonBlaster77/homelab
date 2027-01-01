@@ -70,11 +70,17 @@ spec:
             # the PVC.
             - name: DB_TYPE
               value: postgres
+            # The full name: the server certificate has no short names.
             - name: DB_HOST
-              valueFrom:
-                secretKeyRef:
-                  name: seerr-db-app
-                  key: host
+              value: seerr-db-rw.media.svc.cluster.local
+            # Encrypt, and only talk to a server whose certificate comes from
+            # our internal CA and matches the name (docs/projects/central-ca.md).
+            - name: DB_USE_SSL
+              value: "true"
+            - name: DB_SSL_REJECT_UNAUTHORIZED
+              value: "true"
+            - name: DB_SSL_CA_FILE
+              value: /etc/db-ca/ca.crt
             - name: DB_PORT
               valueFrom:
                 secretKeyRef:
@@ -100,6 +106,9 @@ spec:
               mountPath: /app/config
             - name: tmp
               mountPath: /tmp
+            - name: db-ca
+              mountPath: /etc/db-ca
+              readOnly: true
             - name: npm
               mountPath: /home/node/.npm
             - name: next-cache
@@ -124,6 +133,10 @@ spec:
               memory: 1Gi
               cpu: 500m
       volumes:
+        # The internal root, put in every namespace by trust-manager.
+        - name: db-ca
+          configMap:
+            name: homelab-internal-root
         - name: tmp
           emptyDir:
             sizeLimit: 256Mi
