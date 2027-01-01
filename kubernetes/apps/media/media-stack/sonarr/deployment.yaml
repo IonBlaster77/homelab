@@ -48,7 +48,7 @@ spec:
         # makes a 1032-owned directory that the main container mounts as /run
         # (subPath). Without it s6 tries to switch to user `abc` and loops.
         - name: make-run-dir
-          image: ghcr.io/ionblaster77/patched/sonarr:4.0.20.3014-ls329-patched.20261230b@sha256:c7e21566bd4350383a958cadb23f7546fcaaf71980bd16eed953583bc7d13a29
+          image: ghcr.io/ionblaster77/patched/sonarr:4.0.20.3014-ls329-patched.20270101@sha256:a9e724e80faa794fc0f602edf8b6cf1437b5a579d07d516ea4da1cbfac79a7e9
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -70,7 +70,7 @@ spec:
           # Our patched copy of ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329 (OS
           # packages and bundled .NET). Upstream, results, rollback:
           # supply-chain/sonarr.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/sonarr:4.0.20.3014-ls329-patched.20261230b@sha256:c7e21566bd4350383a958cadb23f7546fcaaf71980bd16eed953583bc7d13a29
+          image: ghcr.io/ionblaster77/patched/sonarr:4.0.20.3014-ls329-patched.20270101@sha256:a9e724e80faa794fc0f602edf8b6cf1437b5a579d07d516ea4da1cbfac79a7e9
           ports:
             - containerPort: 8989
           env:

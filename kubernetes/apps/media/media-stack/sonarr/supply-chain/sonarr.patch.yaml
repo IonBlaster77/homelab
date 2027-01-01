@@ -13,15 +13,15 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/linuxserver/sonarr:4.0.20.3014-ls329
 source: registry.jupitertech.net/ghcr/linuxserver/sonarr:4.0.20.3014-ls329@sha256:44b06045a98bc1f237b9ffefc4b28dab64cb29305e4a2a94875ae93b5224e4cc
-patched: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20261230b@sha256:c7e21566bd4350383a958cadb23f7546fcaaf71980bd16eed953583bc7d13a29
-patchedOn: "2026-12-30"
+patched: registry.jupitertech.net/homelab/patched/sonarr:4.0.20.3014-ls329-patched.20270101@sha256:a9e724e80faa794fc0f602edf8b6cf1437b5a579d07d516ea4da1cbfac79a7e9
+patchedOn: "2027-01-01"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
 build:
   context: dotnet
 results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
-  before: {fixable: 44}
+  before: {fixable: 46}
   after: {fixable: 1}
   remaining: "CVE-2025-24070 in ASP.NET Core 6: fixed only in .NET 8 and later, so it needs upstream to move"
 check: "UI loads; /ping ok; series and indexers listed"
