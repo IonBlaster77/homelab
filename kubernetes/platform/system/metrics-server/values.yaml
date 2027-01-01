@@ -4,8 +4,11 @@
 # MS-17: pinned by the multi-arch index digest; Renovate's helm-values
 # manager updates tag and digest together.
 image:
-  repository: registry.k8s.io/metrics-server/metrics-server
-  tag: "v0.9.2@sha256:4d9d1c00911c693b5c17f5306c76955822a9c4b822ae6e8d37ff6829b5eadbd1"
+  # Our patched copy (supply-chain/metrics-server.patch.yaml).
+  # Rollback: registry.k8s.io/metrics-server/metrics-server
+  # v0.9.2@sha256:4d9d1c00911c693b5c17f5306c76955822a9c4b822ae6e8d37ff6829b5eadbd1
+  repository: ghcr.io/ionblaster77/patched/metrics-server
+  tag: "v0.9.2-patched.20261231@sha256:c4e4b46586e6009b5b6e3a3942fc26483fca56b36503d53ac001434c28f2fde5"
 
 args:
   # Talos kubelets present self-signed serving certs — skip TLS verification.
