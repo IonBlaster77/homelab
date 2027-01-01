@@ -319,7 +319,7 @@ grafana:
   image:
     registry: ghcr.io
     repository: ionblaster77/patched/grafana
-    tag: "13.4.1-distroless-patched.20261227@sha256:c8de22e718bd72de6fca7cbf19391534175bceb7bb9fe87c062545005e32e761"
+    tag: "13.4.1-distroless-patched.20261231@sha256:d4412388babd848cb4e69d3dd3ecbfb82ec985ada79806a49626feaa7cb8f521"
   downloadDashboardsImage:
     # Patched copy: argo-workflows/supply-chain/curl.patch.yaml
     registry: ghcr.io
