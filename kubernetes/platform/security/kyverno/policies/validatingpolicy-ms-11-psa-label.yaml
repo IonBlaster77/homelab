@@ -16,8 +16,9 @@ metadata:
       privileged, baseline or restricted. See
       docs/projects/manifest-standards.md.
 spec:
+  # Blocks since 2027-01-01 (README.md, "What blocks").
   validationActions:
-    - Audit
+    - Deny
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:

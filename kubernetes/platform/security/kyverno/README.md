@@ -122,16 +122,22 @@ cd kubernetes/platform/security/kyverno/policies && \
 
 ## What blocks
 
-Since 2026-12-29 these refuse a bad object instead of only reporting it. They
-were picked because nothing in the cluster broke them, old ReplicaSets
-included, and they need no exception:
+These refuse a bad object instead of only reporting it: the first group since
+2026-12-29, MS-11, MS-18, MS-24, MS-25 and MS-27 since 2027-01-01. They were
+picked because nothing in the cluster broke them, old ReplicaSets included, and
+they need no exception:
 
 | Policy | Refuses |
 |---|---|
 | `ms-09-image-tag` | An image with no tag or digest, or `:latest` |
+| `ms-11-psa-label` | A namespace without a Pod Security level |
+| `ms-18-no-default-namespace` | A pod or Service in `default` |
 | `ms-19-rbac-cluster-admin` | A new binding to `cluster-admin` |
 | `ms-21-rbac-escalation` | A role with `escalate`, `bind` or `impersonate` |
 | `ms-23-rbac-system-groups` | A grant to anonymous or to every logged-in user |
+| `ms-24-service-exposure` | A NodePort, `externalIPs`, or a LoadBalancer without a `homelab/exposure` reason |
+| `ms-25-cert-key-strength` | A cert-manager Certificate with a weak or unset key |
+| `ms-27-toolbox-images` | A public network toolbox image; use `patched/nettools` |
 | `disallow-host-process`, `disallow-proc-mount`, `restrict-sysctls` | Windows host processes, an unmasked `/proc`, unsafe sysctls |
 
 - **What you see:** `kubectl` prints the policy's message. In Argo CD the app
@@ -145,7 +151,15 @@ included, and they need no exception:
   is skipped there.
 - **What is never blocked:** `kube-system`, `longhorn-system` and
   `cnpg-system` pods, and anything while Kyverno is down.
-- **Debug pods** need a tag: `kubectl debug node/talos4 --image=busybox:1.37`.
+- **Debug pods** need a tag and a namespace other than `default`. For a node:
+  `kubectl debug node/talos4 -n kube-system --image=busybox:1.37`.
+- **New namespaces** need the label when they're created, so plain
+  `kubectl create namespace` is refused. See the scratch namespace in
+  `docs/runbooks/cnpg-point-in-time-restore.md` for a one-liner.
+- **Argo CD** creates a namespace without the label when an app has
+  `CreateNamespace=true` but neither `managedNamespaceMetadata` nor a Namespace
+  file. Today that is only Loki, whose namespace comes from Alloy: on a rebuild
+  Loki waits for Alloy.
 - **If a rule is in the way,** set it back to `Audit` in its file (or remove
   its line in `values-policies.yaml`) and merge. In an emergency,
   `kubectl patch validatingpolicies.policies.kyverno.io <name> --type=merge -p '{"spec":{"validationActions":["Audit"]}}'`

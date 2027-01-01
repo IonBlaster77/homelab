@@ -21,8 +21,9 @@ metadata:
       3072+. See docs/projects/manifest-standards.md.
     homelab/controls: NIST 800-53 SC-12, SC-13, SC-17
 spec:
+  # Blocks since 2027-01-01 (README.md, "What blocks").
   validationActions:
-    - Audit
+    - Deny
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:
