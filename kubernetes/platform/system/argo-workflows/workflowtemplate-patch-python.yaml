@@ -207,7 +207,7 @@ spec:
             - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
 
         - name: verify
-          image: ghcr.io/ionblaster77/patched/trivy:0.77.0-patched.20261226@sha256:2930d7975bf3f4ebdaa65033e5191dae1de61b7337074b3df2a4ffc30d02f0cb
+          image: ghcr.io/ionblaster77/patched/trivy:0.77.0-patched.20261231@sha256:f999204343882aa117cd15c7d956755556793246e50f97894df8dfc2cb60a779
           command: [sh, -euc]
           args:
             - |

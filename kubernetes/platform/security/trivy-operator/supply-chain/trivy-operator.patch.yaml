@@ -7,8 +7,8 @@
 upstreamImage: docker.io/aquasec/trivy-operator:0.37.0
 # Pulled for patching through Harbor's proxy cache
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/trivy-operator:0.37.0-patched.20261226@sha256:5f5d6240758c25ed3fd5881aca23c36937909843956c16695b8e02475f70a3f3
-patchedOn: "2026-12-26"
+patched: registry.jupitertech.net/homelab/patched/trivy-operator:0.37.0-patched.20261231@sha256:5848baf429c454594f0d83dac4f09f29eb6beecb9dbb7f6562e992c387a22e2d
+patchedOn: "2026-12-31"
 patcher: "patch-image (3 Alpine packages), then patch-go: /usr/local/bin/trivy-operator rebuilt from source (Trivy 0.77.0)"
 # System packages first (patch-image's parameters; source is goRebuild.upstream).
 # On the cluster this is its own run and goRebuild.base is its result; on GitHub
@@ -40,7 +40,7 @@ goRebuild:
     go build -ldflags "-s -w -X main.version=0.37.0 -X main.commit=afd392c9a699385c68e0956db439d96f09a4f8f2 -X main.date=2026-12-07T09:48:41Z -X main.builtBy=goreleaser" -o /tmp/trivy-operator ./cmd/trivy-operator/main.go
   output: /tmp/trivy-operator
   cgo: "0"
-  fixes: golang.org/x/net@v0.64.0
+  fixes: golang.org/x/net@v0.64.0 go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/metric@v1.48.0 go.opentelemetry.io/otel/sdk/metric@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0
   test: go test -timeout 8m ./cmd/... ./pkg/...
   sourceDateEpoch: "1796635134"
   results:
@@ -50,4 +50,4 @@ goRebuild:
 results:
   # Critical/High. No new findings introduced.
   before: {fixable: 12}
-  after: {fixable: 0}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}

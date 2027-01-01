@@ -142,7 +142,7 @@ trivy:
     registry: ghcr.io
     repository: ionblaster77/patched/trivy
     # MS-17: pinned by digest (server and scan jobs use this image).
-    tag: "0.77.0-patched.20261226@sha256:2930d7975bf3f4ebdaa65033e5191dae1de61b7337074b3df2a4ffc30d02f0cb"
+    tag: "0.77.0-patched.20261231@sha256:f999204343882aa117cd15c7d956755556793246e50f97894df8dfc2cb60a779"
   # Scan jobs pull image layers themselves (not through the node's
   # containerd), so the Talos registry mirrors don't apply. These send the
   # pulls through Harbor's pull-through cache instead, mirroring the Talos
@@ -410,7 +410,7 @@ image:
   registry: ghcr.io
   # MS-17: pinned by digest. Renovate tracks upstreamImage in the patch record.
   repository: ionblaster77/patched/trivy-operator
-  tag: "0.37.0-patched.20261226@sha256:5f5d6240758c25ed3fd5881aca23c36937909843956c16695b8e02475f70a3f3"
+  tag: "0.37.0-patched.20261231@sha256:5848baf429c454594f0d83dac4f09f29eb6beecb9dbb7f6562e992c387a22e2d"
 
 # Pod Security restricted (MS-08) for the operator pod: it already runs as
 # uid 10000 (the image user) under the runtime default seccomp filter; the
