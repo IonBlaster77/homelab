@@ -4,8 +4,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/metio/matrix-alertmanager-receiver:2026.12.30
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/matrix-alertmanager-receiver:2026.12.23-go-patched.20261226@sha256:cafb0eaf44e01e2dc8e4e58a5de365fcc667106918d810adcaf95aa346ef1620
-patchedOn: "2026-12-26"
+patched: registry.jupitertech.net/homelab/patched/matrix-alertmanager-receiver:2026.12.30-go-patched.20270101
+patchedOn: "2027-01-01"
 patcher: "patch-go: /matrix-alertmanager-receiver (Trivy 0.77.0)"
 goRebuild:
   base: registry.jupitertech.net/dockerhub/metio/matrix-alertmanager-receiver:2026.12.30@sha256:00d9e101c67b2954df94cef8f616ebbcf42b74e27dd1c65496c6f68af223d777

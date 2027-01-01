@@ -12,8 +12,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/fredrikburmester/streamystats-job-server:v2.23.9
 source: registry.jupitertech.net/ghcr/fredrikburmester/streamystats-job-server:v2.23.9@sha256:ec0ea48c71a41162a65c5b6a7b8eb46ec16b859368db65b2f02685868db68ce3
-patched: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.23.2-patched.20261228@sha256:edf714961e74fed0349e7b6bac80ef272cb2e507afb9a3f83704e1f4707756ad
-patchedOn: "2026-12-28"
+patched: registry.jupitertech.net/homelab/patched/streamystats-job-server:v2.23.9-patched.20270101
+patchedOn: "2027-01-01"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages; Trivy 0.77.0)"
 osPatch: {}
 results:
