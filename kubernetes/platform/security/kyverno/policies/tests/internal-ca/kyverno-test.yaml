@@ -1,13 +1,7 @@
 # Expected results for MS-28 against resources.yaml. Run from this folder:
 #   kyverno test .
 # MS-29 also matches CloudNativePG Clusters, a CRD `kyverno test` can't resolve
-# offline. Check it with the CRDs supplied instead; expect good-db,
-# other-namespace and managed to pass, db-wrong-issuer, unmanaged, no-ca-secret
-# and wrong-secret to fail:
-#   kubectl get crd clusters.postgresql.cnpg.io certificates.cert-manager.io \
-#     -o yaml > /tmp/crds.yaml
-#   kyverno apply ../../validatingpolicy-ms-29-db-server-cert.yaml \
-#     --resource resources.yaml --crd-paths /tmp/crds.yaml
+# offline, so it's in rendered-test.yaml.
 apiVersion: cli.kyverno.io/v1alpha1
 kind: Test
 metadata:

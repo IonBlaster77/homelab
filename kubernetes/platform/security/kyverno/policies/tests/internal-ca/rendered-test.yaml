@@ -1,0 +1,23 @@
+# Expected results for MS-29, run against the rendered policies and CRDs by
+# scripts/ci/kyverno-policies.sh. `kyverno test` has no Cluster CRD.
+# Same results list as a kyverno-test.yaml; policies are found by name.
+kind: RenderedTest
+resources:
+  - resources.yaml
+results:
+  - policy: ms-29-db-server-cert
+    kind: Certificate
+    resources: [fixtures/good-db, fixtures/other-namespace]
+    result: pass
+  - policy: ms-29-db-server-cert
+    kind: Certificate
+    resources: [fixtures/db-wrong-issuer]
+    result: fail
+  - policy: ms-29-db-server-cert
+    kind: Cluster
+    resources: [fixtures/managed]
+    result: pass
+  - policy: ms-29-db-server-cert
+    kind: Cluster
+    resources: [fixtures/unmanaged, fixtures/no-ca-secret, fixtures/wrong-secret]
+    result: fail

@@ -1,0 +1,32 @@
+# Expected results for the chart's blocking rules, run against the rendered policies and CRDs by
+# scripts/ci/kyverno-policies.sh. They only exist once rendered,
+# so this also catches a chart upgrade that changes them.
+# Same results list as a kyverno-test.yaml; policies are found by name.
+kind: RenderedTest
+resources:
+  - resources.yaml
+results:
+  - policy: disallow-host-process
+    kind: Pod
+    resources: [fixtures/plain, fixtures/explicit-safe]
+    result: pass
+  - policy: disallow-host-process
+    kind: Pod
+    resources: [fixtures/host-process-pod, fixtures/host-process-container, fixtures/host-process-init]
+    result: fail
+  - policy: disallow-proc-mount
+    kind: Pod
+    resources: [fixtures/plain, fixtures/explicit-safe]
+    result: pass
+  - policy: disallow-proc-mount
+    kind: Pod
+    resources: [fixtures/proc-mount, fixtures/proc-mount-init]
+    result: fail
+  - policy: restrict-sysctls
+    kind: Pod
+    resources: [fixtures/plain, fixtures/explicit-safe]
+    result: pass
+  - policy: restrict-sysctls
+    kind: Pod
+    resources: [fixtures/unsafe-sysctl, fixtures/mixed-sysctls]
+    result: fail

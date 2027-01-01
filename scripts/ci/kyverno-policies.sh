@@ -15,7 +15,10 @@
 #   skipped          the webhook namespaceSelector in Kyverno's ConfigMap
 #   namespaces
 #   CLI version      the admission controller's image tag
-#   tests            every kyverno-test.yaml, found by name
+#   tests            every kyverno-test.yaml, found by name, and every
+#                    rendered-test.yaml: same results list, but run with
+#                    `kyverno apply` on the rendered policies and CRDs. For what
+#                    `kyverno test` can't do: custom kinds and the chart's rules
 #
 # Fails (exit 1) on a Deny violation, a failed policy test, and whenever it
 # can't be sure: an app that didn't render, a policy that doesn't compile, a
@@ -137,6 +140,7 @@ find "$ROOT/kubernetes" -name kyverno-test.yaml -print0 | xargs -0r yq -o=json -
   || die "cannot read the policy tests: $(head -c 300 "$W/err")"
 want=$(jq -s '[.[].results[]? | .resources | length] | add // 0' "$W/tests.jsonl") || die "cannot count the policy tests"
 tests_ok=true
+: > "$W/tests.bad"
 "$KYVERNO" test "$ROOT/kubernetes" --require-tests --fail-only --remove-color -o json > "$W/tests.out" 2> "$W/tests.err" || tests_ok=false
 ran=$(sed -n 's/^Test Summary: [0-9]* out of \([0-9]*\) tests failed$/\1/p' "$W/tests.out")
 # The JSON lists sit between progress lines; only failures are in them.
@@ -148,11 +152,42 @@ elif ! $tests_ok && [ ! -s "$W/tests.bad" ]; then
   # It stopped before running them (a missing policy file, broken YAML).
   { cat "$W/tests.err"; sed -n '/^Test errors:/,$p' "$W/tests.out"; } | tr '\n' ' ' | tr -s ' ' | cut -c1-500 > "$W/tests.bad"
 fi
-# Blocking policies of our own without both a passing and a failing fixture.
-git -C "$ROOT" grep -lE '^kind: (Namespaced)?ValidatingPolicy$' -- 'kubernetes/*.yaml' | (cd "$ROOT" && xargs -r yq -N '.metadata.name') > "$W/ours"
-jq -r --rawfile ours "$W/ours" --slurpfile t "$W/tests.jsonl" '
+
+# The same for rendered-test.yaml, against the policies and CRDs as rendered.
+find "$ROOT/kubernetes" -name rendered-test.yaml | sort > "$W/rtests"
+crdargs=()
+if [ -s "$W/crds.jsonl" ]; then
+  to_yaml < "$W/crds.jsonl" > "$W/crds.yaml"
+  crdargs=(--crd-paths "$W/crds.yaml")
+fi
+while IFS= read -r t; do
+  d=$(dirname "$t")
+  yq -o=json -I=0 '.' "$t" > "$W/rt.json" 2> "$W/err" || die "cannot read $t: $(head -c 300 "$W/err")"
+  jq -e '(.resources | length) > 0 and (.results | length) > 0 and all(.results[]; .policy and .kind and (.resources | length) > 0 and (.result | IN("pass", "fail")))' \
+    "$W/rt.json" > /dev/null || die "$t needs resources and results (policy, kind, resources, result: pass or fail)"
+  cat "$W/rt.json" >> "$W/tests.jsonl"
+  jq -c --slurpfile t "$W/rt.json" 'select(.metadata.name | IN($t[0].results[].policy))' "$W/run.jsonl" | to_yaml > "$W/rt-policies.yaml"
+  res=()
+  while IFS= read -r f; do res+=(--resource "$d/$f"); done < <(jq -r '.resources[]' "$W/rt.json")
+  "$KYVERNO" apply "$W/rt-policies.yaml" "${res[@]}" "${crdargs[@]}" --policy-report --output-format json > "$W/rt-out.json" 2> "$W/rt.err"
+  jq -e '(.results | length) > 0' "$W/rt-out.json" > /dev/null 2>&1 \
+    || die "the Kyverno CLI gave no result for $t: $(tr '\n' ' ' < "$W/rt.err" | cut -c1-400)"
+  # Anything without a result is a failure too: a misspelt fixture, a policy
+  # that is gone, or one that no longer looks at that kind.
+  jq -r -n --slurpfile t "$W/rt.json" --slurpfile out "$W/rt-out.json" '
+    $t[0].results[] | . as $e | .resources[] as $name
+    | ([$out[0].results[] | select(.policy == $e.policy and .resources[0].kind == $e.kind
+          and ([.resources[0].namespace // empty, .resources[0].name] | join("/")) == $name) | .result] | unique | join("+")) as $got
+    | select($got != $e.result)
+    | "`\($e.policy)`, fixture `\($e.kind)/\($name)`: Want \($e.result), got \(if $got == "" then "no result" else $got end)"' > "$W/rt.bad" \
+    || die "cannot read the Kyverno CLI's result for $t"
+  [ -s "$W/rt.bad" ] && { tests_ok=false; cat "$W/rt.bad" >> "$W/tests.bad"; }
+done < "$W/rtests"
+want=$(jq -s '[.[].results[]? | .resources | length] | add // 0' "$W/tests.jsonl") || die "cannot count the policy tests"
+# Blocking policies without both a passing and a failing fixture.
+jq -r --slurpfile t "$W/tests.jsonl" '
   .metadata.name as $n
-  | select(($n | IN($ours | split("\n")[])) and ((.spec.validationActions // ["Deny"]) | index("Deny")))
+  | select((.spec.validationActions // ["Deny"]) | index("Deny"))
   | select([$t[].results[]? | select(.policy == $n) | .result] | (index("pass") and index("fail")) | not) | $n' \
   "$W/policies.jsonl" > "$W/untested"
 
@@ -167,12 +202,8 @@ if [ -s "$W/exceptions.jsonl" ]; then
   to_yaml < "$W/exceptions.jsonl" > "$W/exceptions.yaml"
   extra+=(--exceptions "$W/exceptions.yaml")
 fi
-if [ -s "$W/crds.jsonl" ]; then
-  to_yaml < "$W/crds.jsonl" > "$W/crds.yaml"
-  extra+=(--crd-paths "$W/crds.yaml")
-fi
 # Exits 1 for violations too, so what counts is whether it wrote a report.
-"$KYVERNO" apply "$W/policies.yaml" --resource "$W/resources.yaml" "${extra[@]}" \
+"$KYVERNO" apply "$W/policies.yaml" --resource "$W/resources.yaml" "${extra[@]}" "${crdargs[@]}" \
   --policy-report --output-format json > "$W/out.json" 2> "$W/err"
 jq -e '(.results | length) > 0' "$W/out.json" > /dev/null 2>&1 \
   || die "the Kyverno CLI gave no result: $(tr '\n' ' ' < "$W/err" | cut -c1-500)"
@@ -210,7 +241,7 @@ jq -r 'select(.deny) | "::error title=Kyverno would refuse this (\(.policy))::\(
   fi
   echo
   if $tests_ok; then
-    echo "✅ All $ran policy tests pass."
+    echo "✅ All $want policy tests pass."
   else
     echo "❌ The policy tests failed, so a rule no longer does what its tests say:"
     echo

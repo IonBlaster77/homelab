@@ -7,7 +7,7 @@ name: manifest-checks
 #   kyverno   the rendered objects against the repo's own Kyverno policies
 #             (scripts/ci/kyverno-policies.sh). ENFORCED: what a Deny policy
 #             would refuse in the cluster fails the check here, and so does a
-#             failed policy test (kyverno-test.yaml). Policies, modes,
+#             failed policy test (kyverno-test.yaml, rendered-test.yaml). Policies, modes,
 #             exceptions and tests are read from the repo, so nothing here
 #             changes when they do.
 #   blueprints  Authentik blueprints may only add apps, their login settings and
