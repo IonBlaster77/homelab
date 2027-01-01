@@ -78,7 +78,7 @@ core:
     # Patched (Photon OS packages + Go rebuild), from the GHCR copy: supply-chain/harbor-core.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-core with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-core
-    tag: "v2.16.0-patched.20261230@sha256:2eaa3b5c4cad409e4ff4ceed961f264b4eb645b545e8c2674d5e4984ad55f085"
+    tag: "v2.16.0-patched.20261231@sha256:76a285428278364fc1bdf165f4addc69c948b1bd9b9277997010c265b33136a1"
   existingSecret: harbor-secrets
   secretName: harbor-token
   existingXsrfSecret: harbor-secrets
@@ -99,7 +99,7 @@ jobservice:
     # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-jobservice.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-jobservice with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-jobservice
-    tag: "v2.16.0-patched.20261230@sha256:4efb942bd4a617c8412f7c2205b8e7bc054e734bb69179d9f7978f44e446dc2e"
+    tag: "v2.16.0-patched.20261231@sha256:3c2612abff3769f25ad957673e65f23c83ad82ed060fb2a71a17700894ee9cc5"
   existingSecret: harbor-secrets
   existingSecretKey: JOBSERVICE_SECRET
   # ~35 MiB typical, 36 MiB peak
@@ -124,7 +124,7 @@ registry:
       # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-registry-photon.patch.yaml.
       # Rollback: docker.io/goharbor/registry-photon with tag v2.16.0.
       repository: ghcr.io/ionblaster77/patched/harbor-registry-photon
-      tag: "v2.16.0-patched.20261225@sha256:f4dce04c1ddf9e29b3df3dee60271cccffccc2a88cd3df92661a08adcd49f11d"
+      tag: "v2.16.0-patched.20261231@sha256:d55eb9e286a077611461493912a1b5759c3a96a1994f2ceea8ebe2fd18c12ed0"
     # ~240 MiB average working set, 516 MiB peak (14 days to 2026-12-15).
     # Most of it is page cache from serving blobs (the process itself is
     # ~20 MiB), so the request covers the average, not the peak.
@@ -139,7 +139,7 @@ registry:
       # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-registryctl.patch.yaml.
       # Rollback: docker.io/goharbor/harbor-registryctl with tag v2.16.0.
       repository: ghcr.io/ionblaster77/patched/harbor-registryctl
-      tag: "v2.16.0-patched.20261230@sha256:3d80be62ecf8c6c3af17f8a62bcef965b8db2d6e7bfe579bf00f87ba6f43876a"
+      tag: "v2.16.0-patched.20261231@sha256:45ddf91cf4b00d66efe5d02f810429deaa7996afe1e2ee03b8f2a8deeb7122e2"
     # ~31 MiB typical, 32 MiB peak
     resources:
       requests:
@@ -154,7 +154,7 @@ nginx:
     # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-nginx-photon.patch.yaml.
     # Rollback: docker.io/goharbor/nginx-photon with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-nginx-photon
-    tag: "v2.16.0-patched.20261227@sha256:39ee538c9b7024dae1db27a363b38ae4986c9bfc714072726b0ea59e4fb0943f"
+    tag: "v2.16.0-patched.20261231@sha256:42645d58e8d6b97807f97240faab85ea667d809fbdbf916679fab700055cc228"
   priorityClassName: homelab-critical
   # ~46 MiB typical, 153 MiB peak
   resources:
@@ -170,7 +170,7 @@ portal:
     # Patched (Photon OS packages), from the GHCR copy: supply-chain/harbor-portal.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-portal with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-portal
-    tag: "v2.16.0-patched.20261227@sha256:7d43c7c4c6f3638abac903a8fcfe49eb4fd7a4bf5b9e5d66278d41cddb96af91"
+    tag: "v2.16.0-patched.20261231@sha256:88b96bf836bd46c6081fd354e325f7495bff3ea3809c30e2ee4445e6c4dd74ea"
   # ~5 MiB typical, 11 MiB peak
   resources:
     requests:
@@ -186,7 +186,7 @@ exporter:
     # Patched (Photon OS packages, Go), from the GHCR copy: supply-chain/harbor-exporter.patch.yaml.
     # Rollback: docker.io/goharbor/harbor-exporter with tag v2.16.0.
     repository: ghcr.io/ionblaster77/patched/harbor-exporter
-    tag: "v2.16.0-patched.20261230@sha256:71eee607299d59c0a54ed980d97d6c87f445b4279204959e358f5b910a512fca"
+    tag: "v2.16.0-patched.20261231@sha256:d161d65cfd0d643b4ccbc4381b524a72bd90f7cc78055451e9678f31460dec74"
   # ~23 MiB typical, 29 MiB peak
   resources:
     requests:
