@@ -176,8 +176,8 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Matrix alert bridge failed {{ $value | humanize }} sends in 30 min: some alerts never reached Matrix"
-            description: "Dropped messages are not retried. Read `kubectl logs -n matrix deploy/matrix-alertmanager-receiver` for the error (M_LIMIT_EXCEEDED = Synapse rc_message in kubernetes/apps/comms/matrix/values.yaml; M_FORBIDDEN = @alertbot left a room), then check Alertmanager (amtool alert query) for alerts that fired in that window."
+            summary: "Matrix alert bridge failed {{ $value | humanize }} sends in 30 min: alerts may reach Matrix late or twice"
+            description: "Alertmanager retries them, but they can still be lost if this lasts. Read `kubectl logs -n matrix deploy/matrix-alertmanager-receiver` for the error (M_LIMIT_EXCEEDED = Synapse rc_message in kubernetes/apps/comms/matrix/values.yaml; M_FORBIDDEN = @alertbot left a room), then check Alertmanager (amtool alert query) for alerts that fired in that window."
         - alert: MatrixAlertBridgeDown
           expr: absent(up{namespace="matrix", pod=~"matrix-alertmanager-receiver-.*"} == 1)
           for: 10m
