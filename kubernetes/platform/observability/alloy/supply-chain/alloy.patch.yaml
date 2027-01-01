@@ -7,8 +7,8 @@
 # Rollback: set the image back to `goRebuild.upstream`'s upstream (same version) and sync.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/grafana/alloy:v1.23.0
-patched: registry.jupitertech.net/homelab/patched/alloy:v1.23.0-patched.20261227b@sha256:46bb768f6b5c3aec075e58b391538698f6bea7edc29c3594a4839292004b495b
-patchedOn: "2026-12-27"
+patched: registry.jupitertech.net/homelab/patched/alloy:v1.23.0-patched.20261231@sha256:11f3c02e04fe358856b90584440aaf0755a466edfcf4d4c09c8467258e801d32
+patchedOn: "2026-12-31"
 patcher: "patch-image (copa v0.15.0), then patch-go: /usr/bin/alloy (Trivy 0.77.0), run on GitHub"
 osPatch: {}
 goRebuild:
@@ -33,10 +33,13 @@ goRebuild:
   # Upstream's make target. It also brings collector/go.mod, the module that is
   # built, in line with the bumped root module.
   build: |
+    # OpenTelemetry 1.48 uses newer attribute names (semconv 1.45); two versions in
+    # one program stop tracing with "conflicting Schema URL". Patched build only.
+    if grep -q 'go.opentelemetry.io/otel v1.48.0' go.mod; then sed -i 's#otel/semconv/v1.44.0#otel/semconv/v1.45.0#' internal/runtime/tracing/tracing.go; fi
     make alloy RELEASE_BUILD=1 VERSION=v1.23.0 SKIP_UI_BUILD=1 GO_TAGS="netgo embedalloyui promtail_journal_enabled" BUILDER_USER=root BUILDER_HOST=buildkitsandbox BUILD_DATE=2026-12-14T10:20:49Z
   output: build/alloy
   cgo: "1"
-  fixes: golang.org/x/net@v0.64.0
+  fixes: golang.org/x/net@v0.64.0 go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/metric@v1.48.0 go.opentelemetry.io/otel/sdk/metric@v1.48.0 go.opentelemetry.io/otel/log@v1.48.0 go.opentelemetry.io/otel/sdk/log@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.24.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.24.0
   # The parts we use: Kubernetes discovery, log files and events, Loki.
   test: go test -short -timeout 20m ./internal/component/loki/... ./internal/component/discovery/... ./internal/component/local/... ./internal/component/common/... ./internal/service/http/... ./internal/runtime/...
   sourceDateEpoch: "1797245449"
@@ -47,5 +50,5 @@ goRebuild:
 results:
   # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 3}
-  after: {fixable: 0}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 1}
 check: "New log lines from every node in Loki"
