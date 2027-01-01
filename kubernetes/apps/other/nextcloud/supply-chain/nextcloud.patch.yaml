@@ -8,8 +8,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/library/nextcloud:35.0.4-fpm-alpine
 source: registry.jupitertech.net/dockerhub/library/nextcloud:35.0.4-fpm-alpine@sha256:7482c7fdea7301b0b48b52a954a9bde5c88870118a6d7ac83993c23af8671cec
-patched: registry.jupitertech.net/homelab/patched/nextcloud:35.0.4-fpm-alpine-patched.20261230@sha256:82336080bd474a270cfc769155795e47b31d24e2412297c2098e15b45c58b9ed
-patchedOn: "2026-12-30"
+patched: registry.jupitertech.net/homelab/patched/nextcloud:35.0.4-fpm-alpine-patched.20270101
+patchedOn: "2027-01-01"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
 build:

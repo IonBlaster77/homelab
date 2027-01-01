@@ -1,0 +1,19 @@
+# We run a patched copy of this third-party image: upstream's image with
+# its fixable OS packages updated (patch-image).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/nzbget, same digest).
+# Two images in deployment.yaml use it.
+# Rollback: set the image back to `source`'s upstream (same version) and sync.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: ghcr.io/linuxserver/nzbget:v26.3-ls278
+source: registry.jupitertech.net/ghcr/linuxserver/nzbget:v26.3-ls278@sha256:481dd915f49ab3f83cc3b139d3b5f9e2464fcac0f20f82fe947263b73b0e9c97
+patched: registry.jupitertech.net/homelab/patched/nzbget:v26.3-ls278-patched.20270101
+patchedOn: "2027-01-01"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), on GitHub"
+osPatch: {}
+results:
+  # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours.
+  before: {fixable: 2}
+  after: {fixable: 0}
+check: "UI loads; Sonarr's and Radarr's download client tests pass"

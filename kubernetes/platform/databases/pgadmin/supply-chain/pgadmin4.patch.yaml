@@ -11,14 +11,13 @@
 # the manifest in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/dpage/pgadmin4:9.20
-sourceProxy: registry.jupitertech.net/dockerhub
-upstreamDigest: sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077
-patched: registry.jupitertech.net/homelab/patched/pgadmin4:9.20-patched.20261223@sha256:919d711fbbd8b162e3afcf07bcc0aead0ed0296e78a3ff98ca10ec0cbc18bc01
-patchedOn: "2026-12-23"
-patcher: "copa v0.15.0, OS packages only, report-driven (Trivy 0.77.0), then patch-python: -pip"
-steps:
-  os: registry.jupitertech.net/homelab/patched/pgadmin4:9.20-os.20261223@sha256:1bba9ddf2f003199c0be587b4c9206ff42225d35a7f88f8c8e08198b3a6a8ad8
-changed: "busybox 1.38.0-r13, krb5-libs 1.22.5, libcurl 8.24.0, shadow 4.20.5, sqlite-libs 3.54.1-r1; pip removed (the app runs from /venv and never calls it)"
+source: registry.jupitertech.net/dockerhub/dpage/pgadmin4:9.20@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077
+patched: registry.jupitertech.net/homelab/patched/pgadmin4:9.20-patched.20270101
+patchedOn: "2027-01-01"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
+osPatch: {}
+build:
+  context: drop-pip
 results:
   # Critical/High fixable findings, from the patch-image verify step.
   before: {fixable: 12}

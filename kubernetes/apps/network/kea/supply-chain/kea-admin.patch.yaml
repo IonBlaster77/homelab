@@ -16,16 +16,14 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: jonasal/kea-admin:3.2.1-alpine
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
-sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/kea-admin:3.2.1-alpine-patched.20261222@sha256:e31899c62b6251dee067b443e0e8fd37caeaf769dd1313af3c7ce718034e061b
-patchedOn: "2026-12-22"
-patcher: "copa v0.15.0 OS packages, re-run on the 2026-11-29 patch (Trivy 0.77.0)"
+source: registry.jupitertech.net/dockerhub/jonasal/kea-admin:3.2.1-alpine@sha256:3b3ce101669db95dfa97bf4582390b24d2bd03e7d4349354078e97168d085a64
+patched: registry.jupitertech.net/homelab/patched/kea-admin:3.2.1-alpine-patched.20270101
+patchedOn: "2027-01-01"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), on GitHub"
+osPatch: {}
 results:
   # Critical/High, from the workflow's verify step. No new findings introduced.
   before: {fixable: 20}
   after: {fixable: 0}
   remaining: "none"
 check: "db-schema init container completes (schema check against kea-db)"
-files:
-  packages: kea-admin.packages.txt   # every OS package in the patched image
-  changes: kea-admin.changes.txt     # what the patch changed (- upstream, + ours)

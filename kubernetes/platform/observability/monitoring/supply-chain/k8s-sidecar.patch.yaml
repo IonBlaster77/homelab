@@ -1,0 +1,19 @@
+# We run a patched copy of this third-party image: upstream's image with
+# its fixable OS packages updated (patch-image).
+# How it works, how to re-patch and the rules: docs/projects/image-patching.md.
+# Not a Kubernetes manifest. Runs from the GHCR copy
+# (ghcr.io/ionblaster77/patched/k8s-sidecar, same digest).
+# Used by Grafana (two sidecars) and Loki (one).
+# Rollback: set the image back to `source`'s upstream (same version) and sync.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/kiwigrid/k8s-sidecar:2.20.1
+source: registry.jupitertech.net/quay/kiwigrid/k8s-sidecar:2.20.1@sha256:3260acaa04490c2dcab11f08040cf4267ee7212a4320d8e86f608ee51078ca42
+patched: registry.jupitertech.net/homelab/patched/k8s-sidecar:2.20.1-patched.20270101
+patchedOn: "2027-01-01"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), on GitHub"
+osPatch: {}
+results:
+  # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours.
+  before: {fixable: 2}
+  after: {fixable: 0}
+check: "Grafana's dashboards and data sources load; Loki's rules load (loki-sc-rules in loki-0)"

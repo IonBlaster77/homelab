@@ -1,19 +1,20 @@
 # We run a patched copy of this third-party image: upstream's image without
-# npm (unused at runtime; it bundles tar 7.5.22 with ~22 fixable C/H).
+# npm (unused at runtime), with its OS packages and four libraries updated.
 # How it works and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest.
 #
 # Runs from the GHCR copy (ghcr.io/ionblaster77/patched/homepage, same digest).
 # Rollback: set values.yaml image back to upstreamImage and sync.
-# Upstream release: Renovate bumps upstreamImage; rebuild drop-npm/Dockerfile
-# FROM the new upstream digest and update `patched` in the same PR.
+# Upstream release: Renovate bumps upstreamImage; update `source`, rebuild web-libs/ and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/gethomepage/homepage:v2.11.0
-sourceProxy: registry.jupitertech.net/ghcr
-upstreamDigest: sha256:4a82cc6e2cd63d709039a9ea8827274751a1bb04575ef354b8f7295c1d5403b3
-patched: registry.jupitertech.net/homelab/patched/homepage:v2.11.0-patched.20261223b@sha256:8eb304bdf856ee180e9ca9c46649811e6a1cb693a1e7716cf21843f2bff91153
-patchedOn: "2026-12-23"
-patcher: "build-image supply-chain/drop-npm/Dockerfile (removes npm), then copa v0.15.0 OS packages (Trivy 0.77.0)"
+source: registry.jupitertech.net/ghcr/gethomepage/homepage:v2.11.0@sha256:4a82cc6e2cd63d709039a9ea8827274751a1bb04575ef354b8f7295c1d5403b3
+patched: registry.jupitertech.net/homelab/patched/homepage:v2.11.0-patched.20270101
+patchedOn: "2027-01-01"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
+osPatch: {}
+build:
+  context: web-libs
 results:
   # Critical/High fixable, Trivy 0.77.0.
   before: {fixable: 25}

@@ -7,9 +7,10 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.3-ls379
 source: registry.jupitertech.net/ghcr/linuxserver/bazarr:v1.6.3-ls379@sha256:492fc7168d647b0e01d4b1ebe4189f5d860aa67f58672cb91ea92bfd450831d9
-patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.3-ls379-patched.20261230@sha256:227134113f5013aba026022e8d6b9a45e3e081c02b64468db9bdaeaa226c1f95
-patchedOn: "2026-12-30"
-patcher: "docker build of the folder below, on GitHub"
+patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.3-ls379-patched.20270101
+patchedOn: "2027-01-01"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
+osPatch: {}
 build:
   context: python-libs
 results:

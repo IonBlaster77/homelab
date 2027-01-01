@@ -17,8 +17,8 @@ upstreamImage: ghcr.io/home-assistant/home-assistant:2026.12.4
 # Pulled for patching as <sourceProxy>/<upstreamImage without registry> (Harbor proxy cache)
 sourceProxy: registry.jupitertech.net/ghcr
 source: registry.jupitertech.net/ghcr/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea
-patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.4-patched.20261229@sha256:07be1ebcd57a0bc9e457bbcf7fcfdf3641c418876520d98cc15c47a83bb359d8
-patchedOn: "2026-12-29"
+patched: registry.jupitertech.net/homelab/patched/home-assistant:2026.12.4-patched.20270101
+patchedOn: "2027-01-01"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then drop-tempio/Dockerfile"
 osPatch: {}
 build:
