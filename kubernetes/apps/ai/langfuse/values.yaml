@@ -70,14 +70,8 @@ langfuse:
       # as web.
       repository: ghcr.io/ionblaster77/patched/langfuse-worker
       tag: "4.108.0-patched.20270101@sha256:91ded3c6d9bc8cc377953fc499d82b94d2d3c3383b2f952abdc487a29ecbfc9d"
-    # Restart the worker when it hangs. After a Redis restart its queues can stop
-    # for good while the process, Postgres and Redis all look fine. A healthy
-    # worker runs a job every minute, so 10 minutes without one means it hangs.
-    # The second flag covers only the job that files new traces (35 minutes);
-    # its "last run" is kept in Redis, so a new pod needs over a minute first.
-    livenessProbe:
-      path: /api/health?failIfQueueConsumptionStuck=true&failIfEventPropagationStuck=true
-      initialDelaySeconds: 120
+    # For the liveness probe, which restarts the worker when it hangs
+    # (configmap-worker-health.yaml). Langfuse's default is 60.
     pod:
       additionalEnv:
         - name: LANGFUSE_QUEUE_CONSUMPTION_STUCK_THRESHOLD_MINUTES

@@ -37,6 +37,8 @@ resources:
   - secret-redis-langfuse.sops.yaml
   # The app's own secrets (salt, encryption key, NextAuth, first admin, API keys)
   - secret-langfuse-app.sops.yaml
+  # The worker's liveness probe: restarts it when it hangs
+  - configmap-worker-health.yaml
   # Nightly deletion of traces older than 30 days (retention is Enterprise-only)
   - serviceaccount-trace-retention.yaml
   - cronjob-trace-retention.yaml
@@ -44,6 +46,39 @@ resources:
   - httproute.yaml
   - referencegrant.yaml
 patches:
+  # The chart only offers an HTTP probe, and that one misses a partly hung
+  # worker; see configmap-worker-health.yaml.
+  - target:
+      kind: Deployment
+      name: langfuse-worker
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: langfuse-worker
+      spec:
+        template:
+          spec:
+            containers:
+              - name: langfuse-worker
+                livenessProbe:
+                  httpGet: null
+                  exec:
+                    command: [node, /health/check.js]
+                  # "Filing job last run" is kept in Redis, so a new pod needs
+                  # over a minute before that reading is its own.
+                  initialDelaySeconds: 120
+                  periodSeconds: 60
+                  timeoutSeconds: 20
+                  failureThreshold: 3
+                volumeMounts:
+                  - name: health
+                    mountPath: /health
+                    readOnly: true
+            volumes:
+              - name: health
+                configMap:
+                  name: langfuse-worker-health
   # The chart always renders a "langfuse-app" Secret for values it would
   # generate. Every one is pinned in langfuse-secrets, so it renders empty;
   # drop it rather than keep a stray empty Secret.

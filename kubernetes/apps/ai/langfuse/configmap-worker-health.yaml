@@ -1,0 +1,53 @@
+# langfuse-worker's liveness probe (patched in by kustomization.yaml). After a
+# Redis restart the worker can hang, all of it or only some queues, while the
+# process, Postgres and Redis all look fine. Failing restarts it, and the
+# backlog then drains by itself. It fails when:
+#   - Langfuse's own checks fail: no job at all for 10 minutes (a healthy worker
+#     runs one every minute), or the job that files traces not run for 35;
+#   - a trace batch has waited in Redis for over 12 minutes. The longest normal
+#     wait seen was 7.5 minutes, the shortest hang 67.
+# The LangfuseTraceQueueStalled alert (15 minutes) means a restart didn't help.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: langfuse-worker-health
+  namespace: langfuse
+data:
+  check.js: |
+    const fs = require("fs");
+    const queue = process.env.PROBE_QUEUE || "otel-ingestion-queue";
+    const maxWaitMs = 12 * 60 * 1000;
+    const fail = (why) => { console.error(why); process.exit(1); };
+
+    // A new connection each time: those still work while the worker's hang.
+    async function oldestWait() {
+      const pnpm = "/app/worker/node_modules/.pnpm";
+      const dir = fs.readdirSync(pnpm).find((d) => d.startsWith("ioredis@"));
+      const Redis = require(`${pnpm}/${dir}/node_modules/ioredis`);
+      const e = process.env;
+      const redis = new Redis({
+        sentinels: e.REDIS_SENTINEL_NODES.split(",").map((n) => ({ host: n.split(":")[0], port: +n.split(":")[1] })),
+        name: e.REDIS_SENTINEL_MASTER_NAME,
+        username: e.REDIS_USERNAME,
+        password: e.REDIS_AUTH,
+        maxRetriesPerRequest: 1,
+      });
+      redis.on("error", () => {});
+      const key = `${e.REDIS_KEY_PREFIX}:${queue}`;
+      const id = await redis.lindex(`${key}:wait`, -1); // the oldest job
+      const since = id && (await redis.hget(`${key}:${id}`, "timestamp"));
+      return since ? Date.now() - Number(since) : 0;
+    }
+
+    (async () => {
+      const r = await fetch("http://127.0.0.1:3030/api/health?failIfQueueConsumptionStuck=true&failIfEventPropagationStuck=true", { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) fail(`health page: ${r.status} ${(await r.text()).slice(0, 200)}`);
+      // Redis being down isn't the worker's fault, so it doesn't fail this part.
+      const waited = await Promise.race([
+        oldestWait().catch((e) => { console.log(`queue not checked: ${e.message}`); return 0; }),
+        new Promise((ok) => setTimeout(() => { console.log("queue not checked: timeout"); ok(0); }, 8000)),
+      ]);
+      if (waited > maxWaitMs) fail(`a trace batch has waited ${Math.round(waited / 60000)} minutes`);
+      console.log(`ok, oldest wait ${Math.round(waited / 1000)}s`);
+      process.exit(0);
+    })().catch((e) => fail(e.message));
