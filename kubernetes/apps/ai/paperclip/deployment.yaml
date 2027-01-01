@@ -124,9 +124,19 @@ spec:
               value: "1"
             - name: DO_NOT_TRACK
               value: "1"
-            - name: DATABASE_URL
+            # Only talk to a server whose certificate comes from our internal
+            # CA and matches the full name (docs/projects/central-ca.md).
+            # Node reads NODE_EXTRA_CA_CERTS, pg_dump (Paperclip's own
+            # backups) PGSSLROOTCERT. Not tested yet: written while parked.
+            - name: DB_URI
               valueFrom:
-                secretKeyRef: {name: paperclip-db-app, key: uri}
+                secretKeyRef: {name: paperclip-db-app, key: fqdn-uri}
+            - name: DATABASE_URL
+              value: $(DB_URI)?sslmode=verify-full
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/db-ca/ca.crt
+            - name: PGSSLROOTCERT
+              value: /etc/db-ca/ca.crt
             # Pi from the initContainer first, then the image's own PATH.
             - name: PATH
               value: /paperclip/tools/pi/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -168,6 +178,9 @@ spec:
               mountPath: /paperclip
             - name: tmp
               mountPath: /tmp
+            - name: db-ca
+              mountPath: /etc/db-ca
+              readOnly: true
             # Read by the Langfuse extension in every Pi run.
             - name: pi-langfuse
               mountPath: /etc/pi-langfuse
@@ -177,6 +190,10 @@ spec:
               mountPath: /etc/pi-tools
               readOnly: true
       volumes:
+        # The internal root, put in every namespace by trust-manager.
+        - name: db-ca
+          configMap:
+            name: homelab-internal-root
         - name: data
           persistentVolumeClaim:
             claimName: paperclip-data
