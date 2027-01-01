@@ -15,6 +15,9 @@
 // which workloads are reachable from outside (exposure.ts, every run), and
 // CISA KEV + EPSS threat intel (intel.ts, every INTEL_HOURS).
 //
+// And the age of Trivy's flaw database (trivy-db.ts, every run, on its own),
+// from TRIVY_SERVER (unset = not asked).
+//
 // HTTP: /healthz (503 once three intervals pass without a good run) and
 // /metrics (Prometheus).
 import { createServer } from "node:http";
@@ -28,6 +31,7 @@ import { lastIntelAt, refreshIntel } from "./intel.ts";
 import {
   getTunnelConfig,
   listClusterPolicyReports,
+  listCronJobMetadata,
   listHTTPRoutes,
   listJobMetadata,
   listPodMetadata,
@@ -42,10 +46,17 @@ import { buildPolicySnapshot, workloadResolver, type PolicyResultCount } from ".
 import { openByPriority, type PriorityCount } from "./priority.ts";
 import { imageUpdates, type ImageUpdates } from "./prom.ts";
 import { buildSnapshot } from "./snapshot.ts";
+import { trivyDb, type TrivyDb } from "./trivy-db.ts";
+import { awaitingScan, runningWorkloads } from "./waiting.ts";
 
 const INTERVAL = Number(process.env.INTERVAL_SECONDS ?? 600) * 1000;
 const PORT = Number(process.env.PORT ?? 8080);
 const INTEL_INTERVAL = Number(process.env.INTEL_HOURS ?? 6) * 3_600_000;
+
+const TRIVY_SERVER = process.env.TRIVY_SERVER;
+
+/** When each container was first found without a report (waiting.ts). */
+const missingSince = new Map<string, number>();
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ time: new Date().toISOString(), msg, ...extra }));
@@ -57,6 +68,7 @@ const metrics = {
   runsOk: 0,
   runsFailed: 0,
   open: {} as Record<string, number>,
+  trivyDbBuilt: 0,
   policy: {
     lastSuccess: 0,
     runsOk: 0,
@@ -154,9 +166,14 @@ async function runOnce(db: DB) {
   let vulnStats: Record<string, unknown> | undefined;
   let vulnError: string | undefined;
   try {
-    const [reports, rsList, updates] = await Promise.all([
-      listVulnerabilityReports(),
+    // Reports first: a workload started after that has no report yet and
+    // would only be one more to wait for, never one wrongly taken as gone.
+    const reports = await listVulnerabilityReports();
+    const [rsList, pods, jobs, cronJobs, updates] = await Promise.all([
       listReplicaSets(),
+      listPodMetadata(),
+      listJobMetadata(),
+      listCronJobMetadata(),
       // Only feeds "fix within our control"; a Prometheus outage shouldn't stop the run.
       imageUpdates().catch((e: unknown): ImageUpdates => {
         log("image updates unavailable, skipping fix_in_control this run", { error: String(e) });
@@ -170,8 +187,9 @@ async function runOnce(db: DB) {
       imagesWithUpdate: updates.withUpdate,
       imagesUpToDate: updates.upToDate,
       previousReportCount: await previousReportCount(db),
+      awaitingScan: awaitingScan(runningWorkloads(pods, rsList, jobs, cronJobs), snap, missingSince, started),
     });
-    vulnStats = { ...stats };
+    vulnStats = { ...stats, oldestScan: snap.oldestScan };
     const open = await db
       .select({ severity: findings.severity, n: count() })
       .from(findings)
@@ -186,6 +204,19 @@ async function runOnce(db: DB) {
     metrics.runsFailed++;
     vulnError = String(e instanceof Error ? e.stack : e);
     log("run failed", { error: String(e) });
+  }
+
+  // The flaw database's age. Own try: a Trivy server that doesn't answer
+  // never stops the rest.
+  let trivy: TrivyDb | { error: string } | undefined;
+  if (TRIVY_SERVER) {
+    try {
+      trivy = await trivyDb(TRIVY_SERVER);
+      metrics.trivyDbBuilt = Date.parse(trivy.updatedAt);
+    } catch (e) {
+      trivy = { error: String(e) };
+      log("flaw database age unavailable", { error: String(e) });
+    }
   }
 
   // Kyverno. Its own try: recorded under stats.policy, never fails the run.
@@ -253,7 +284,7 @@ async function runOnce(db: DB) {
     .set({
       finishedAt: new Date(),
       ok: vulnError === undefined,
-      stats: { ...vulnStats, policy, exposure, ...(intel ? { intel } : {}) },
+      stats: { ...vulnStats, ...(trivy ? { trivyDb: trivy } : {}), policy, exposure, ...(intel ? { intel } : {}) },
       ...(vulnError === undefined ? {} : { error: vulnError }),
     })
     .where(eq(collectorRuns.id, run!.id))
@@ -286,6 +317,13 @@ function serve() {
         "# HELP atlas_findings_open Open findings in the Atlas database, by severity.",
         "# TYPE atlas_findings_open gauge",
         ...Object.entries(metrics.open).map(([s, n]) => `atlas_findings_open{severity="${s}"} ${n}`),
+        ...(metrics.trivyDbBuilt
+          ? [
+              "# HELP atlas_trivy_db_built_timestamp_seconds Unix time Trivy built the flaw database our scans use.",
+              "# TYPE atlas_trivy_db_built_timestamp_seconds gauge",
+              `atlas_trivy_db_built_timestamp_seconds ${Math.floor(metrics.trivyDbBuilt / 1000)}`,
+            ]
+          : []),
         // Kyverno policy violations (policy-snapshot.ts folds objects up to workloads).
         "# HELP atlas_policy_last_success_timestamp_seconds Unix time of the last successful Kyverno policy run.",
         "# TYPE atlas_policy_last_success_timestamp_seconds gauge",

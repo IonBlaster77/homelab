@@ -5,6 +5,7 @@ import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import { findingEvents, findings, findingSightings, scanReports } from "../db/schema.ts";
 import { findingKey, type Snapshot } from "./snapshot.ts";
+import { workloadKey, type ContainerRef } from "./waiting.ts";
 
 // Any Postgres driver: node-postgres in the cluster, PGlite in the tests.
 export type DB = PgDatabase<any, any, any>;
@@ -24,6 +25,11 @@ export interface ApplyOptions {
    * hiccup, Trivy rescanning everything), nothing is resolved or deactivated.
    */
   previousReportCount?: number;
+  /**
+   * Is this container's report missing only because its scan is still to come
+   * (waiting.ts)? Flaws seen there are kept as they are. Unset: never.
+   */
+  awaitingScan?: (c: ContainerRef) => boolean;
   source?: string;
   /**
    * How stale last_seen_at may get before a run moves it (default
@@ -54,6 +60,10 @@ export interface ApplyStats {
   sightingsDeactivated: number;
   rawReportsStored: number;
   resolutionSkipped: boolean;
+  /** Flaws kept open because a workload they were seen in has no report right now. */
+  keptForScan: number;
+  /** Workloads with known flaws and no report right now. */
+  workloadsAwaitingScan: number;
 }
 
 const chunk = <T>(xs: T[], n = 5000): T[][] => {
@@ -83,6 +93,8 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
     sightingsDeactivated: 0,
     rawReportsStored: 0,
     resolutionSkipped: false,
+    keptForScan: 0,
+    workloadsAwaitingScan: 0,
   };
   const prev = opts.previousReportCount ?? 0;
   const allowResolve = !(prev > 0 && snap.reportCount < prev * 0.5);
@@ -223,23 +235,6 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
         .where(and(inArray(findings.id, part), lt(findings.lastSeenAt, staleBefore)));
     }
 
-    // Open findings no longer seen: resolved. Patched if the image still
-    // runs (a newer tag no longer has it), removed if nothing runs it.
-    if (allowResolve) {
-      for (const e of existing) {
-        const key = findingKey(e.imageRegistry, e.imageRepository, e.vulnId, e.pkgName);
-        if (e.status !== "open" || snap.findings.has(key)) continue;
-        const resolution = snap.runningImages.has(`${e.imageRegistry}/${e.imageRepository}`) ? "patched" : "removed";
-        await tx
-          .update(findings)
-          .set({ status: "resolved", resolution, resolvedAt: now, updatedAt: now })
-          .where(eq(findings.id, e.id));
-        events.push({ findingId: e.id, type: "resolved", at: now, details: { source, resolution } });
-        stats.resolved++;
-      }
-    }
-
-    // Sightings.
     const active = await tx
       .select({
         id: findingSightings.id,
@@ -252,6 +247,43 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
       })
       .from(findingSightings)
       .where(eq(findingSightings.active, true));
+
+    // Seen in a workload whose next scan is still to come: nothing is known
+    // about it right now, so neither the finding nor the sighting changes.
+    const waitingSightings = new Set<number>();
+    const waitingFindings = new Set<number>();
+    if (opts.awaitingScan) {
+      const workloads = new Set<string>();
+      for (const a of active) {
+        if (!opts.awaitingScan(a)) continue;
+        waitingSightings.add(a.id);
+        waitingFindings.add(a.findingId);
+        workloads.add(workloadKey(a));
+      }
+      stats.workloadsAwaitingScan = workloads.size;
+    }
+
+    // Open findings no longer seen: resolved. Patched if the image still
+    // runs (a newer tag no longer has it), removed if nothing runs it.
+    if (allowResolve) {
+      for (const e of existing) {
+        const key = findingKey(e.imageRegistry, e.imageRepository, e.vulnId, e.pkgName);
+        if (e.status !== "open" || snap.findings.has(key)) continue;
+        if (waitingFindings.has(e.id)) {
+          stats.keptForScan++;
+          continue;
+        }
+        const resolution = snap.runningImages.has(`${e.imageRegistry}/${e.imageRepository}`) ? "patched" : "removed";
+        await tx
+          .update(findings)
+          .set({ status: "resolved", resolution, resolvedAt: now, updatedAt: now })
+          .where(eq(findings.id, e.id));
+        events.push({ findingId: e.id, type: "resolved", at: now, details: { source, resolution } });
+        stats.resolved++;
+      }
+    }
+
+    // Sightings.
     const sKey = (id: number, s: { namespace: string; workloadKind: string; workloadName: string; container: string; imageDigest: string }) =>
       [id, s.namespace, s.workloadKind, s.workloadName, s.container, s.imageDigest].join("|");
     const activeByKey = new Map(active.map((a) => [sKey(a.findingId, a), a.id]));
@@ -294,7 +326,7 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
         .where(and(inArray(findingSightings.id, part), lt(findingSightings.lastSeenAt, staleBefore)));
     }
     if (allowResolve) {
-      const gone = [...activeByKey.values()];
+      const gone = [...activeByKey.values()].filter((id) => !waitingSightings.has(id));
       for (const part of chunk(gone)) {
         await tx.update(findingSightings).set({ active: false }).where(inArray(findingSightings.id, part));
       }

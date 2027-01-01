@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import type { ReplicaSet, VulnerabilityReport } from "./k8s.ts";
 import { cleanTag } from "./prom.ts";
+import { containerKey } from "./waiting.ts";
 
 export interface Sighting {
   namespace: string;
@@ -46,6 +47,10 @@ export interface Snapshot {
   reports: RawReport[];
   /** registry/repository of every image still running, vulnerable or not. */
   runningImages: Set<string>;
+  /** containerKey of every container that has a report, vulnerable or not. */
+  reported: Set<string>;
+  /** The report that was made longest ago. */
+  oldestScan: { at: string; image: string } | null;
   reportCount: number;
   skippedReports: number;
 }
@@ -81,6 +86,8 @@ export function buildSnapshot(reports: VulnerabilityReport[], replicaSets: Repli
   const findings = new Map<string, CurrentFinding>();
   const rawReports = new Map<string, RawReport>();
   const runningImages = new Set<string>();
+  const reported = new Set<string>();
+  let oldest: { at: Date; image: string } | undefined;
   let skipped = 0;
 
   for (const vr of reports) {
@@ -109,6 +116,9 @@ export function buildSnapshot(reports: VulnerabilityReport[], replicaSets: Repli
     const digest = vr.report.artifact.digest ?? "";
     const image = `${registry}/${repository}`;
     runningImages.add(image);
+    reported.add(containerKey({ namespace, workloadKind, workloadName, container }));
+    const scannedAt = dateOrNull(vr.report.updateTimestamp);
+    if (scannedAt && (!oldest || scannedAt < oldest.at)) oldest = { at: scannedAt, image: tag ? `${image}:${tag}` : image };
 
     const vulns = vr.report.vulnerabilities ?? [];
     // Hash only the fields that matter, not timestamps or link lists, so a
@@ -180,6 +190,8 @@ export function buildSnapshot(reports: VulnerabilityReport[], replicaSets: Repli
     findings,
     reports: [...rawReports.values()],
     runningImages,
+    reported,
+    oldestScan: oldest ? { at: oldest.at.toISOString(), image: oldest.image } : null,
     reportCount: reports.length - skipped,
     skippedReports: skipped,
   };

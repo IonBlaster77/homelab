@@ -36,7 +36,7 @@ spec:
           # Built on GitHub (the atlas workflow) from services/atlas at
           # this git commit. Harbor runs in this cluster (see the
           # argo-workflows README for the cold-start caveat).
-          image: registry.jupitertech.net/homelab/atlas:5de69f20e84c@sha256:1a5631ced65babe632079ec724b9f2d81df4cd3d3ed9f0bc5144a3f92996199e
+          image: registry.jupitertech.net/homelab/atlas:98f69ba5dd75@sha256:a12273a1f2fdb3dcac04214ed04029ea6f8aec77c9e74ef4af0c04553dea80cb
           env:
             - name: DATABASE_URL
               valueFrom:
@@ -45,6 +45,9 @@ spec:
                   key: uri
             - name: INTERVAL_SECONDS
               value: "600"
+            # Only its /version page: how old Trivy's flaw database is.
+            - name: TRIVY_SERVER
+              value: http://trivy-service.trivy-system.svc:4954
             # Trust the API server's CA for in-cluster HTTPS (k8s.ts).
             - name: NODE_EXTRA_CA_CERTS
               value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt

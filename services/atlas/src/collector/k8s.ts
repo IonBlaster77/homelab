@@ -139,6 +139,7 @@ const listMetadata = (path: string) =>
 
 export const listPodMetadata = () => listMetadata("/api/v1/pods");
 export const listJobMetadata = () => listMetadata("/apis/batch/v1/jobs");
+export const listCronJobMetadata = () => listMetadata("/apis/batch/v1/cronjobs");
 
 export const listPolicyReports = () => list<PolicyReport>("/apis/wgpolicyk8s.io/v1alpha2/policyreports", 200);
 export const listClusterPolicyReports = () =>

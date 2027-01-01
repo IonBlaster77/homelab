@@ -31,7 +31,8 @@ rules:
     resources: ["pods"]
     verbs: ["list"]
   - apiGroups: ["batch"]
-    resources: ["jobs"]
+    # cronjobs: between two runs nothing else shows that one still exists.
+    resources: ["jobs", "cronjobs"]
     verbs: ["list"]
   - apiGroups: [""]
     resources: ["services"]
