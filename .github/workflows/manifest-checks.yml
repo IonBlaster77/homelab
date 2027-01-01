@@ -6,9 +6,10 @@ name: manifest-checks
 #   validate  kubeconform -strict on the rendered objects, CRDs included
 #   kyverno   the rendered objects against the repo's own Kyverno policies
 #             (scripts/ci/kyverno-policies.sh). ENFORCED: what a Deny policy
-#             would refuse in the cluster fails the check here. Policies,
-#             modes and exceptions are read from the rendered Kyverno app, so
-#             nothing here changes when they do.
+#             would refuse in the cluster fails the check here, and so does a
+#             failed policy test (kyverno-test.yaml). Policies, modes,
+#             exceptions and tests are read from the repo, so nothing here
+#             changes when they do.
 #   blueprints  Authentik blueprints may only add apps, their login settings and
 #             who can use them (scripts/ci/authentik-blueprints.py). ENFORCED:
 #             a blueprint could also change admins, login flows or MFA.
@@ -239,7 +240,7 @@ jobs:
       - name: Enforce Kyverno policies
         if: always() && steps.kyverno.outcome != 'success'
         run: |
-          echo "Kyverno would refuse this change, or the check could not run: see the Kyverno policies step"
+          echo "Kyverno would refuse this change, a policy test failed, or the check could not run: see the Kyverno policies step"
           exit 1
 
       - name: Enforce Authentik blueprints
