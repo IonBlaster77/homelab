@@ -82,10 +82,20 @@ patches:
                 command: ["/harbor/harbor_core"]
                 securityContext:
                   readOnlyRootFilesystem: true
+                env:
+                  - name: PGSSLROOTCERT
+                    value: /etc/db-ca/ca.crt
                 volumeMounts:
+                  - name: db-ca
+                    mountPath: /etc/db-ca
+                    readOnly: true
                   - name: tmp
                     mountPath: /tmp
             volumes:
+              # The internal root, put in every namespace by trust-manager.
+              - name: db-ca
+                configMap:
+                  name: homelab-internal-root
               - name: tmp
                 emptyDir:
                   sizeLimit: 256Mi
@@ -106,10 +116,20 @@ patches:
                 args: null
                 securityContext:
                   readOnlyRootFilesystem: true
+                env:
+                  - name: PGSSLROOTCERT
+                    value: /etc/db-ca/ca.crt
                 volumeMounts:
+                  - name: db-ca
+                    mountPath: /etc/db-ca
+                    readOnly: true
                   - name: tmp
                     mountPath: /tmp
             volumes:
+              # The internal root, put in every namespace by trust-manager.
+              - name: db-ca
+                configMap:
+                  name: homelab-internal-root
               - name: tmp
                 emptyDir:
                   sizeLimit: 256Mi
@@ -129,10 +149,20 @@ patches:
                 command: ["/harbor/harbor_jobservice", "-c", "/etc/jobservice/config.yml"]
                 securityContext:
                   readOnlyRootFilesystem: true
+                env:
+                  - name: PGSSLROOTCERT
+                    value: /etc/db-ca/ca.crt
                 volumeMounts:
+                  - name: db-ca
+                    mountPath: /etc/db-ca
+                    readOnly: true
                   - name: tmp
                     mountPath: /tmp
             volumes:
+              # The internal root, put in every namespace by trust-manager.
+              - name: db-ca
+                configMap:
+                  name: homelab-internal-root
               - name: tmp
                 emptyDir:
                   sizeLimit: 256Mi

@@ -222,7 +222,11 @@ database:
     username: harbor
     coreDatabase: registry
     existingSecret: harbor-db-app
-    sslmode: require
+    # Only talk to a server whose certificate comes from our internal CA and
+    # matches the name above (docs/projects/central-ca.md). The CA file is set
+    # with PGSSLROOTCERT on core, jobservice and exporter in
+    # kustomization.yaml; jobservice gets these settings from core.
+    sslmode: verify-full
 
 # The HA Redis (kubernetes/platform/databases/redis) through Sentinel: Harbor
 # asks the Sentinels for the current primary, so it follows failovers.
