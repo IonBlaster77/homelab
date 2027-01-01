@@ -110,8 +110,11 @@ cd kubernetes/platform/security/kyverno/policies/tests && kyverno test .
 cd .. && kyverno apply validatingpolicy-ms-*.yaml --cluster -t
 ```
 
-`kyverno test .` from `policies/tests` runs every test set (`tests/` and
-`tests/hardening/`). Add a fixture to the set's `resources.yaml` and an
+CI runs these tests on every PR (`scripts/ci/kyverno-policies.sh`, in
+manifest-checks) and fails if one does. It finds every `kyverno-test.yaml` by
+itself, so a new test set needs no CI change.
+
+`kyverno test .` from `policies/tests` runs every test set. Add a fixture to the set's `resources.yaml` and an
 expected result to its `kyverno-test.yaml` with every new rule or edge case.
 MS-10 is the exception (it needs the live cluster):
 
