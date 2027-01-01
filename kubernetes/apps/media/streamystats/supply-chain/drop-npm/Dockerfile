@@ -8,7 +8,7 @@
 # the app runs.
 #
 # BASE: the image with its OS packages updated (the recipe's osPatch step).
-ARG BASE=registry.jupitertech.net/ghcr/fredrikburmester/streamystats-nextjs:v2.23.2@sha256:87d197b779b4ef7ffb9f1b6a045ecd6267da70a903e2523d2f83100f14287532
+ARG BASE=registry.jupitertech.net/ghcr/fredrikburmester/streamystats-nextjs:v2.23.9@sha256:2e92a8e0692d22bb816ce20393b69247c1b1e44d5f69f4697fb98201da69bbac
 FROM ${BASE}
 USER root
 RUN set -eu; test -d /usr/local/lib/node_modules/npm; \
