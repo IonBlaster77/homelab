@@ -1,0 +1,86 @@
+# Kyverno's webhook certificate, issued by cert-manager (central-ca.md, step 6)
+# instead of by Kyverno itself (RSA 2048). values.yaml points Kyverno at the two
+# Secrets and turns its own certificate manager off.
+#
+# - Its own CA, not homelab-internal: Kyverno only accepts a tls.crt holding
+#   exactly one certificate, and homelab-internal adds its signing CA.
+# - Not the chart's certManager.enabled: that reuses the Secret names Kyverno
+#   already filled, so cert-manager signs the new certificate with the old CA
+#   just before replacing it. Tested: both show Ready but don't match, and
+#   nothing repairs it.
+# - Wave -1: the Secrets exist before the pods that read them roll.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: kyverno-webhook-selfsigned
+  namespace: kyverno
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selfSigned: {}
+---
+# Kyverno copies this certificate into its webhook configurations as the CA.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kyverno-webhook-ca
+  namespace: kyverno
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: kyverno-webhook-ca
+  isCA: true
+  commonName: kyverno-webhook-ca
+  duration: 87600h
+  renewBefore: 8760h
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: kyverno-webhook-selfsigned
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    # Keep the key on renewal: cert-manager doesn't reissue the certificate
+    # below when its CA changes, and a new key would leave it untrusted.
+    rotationPolicy: Never
+  usages:
+    - cert sign
+    - crl sign
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: kyverno-webhook-ca
+  namespace: kyverno
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  ca:
+    secretName: kyverno-webhook-ca
+---
+# Served on :9443. Kyverno reads the Secret on every connection, so a renewal
+# needs no restart.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kyverno-webhook-tls
+  namespace: kyverno
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: kyverno-webhook-tls
+  dnsNames:
+    - kyverno-svc.kyverno.svc
+    - kyverno-svc.kyverno.svc.cluster.local
+  duration: 2160h
+  renewBefore: 720h
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: kyverno-webhook-ca
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  usages:
+    - server auth

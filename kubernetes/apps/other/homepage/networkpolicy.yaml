@@ -249,6 +249,14 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: trivy-system
+            app.kubernetes.io/name: trivy-server
+      toPorts:
+        - ports:
+            - port: "4954"   # /version, for the flaw data age card
+              protocol: TCP
     # Through the Gateway only (site monitors on public names).
     - toEndpoints:
         - matchLabels:

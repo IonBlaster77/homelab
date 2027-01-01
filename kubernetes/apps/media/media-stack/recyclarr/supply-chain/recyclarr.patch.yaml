@@ -9,10 +9,10 @@
 # new version (or drop the patch if upstream is clean) and update `patched` and
 # the manifest in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/recyclarr/recyclarr:9.3.0
-source: registry.jupitertech.net/ghcr/recyclarr/recyclarr:9.3.0@sha256:a6fc5ce8b9597e05d525520812dfc9fad6e589929fc63de714ed3336894601eb
-patched: registry.jupitertech.net/homelab/patched/recyclarr:9.3.0-patched.20261227@sha256:56bdad15811f8f73888b68491eabe75321754ed06a66091da8bcfa127d88268f
-patchedOn: "2026-12-27"
+upstreamImage: ghcr.io/recyclarr/recyclarr:9.4.0
+source: registry.jupitertech.net/ghcr/recyclarr/recyclarr:9.4.0@sha256:0e9c10b044b092ec5e00bd0fc6b0a31e7b9db6c3d107865cb11cd4564d9a8b6d
+patched: registry.jupitertech.net/homelab/patched/recyclarr:9.4.0-patched.20270101@sha256:1f706a5a223f9eafd409d9b73e2894d7600985e43fb82b2c54f8bbce19409fe4
+patchedOn: "2027-01-01"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
 osPatch: {}
 results:

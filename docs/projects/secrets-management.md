@@ -126,7 +126,10 @@ Tested on a temporary local OpenBao 2.7.4 (no TLS, one node, no ESO):
 
 ## Open questions
 
-- An encrypted off-site copy: where?
+- An encrypted off-site copy of the snapshots, for fire or theft: wanted, and
+  where? Optional, and it doesn't hold up any step: OpenBao runs in the cluster,
+  unlocks itself after a restart, and a rebuild uses the NAS snapshot plus the
+  unlock key in Bitwarden.
 - How often is rotation worth an app restart?
 - Certificate login for Postgres instead of passwords, for apps that support it.
 
