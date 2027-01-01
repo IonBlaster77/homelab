@@ -1,0 +1,109 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# NOT DEPLOYED: test a copy first.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/argoproj/argocli:v4.1.8
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/argocli:v4.1.8-patched.20261231b@sha256:9abbbd543bd5498b8873448f92f3852769d8cb9f791318c9959b36fa57d99376
+patchedOn: "2026-12-31"
+patcher: "patch-go: /usr/bin/argo (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/quay/argoproj/argocli:v4.1.8@sha256:320a471e7f87519e45f62e0627da1dcd33cf108def7effacbc816a3ff2ee40e8
+  upstream: registry.jupitertech.net/quay/argoproj/argocli:v4.1.8@sha256:320a471e7f87519e45f62e0627da1dcd33cf108def7effacbc816a3ff2ee40e8
+  binary: /usr/bin/argo
+  repo: https://github.com/argoproj/argo-workflows.git
+  commit: "f35309420c4c81033e1c3eb8c28aa9a18d42d973"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef
+  workdir: /go/src/github.com/argoproj/argo-workflows
+  prepare: |
+    # The web pages are part of the program. Take upstream's own, unchanged, out of
+    # its published program for this release (same pages as in the image).
+    wget -qO /tmp/argo.gz https://github.com/argoproj/argo-workflows/releases/download/v4.1.8/argo-linux-amd64.gz
+    echo "a7932add1d2b5b6f709fb0ac295a9759aab801efe4222ff3cfe53ffbaee7e28e  /tmp/argo.gz" | sha256sum -c -
+    gunzip /tmp/argo.gz
+    mkdir /tmp/pages
+    cat > /tmp/pages/main.go <<'EOF'
+    // Writes the files of an embed.FS variable in a Go program to a folder.
+    package main
+
+    import (
+    	"debug/elf"
+    	"encoding/binary"
+    	"os"
+    	"path/filepath"
+    	"strings"
+    )
+
+    func main() {
+    	f, err := elf.Open(os.Args[1])
+    	check(err)
+    	read := func(addr, n uint64) []byte {
+    		for _, s := range f.Sections {
+    			if s.Type != elf.SHT_NOBITS && s.Addr != 0 && addr >= s.Addr && addr+n <= s.Addr+s.Size {
+    				b := make([]byte, n)
+    				_, err := s.ReadAt(b, int64(addr-s.Addr))
+    				check(err)
+    				return b
+    			}
+    		}
+    		panic("address not found")
+    	}
+    	word := func(addr uint64) uint64 { return binary.LittleEndian.Uint64(read(addr, 8)) }
+    	syms, err := f.Symbols()
+    	check(err)
+    	for _, s := range syms {
+    		if s.Name != os.Args[2] {
+    			continue
+    		}
+    		list := word(s.Value)
+    		first, count := word(list), word(list+8)
+    		for i := uint64(0); i < count; i++ {
+    			e := first + 48*i // name, data (pointer and length each), hash
+    			name := string(read(word(e), word(e+8)))
+    			p := filepath.Join(os.Args[3], name)
+    			if strings.HasSuffix(name, "/") {
+    				check(os.MkdirAll(p, 0o755))
+    				continue
+    			}
+    			var data []byte
+    			if n := word(e + 24); n > 0 {
+    				data = read(word(e+16), n)
+    			}
+    			check(os.MkdirAll(filepath.Dir(p), 0o755))
+    			check(os.WriteFile(p, data, 0o644))
+    		}
+    		return
+    	}
+    	panic("variable not found")
+    }
+
+    func check(err error) {
+    	if err != nil {
+    		panic(err)
+    	}
+    }
+    EOF
+    go run /tmp/pages/main.go /tmp/argo github.com/argoproj/argo-workflows/v4/ui.Embedded ui
+    test -s ui/dist/app/index.html
+    rm -r /tmp/argo /tmp/pages
+  build: |
+    # Upstream builds from a vendor folder that isn't in git.
+    export GOFLAGS=-tags=kubernetes_protomessage_one_more_release
+    go mod vendor
+    go build -ldflags '-X github.com/argoproj/argo-workflows/v4.version=v4.1.8 -X github.com/argoproj/argo-workflows/v4.buildDate=2026-12-18T15:35:30Z -X github.com/argoproj/argo-workflows/v4.gitCommit=f35309420c4c81033e1c3eb8c28aa9a18d42d973 -X github.com/argoproj/argo-workflows/v4.gitTreeState=clean -X github.com/argoproj/argo-workflows/v4.gitTag=v4.1.8 -extldflags -static' -o /tmp/argo ./cmd/argo
+  output: /tmp/argo
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/metric@v1.48.0 go.opentelemetry.io/otel/sdk/metric@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp@v1.48.0
+  test: go test -short -timeout 15m -tags=kubernetes_protomessage_one_more_release ./cmd/argo/... ./server/... ./util/...
+  sourceDateEpoch: "1797608226"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; failing in both: util/sqldb, util/telemetry"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 1, fixableAnySeverity: 13}
+  after: {fixable: 0, unfixed: 1, fixableAnySeverity: 0}

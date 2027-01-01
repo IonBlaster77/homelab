@@ -68,9 +68,12 @@ controller:
           type: RuntimeDefault
   # MS-17: pinned by digest; renovate.json groups it with the chart.
   image:
-    registry: quay.io
-    repository: argoproj/workflow-controller
-    tag: "v4.1.8@sha256:87c01c73eb277bc16cf84ce24e3acbbbbaa16aa32be614ecad4bc2f8de803e51"
+    # Our patched copy (supply-chain/workflow-controller.patch.yaml), for OpenTelemetry fixes.
+    # Rollback: quay.io argoproj/workflow-controller
+    # v4.1.8@sha256:87c01c73eb277bc16cf84ce24e3acbbbbaa16aa32be614ecad4bc2f8de803e51
+    registry: ghcr.io
+    repository: ionblaster77/patched/workflow-controller
+    tag: "v4.1.8-patched.20261231@sha256:6d0de25b637766c9dcdf9a341f8c8b23156cab7a3898806325a7b094899796e5"
   # Hard cap on concurrently-running workflows. Deliberately low until
   # the two extra nodes land (task #34): cluster CPU requests already
   # sit at 45-63% per node with limits overcommitted, and a Kaniko build
@@ -113,9 +116,12 @@ server:
         - ALL
   # MS-17: pinned by digest; renovate.json groups it with the chart.
   image:
-    registry: quay.io
-    repository: argoproj/argocli
-    tag: "v4.1.8@sha256:320a471e7f87519e45f62e0627da1dcd33cf108def7effacbc816a3ff2ee40e8"
+    # Our patched copy (supply-chain/argocli.patch.yaml), for OpenTelemetry fixes.
+    # Rollback: quay.io argoproj/argocli
+    # v4.1.8@sha256:320a471e7f87519e45f62e0627da1dcd33cf108def7effacbc816a3ff2ee40e8
+    registry: ghcr.io
+    repository: ionblaster77/patched/argocli
+    tag: "v4.1.8-patched.20261231b@sha256:9abbbd543bd5498b8873448f92f3852769d8cb9f791318c9959b36fa57d99376"
   enabled: true
   # `server` auth mode = the UI talks to Kubernetes as the server's own
   # ServiceAccount, with no per-user login. Acceptable only because
