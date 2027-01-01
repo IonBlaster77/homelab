@@ -13,7 +13,7 @@ upstreamImage: docker.io/khak1s/arr-dashboard:2.25.4
 sourceProxy: registry.jupitertech.net/dockerhub
 upstreamDigest: sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
 source: registry.jupitertech.net/dockerhub/khak1s/arr-dashboard:2.25.4@sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
-patched: registry.jupitertech.net/homelab/patched/arr-dashboard:2.25.4-patched.20270102
+patched: registry.jupitertech.net/homelab/patched/arr-dashboard:2.25.4-patched.20270102@sha256:93ae31cafbcba585b4f027aed424ac2e4b0b343b4968cb098b09eb40a0e6a406
 patchedOn: "2027-01-02"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then node-libs/Dockerfile"
 osPatch: {}

@@ -7,7 +7,7 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/nesquena/hermes-webui:0.52.808
 source: registry.jupitertech.net/ghcr/nesquena/hermes-webui:0.52.808@sha256:ffb8a0e6a3c9c7d5897b347ad80c7b0c8ccba53c925ca6476d4e53fb2a892365
-patched: registry.jupitertech.net/homelab/patched/hermes-webui:0.52.808-patched.20270102
+patched: registry.jupitertech.net/homelab/patched/hermes-webui:0.52.808-patched.20270102@sha256:a715c42bab2b8b3055ab00e2862b32f01c834496b1b9ac6682f466a8aa18ed84
 patchedOn: "2027-01-02"
 patcher: "patch-go.sh github"
 build: {context: webui-pip}

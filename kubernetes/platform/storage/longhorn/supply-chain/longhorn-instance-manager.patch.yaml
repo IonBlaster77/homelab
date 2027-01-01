@@ -9,12 +9,12 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: longhornio/longhorn-instance-manager:v1.13.1
 source: registry.jupitertech.net/dockerhub/longhornio/longhorn-instance-manager:v1.13.1@sha256:3525ad5b64c8de32d8d2f72a0660884140c4ea21adc0a6913f910cb7ae0475ce
-patched: registry.jupitertech.net/homelab/patched/longhorn-instance-manager:v1.13.1-patched.20270102
+patched: registry.jupitertech.net/homelab/patched/longhorn-instance-manager:v1.13.1-patched.20270102@sha256:43c054e2291589ebc9702693dba041aa9c7b73062c52cb5f5691834b74fbf7f6
 patchedOn: "2027-01-02"
 patcher: "patch-go.sh github"
 build: {context: suse-updates}
 results:
   # Critical/High, Trivy 0.77.0, upstream's image against ours.
-  before: {fixable: 18}
+  before: {fixable: 22}
   after: {fixable: 1}
 check: "Room on every node for a second instance manager (474m CPU; its priority evicts other pods). Then a throwaway volume: attach, write, snapshot, resize, rebuild a copy, back up, detach and reattach with the data unchanged"
