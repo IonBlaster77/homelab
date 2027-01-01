@@ -15,9 +15,13 @@ automountServiceAccountToken: true
 # were retired. If Trivy shows fixable findings again, patch-go them as
 # docs/projects/image-patching.md describes ("Go programs"), and run them
 # from GHCR so they start while Harbor is down.
+# 2027-01-01: the controller is ours again (OpenTelemetry findings).
 image:
-  repository: quay.io/jetstack/cert-manager-controller
-  tag: "v1.22.0@sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802"
+  # Our patched copy (supply-chain/cert-manager-controller.patch.yaml).
+  # Rollback: quay.io/jetstack/cert-manager-controller
+  # v1.22.0@sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802
+  repository: ghcr.io/ionblaster77/patched/cert-manager-controller
+  tag: "v1.22.0-patched.20261231@sha256:20950b11148d983341c94e7af2f74abfb61a99d19c86dca36f67c2bd37a99f0e"
 startupapicheck:
   # A hook Job after every sync that asks the Kubernetes API whether
   # cert-manager answers (MS-14, MS-03).
