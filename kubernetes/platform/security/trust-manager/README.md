@@ -39,6 +39,8 @@ names, and CNPG's `host` and `uri` keys use one (`fqdn-uri` doesn't).
 | libpq (psql, psycopg2) | `PGSSLMODE=verify-full`, `PGSSLROOTCERT=<mount>/ca.crt` | Bazarr, Kea's schema step |
 | Kea | `"ssl-mode": "verify-full"`, `"trust-anchor"` | Kea |
 | Grafana | `ssl_mode: verify-full`, `ca_cert_path` | Grafana |
+| Radarr, Prowlarr (Npgsql) | `<APP>__POSTGRES__MAINDBCONNECTIONSTRING` and `LOGDBCONNECTIONSTRING` with `SSL Mode=VerifyFull;Root Certificate=<mount>/ca.crt`; remove the separate `HOST` and other settings | Radarr, Prowlarr |
+| Seerr | `DB_USE_SSL=true`, `DB_SSL_CA_FILE` | Seerr |
 | Node and Bun (`pg`, `postgres.js`) | `?sslmode=verify-full` on the URL, `NODE_EXTRA_CA_CERTS=<mount>/ca.crt` | Streamystats, arr-dashboard |
 
 Don't put `sslrootcert` in a `postgres.js` URL: it sends the setting to the
