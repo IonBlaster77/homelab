@@ -2,7 +2,9 @@
 #
 # Would Kyverno refuse any of this? Runs the repo's own Kyverno policies
 # against every rendered app (from render-apps.sh), before the merge instead of
-# at the Argo CD sync.
+# at the Argo CD sync. Also runs the policies' own tests (every kyverno-test.yaml
+# under kubernetes/), so an edit that stops a rule refusing what it should, or
+# makes it refuse something good, fails too.
 #
 # Nothing about the policies is listed here. It all comes from the rendered
 # Kyverno app, so a PR that adds a policy, an exception, or switches a policy
@@ -13,11 +15,12 @@
 #   skipped          the webhook namespaceSelector in Kyverno's ConfigMap
 #   namespaces
 #   CLI version      the admission controller's image tag
+#   tests            every kyverno-test.yaml, found by name
 #
-# Fails (exit 1) on a Deny violation, and whenever it can't be sure: an app
-# that didn't render, a policy that doesn't compile, a policy kind or namespace
-# selector it doesn't know. The CLI ignores what it can't use, so those are
-# checked here.
+# Fails (exit 1) on a Deny violation, a failed policy test, and whenever it
+# can't be sure: an app that didn't render, a policy that doesn't compile, a
+# policy kind or namespace selector it doesn't know. The CLI ignores what it
+# can't use, so those are checked here.
 #
 # Not covered: policies that look things up in the live cluster (resource.List
 # or Get, today MS-10) or match a custom kind whose CRD no app renders (both are
@@ -127,6 +130,32 @@ if [ -z "${KYVERNO:-}" ]; then
   KYVERNO="$W/kyverno"
 fi
 
+# --- The policies' own tests: do they still refuse the bad fixtures and accept
+# the good ones? The CLI quietly drops an expected result whose fixture doesn't
+# exist, so the number it ran has to match the number written down.
+find "$ROOT/kubernetes" -name kyverno-test.yaml -print0 | xargs -0r yq -o=json -I=0 '.' > "$W/tests.jsonl" 2> "$W/err" \
+  || die "cannot read the policy tests: $(head -c 300 "$W/err")"
+want=$(jq -s '[.[].results[]? | .resources | length] | add // 0' "$W/tests.jsonl") || die "cannot count the policy tests"
+tests_ok=true
+"$KYVERNO" test "$ROOT/kubernetes" --require-tests --fail-only --remove-color -o json > "$W/tests.out" 2> "$W/tests.err" || tests_ok=false
+ran=$(sed -n 's/^Test Summary: [0-9]* out of \([0-9]*\) tests failed$/\1/p' "$W/tests.out")
+# The JSON lists sit between progress lines; only failures are in them.
+sed -n '/^\[$/,/^\]$/p' "$W/tests.out" | jq -r '.[] | "`\(.POLICY)`, fixture `\(.RESOURCE)`: \(.REASON)"' > "$W/tests.bad" 2> /dev/null
+if $tests_ok && [ "$ran" != "$want" ]; then
+  tests_ok=false
+  echo "$want results are expected but only ${ran:-0} were checked: a kyverno-test.yaml names a fixture or kind that isn't in its resources" > "$W/tests.bad"
+elif ! $tests_ok && [ ! -s "$W/tests.bad" ]; then
+  # It stopped before running them (a missing policy file, broken YAML).
+  { cat "$W/tests.err"; sed -n '/^Test errors:/,$p' "$W/tests.out"; } | tr '\n' ' ' | tr -s ' ' | cut -c1-500 > "$W/tests.bad"
+fi
+# Blocking policies of our own without both a passing and a failing fixture.
+git -C "$ROOT" grep -lE '^kind: (Namespaced)?ValidatingPolicy$' -- 'kubernetes/*.yaml' | (cd "$ROOT" && xargs -r yq -N '.metadata.name') > "$W/ours"
+jq -r --rawfile ours "$W/ours" --slurpfile t "$W/tests.jsonl" '
+  .metadata.name as $n
+  | select(($n | IN($ours | split("\n")[])) and ((.spec.validationActions // ["Deny"]) | index("Deny")))
+  | select([$t[].results[]? | select(.policy == $n) | .result] | (index("pass") and index("fail")) | not) | $n' \
+  "$W/policies.jsonl" > "$W/untested"
+
 # --- Run it on everything the webhook would see.
 jq -c --argjson skip "$skip" '
   (if .o.kind == "Namespace" then .o.metadata.name else .o.metadata.namespace end) as $ns
@@ -164,6 +193,7 @@ denies=$(jq -s 'map(select((.spec.validationActions // ["Deny"]) | index("Deny")
 blocked=$(jq -s 'map(select(.deny)) | length' "$W/bad.jsonl")
 audited=$(jq -s 'map(select(.deny | not)) | length' "$W/bad.jsonl")
 
+$tests_ok || sed 's/^/::error title=Kyverno policy test failed::/' "$W/tests.bad"
 jq -r 'select(.deny) | "::error title=Kyverno would refuse this (\(.policy))::\(.app): \(.object): \(.message)"' "$W/bad.jsonl"
 {
   echo "### Kyverno policies"
@@ -177,6 +207,20 @@ jq -r 'select(.deny) | "::error title=Kyverno would refuse this (\(.policy))::\(
     echo "Fix the manifest, or add an exception in \`kubernetes/platform/security/kyverno/exceptions/\`."
   else
     echo "✅ Nothing breaks the $denies blocking policies ($(wc -l < "$W/checked.jsonl") objects checked)."
+  fi
+  echo
+  if $tests_ok; then
+    echo "✅ All $ran policy tests pass."
+  else
+    echo "❌ The policy tests failed, so a rule no longer does what its tests say:"
+    echo
+    sed 's/^/- /' "$W/tests.bad" | head -40
+    echo
+    echo "Fix the policy, or its \`kyverno-test.yaml\` if the change is intended."
+  fi
+  if [ -s "$W/untested" ]; then
+    echo
+    echo "Blocking policies without both a passing and a failing test: $(sed 's/.*/`&`/' "$W/untested" | paste -sd' ')"
   fi
   if [ "$audited" -gt 0 ]; then
     echo
@@ -197,5 +241,5 @@ jq -r 'select(.deny) | "::error title=Kyverno would refuse this (\(.policy))::\(
 } > "$W/report.md"
 cat "$W/report.md" > "$REPORT"
 cat "$W/report.md"
-echo "Kyverno $version: $total policies ($denies blocking), $(wc -l < "$W/exceptions.jsonl") exceptions, $blocked blocked, $audited report-only"
-[ "$blocked" -eq 0 ]
+echo "Kyverno $version: $total policies ($denies blocking), $(wc -l < "$W/exceptions.jsonl") exceptions, $blocked blocked, $audited report-only, $want tests ($($tests_ok && echo passed || echo FAILED))"
+[ "$blocked" -eq 0 ] && $tests_ok
