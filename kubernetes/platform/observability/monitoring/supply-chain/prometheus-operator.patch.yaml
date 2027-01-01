@@ -1,0 +1,41 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# NOT DEPLOYED: test a copy first.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: quay.io/prometheus-operator/prometheus-operator:v0.96.0
+sourceProxy: registry.jupitertech.net/quay
+patched: registry.jupitertech.net/homelab/patched/prometheus-operator:v0.96.0-patched.20261231@sha256:71f960fa58a6b7a5976cecc4f14ec9db01a60b3b5599c4374e0027080943debb
+patchedOn: "2026-12-31"
+patcher: "patch-go: /bin/operator (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/quay/prometheus-operator/prometheus-operator:v0.96.0@sha256:a723905fc35f36f63aad2cfbf2487d284fc0f5250ab64995581798a4750aabb0
+  upstream: registry.jupitertech.net/quay/prometheus-operator/prometheus-operator:v0.96.0@sha256:a723905fc35f36f63aad2cfbf2487d284fc0f5250ab64995581798a4750aabb0
+  binary: /bin/operator
+  repo: https://github.com/prometheus-operator/prometheus-operator.git
+  commit: "58a89e91664749654874a06d26cb654755efb48e"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /workspace
+  prepare: |
+    # Go stamps the tag and commit into the program.
+    git init -q .
+    git fetch -q --no-tags --depth 1 https://github.com/prometheus-operator/prometheus-operator.git refs/tags/v0.96.0:refs/tags/v0.96.0
+    test "$(git rev-parse 'v0.96.0^{commit}')" = 58a89e91664749654874a06d26cb654755efb48e
+    git reset -q 58a89e91664749654874a06d26cb654755efb48e
+  build: |
+    go build -ldflags="-s -X github.com/prometheus/common/version.Revision=58a89e9 -X github.com/prometheus/common/version.BuildUser= -X github.com/prometheus/common/version.BuildDate=20261214-14:02:57 -X github.com/prometheus/common/version.Branch= -X github.com/prometheus/common/version.Version=0.96.0" -o /tmp/operator ./cmd/operator/
+  output: /tmp/operator
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0
+  test: go test -short -timeout 15m ./cmd/... ./internal/... ./pkg/...
+  sourceDateEpoch: "1797257072"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 0, fixableAnySeverity: 7}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}

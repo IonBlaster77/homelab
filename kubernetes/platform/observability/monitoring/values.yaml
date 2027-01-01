@@ -166,9 +166,12 @@ prometheusOperator:
   # Renovate updates both; renovate.json groups them with the chart).
   # Prometheus and Alertmanager are pinned the same way further down.
   image:
-    registry: quay.io
-    repository: prometheus-operator/prometheus-operator
-    tag: "v0.96.0@sha256:a723905fc35f36f63aad2cfbf2487d284fc0f5250ab64995581798a4750aabb0"
+    # Our patched copy (supply-chain/prometheus-operator.patch.yaml), for OpenTelemetry fixes.
+    # Rollback: quay.io prometheus-operator/prometheus-operator
+    # v0.96.0@sha256:a723905fc35f36f63aad2cfbf2487d284fc0f5250ab64995581798a4750aabb0
+    registry: ghcr.io
+    repository: ionblaster77/patched/prometheus-operator
+    tag: "v0.96.0-patched.20261231@sha256:71f960fa58a6b7a5976cecc4f14ec9db01a60b3b5599c4374e0027080943debb"
   # The operator checks PrometheusRules before they are saved. cert-manager
   # makes that webhook's certificate, instead of the chart's two hook Jobs
   # (they can't meet MS-14). Our own issuer, because the CA the chart would
