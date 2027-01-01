@@ -3,7 +3,7 @@ import { clsx, type ClassValue } from "clsx";
 import { Globe, House, Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
-import type { Exposure, Priority, Severity } from "./api";
+import type { ActionGroup, Exposure, Priority, Severity } from "./api";
 
 export const cn = (...v: ClassValue[]) => twMerge(clsx(v));
 
@@ -37,8 +37,25 @@ export const SEVERITY_INFO: Record<Severity, { color: string; text: string; shor
   LOW: { color: "var(--color-sev-low)", text: "text-sev-low", short: "Low" },
   UNKNOWN: { color: "var(--color-sev-unknown)", text: "text-sev-unknown", short: "Unk" },
 };
-export const SEVERITIES: Severity[] = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"];
-export const PRIORITIES: Priority[] = ["P1", "P2", "P3", "P4"];
+
+export const GROUP_INFO: Record<ActionGroup, { label: string; short: string; text: string; color: string; hint: string }> = {
+  update: { label: "Update now", short: "Update", text: "text-ok", color: "var(--color-ok)", hint: "A newer image is out. Not checked: whether it contains the fix." },
+  rebuild: { label: "Rebuild ourselves", short: "Rebuild", text: "text-accent", color: "var(--color-accent)", hint: "A fixed package is out, but no newer image." },
+  waiting: { label: "Waiting upstream", short: "Waiting", text: "text-muted", color: "var(--color-sev-low)", hint: "A fix is out, but something else must be released first." },
+  none: { label: "No fix yet", short: "No fix", text: "text-faint", color: "var(--color-p4)", hint: "Nobody has published a fixed version." },
+};
+
+/** `of`: images in this group out of all images with the flaw. */
+export function GroupBadge({ g, of }: { g: ActionGroup; of?: [number, number] }) {
+  const i = GROUP_INFO[g];
+  return (
+    <span title={i.hint} className={cn("inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap", i.text)}>
+      <span className="size-2 shrink-0 rounded-sm" style={{ background: i.color }} />
+      {i.label}
+      {of && of[0] < of[1] && <span className="tabular font-normal text-faint">{`${of[0]} of ${of[1]}`}</span>}
+    </span>
+  );
+}
 
 export function PriorityBadge({ p, long }: { p: Priority; long?: boolean }) {
   const i = PRIORITY_INFO[p];

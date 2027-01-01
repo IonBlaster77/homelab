@@ -29,8 +29,6 @@ export interface FindingRow {
   dueAt: string | null;
   overdueDays: number | null;
   ageDays: number;
-  /** A newer image is out and nothing holds it back. */
-  inControl: boolean;
   group: ActionGroup;
   hold: Hold | null;
 }
@@ -43,7 +41,6 @@ export interface Summary {
   kev: number;
   kevRansomware: number;
   fixable: number;
-  inControl: number;
   byGroup: Partial<Record<ActionGroup, number>>;
   overdue: number;
   dueSoon: number;

@@ -21,6 +21,7 @@ src/collector/priority.ts  P1-P4 rule and SLA days (pure), open-finding counts
 test/                     node:test against PGlite (real Postgres, in-process)
 src/api/main.ts           API + web server (Hono): read-only GET routes, strict CSP, serves web/dist
 src/api/security.ts       Security tab queries (priority from collector/priority.ts)
+web/src/lib/findings.ts   Security page rules: one row per flaw, "Patch these first", "Highest risk" (pure, unit-tested)
 web/                      UI: Vite + React + Tailwind, TanStack Router/Query/Virtual, ECharts
 ```
 
