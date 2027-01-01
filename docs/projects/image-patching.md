@@ -24,9 +24,11 @@ and roll back with a git revert if anything breaks.
      BuildKit, as one extra layer; user, entrypoint and app files stay as
      upstream built them;
    - pushes `registry.jupitertech.net/homelab/patched/<name>:<tag>-patched.<YYYYMMDD>`;
-   - a verify step rescans both and prints before/after Critical/High, any
-     finding that is new in the patched image (must be none) and the package
-     changes.
+   - a verify step rescans both and prints before/after counts, any finding
+     that is new in the patched image (must be none), every fixable finding
+     still left at any severity, and the package changes. On GitHub the
+     leftovers also show on the run's page. Clear them, or say why not in the
+     recipe, before the image goes live: one rollout instead of several.
    Go programs get a second step, a rebuild from source with a newer Go and
    fixed libraries: the `patch-go` template ("Go programs" below).
 3. **Switching an app** is a normal git change of its image reference (pinned
