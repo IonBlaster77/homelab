@@ -97,6 +97,22 @@ serviceAccount:
   create: true
   automountServiceAccountToken: false
 
+# The CA that signs the database's certificate: the internal root, put in
+# every namespace by trust-manager. The driver reads the variable; the init
+# container that migrates the database needs it too.
+deployment:
+  env:
+    - name: PGSSLROOTCERT
+      value: /etc/db-ca/ca.crt
+extraVolumes:
+  - name: db-ca
+    configMap:
+      name: homelab-internal-root
+extraVolumeMounts:
+  - name: db-ca
+    mountPath: /etc/db-ca
+    readOnly: true
+
 gitea:
   # Break-glass local admin (Authentik down). Username and password from the
   # SOPS secret. The chart's default password mode (keepUpdated) re-applies
@@ -149,7 +165,10 @@ gitea:
       HOST: forgejo-db-rw.forgejo.svc.cluster.local:5432
       NAME: forgejo
       USER: forgejo
-      SSL_MODE: disable
+      # Encrypt, and only talk to a server whose certificate comes from our
+      # internal CA (PGSSLROOTCERT below) and matches the name above
+      # (docs/projects/central-ca.md).
+      SSL_MODE: verify-full
     # One S3 store for every non-git storage type (attachments, LFS, avatars,
     # repo avatars, Actions logs and artifacts). Git repositories stay on the
     # volume.
