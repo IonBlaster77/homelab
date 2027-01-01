@@ -40,6 +40,7 @@ names, and CNPG's `host` and `uri` keys use one (`fqdn-uri` doesn't).
 | Synapse | `sslMode: verify-full` in the chart, and `database.args.sslrootcert` under `additional`: the chart sets `system` (public CAs), which refuses ours | Matrix |
 | Matrix Authentication Service | `sslMode: verify-full`, `database.ssl_ca_file` under `additional` | Matrix |
 | Authentik | `sslmode: verify-full`, `sslrootcert` under `authentik.postgresql` | Authentik |
+| Harbor | `database.external.sslmode: verify-full`, `PGSSLROOTCERT` on core, jobservice and exporter (Kustomize patch: the chart has no CA setting for an external database) | Harbor |
 | Forgejo | `SSL_MODE: verify-full`, `PGSSLROOTCERT` | Forgejo |
 | Prisma (its own engine) | `?sslmode=require&sslaccept=strict&sslcert=<mount>/ca.crt` | Langfuse |
 | Kea | `"ssl-mode": "verify-full"`, `"trust-anchor"` | Kea |
