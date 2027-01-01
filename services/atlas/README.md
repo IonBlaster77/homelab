@@ -20,8 +20,12 @@ src/collector/exposure.ts  HTTPRoutes, tunnel rules, LoadBalancers + public DNS 
 src/collector/priority.ts  P1-P4 rule and SLA days (pure), open-finding counts
 test/                     node:test against PGlite (real Postgres, in-process)
 src/api/main.ts           API + web server (Hono): read-only GET routes, strict CSP, serves web/dist
+src/api/home.ts           the start page: Prometheus queries, status and "needs a look" rules (pure, unit-tested)
+src/api/start-page.ts     its settings file (apps, groups, favourites), strictly checked
 src/api/security.ts       Security tab queries (priority from collector/priority.ts)
 web/src/lib/findings.ts   Security page rules: one row per flaw, "Patch these first", "Highest risk" (pure, unit-tested)
+web/src/lib/home.ts       start page rules: headline, search, links (pure, unit-tested)
+web/public/icons/         app logos, 96 px, from homarr-labs/dashboard-icons (Apache-2.0)
 web/                      UI: Vite + React + Tailwind, TanStack Router/Query/Virtual, ECharts
 ```
 

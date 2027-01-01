@@ -15,7 +15,8 @@
 // DB_PASSWORD_FILE, DB_SSL (require|disable, default require), DB_SSL_CA_FILE
 // (verify the server against this CA), HOST (127.0.0.1), PORT (8081),
 // WEB_DIR (web/dist), CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD, INTERNAL_PORT,
-// HOLDS_FILE (the hold list, groups.ts; unset or unreadable = no holds).
+// HOLDS_FILE (the hold list, groups.ts; unset or unreadable = no holds),
+// START_PAGE_FILE (the start page's apps, start-page.ts), PROM_URL (prom.ts).
 //
 // INTERNAL_PORT (unset = off): a second listener for in-cluster callers with
 // no Cloudflare Access token. It serves only GET /internal/top-findings (the
@@ -30,9 +31,12 @@ import { Hono } from "hono";
 import { compress } from "hono/compress";
 import { secureHeaders } from "hono/secure-headers";
 import pg from "pg";
+import { activeAlerts, query, type Sample } from "../collector/prom.ts";
 import { AccessVerifier, tokenFrom, type AccessIdentity } from "./access.ts";
 import { loadHolds } from "./groups.ts";
-import { findingDetail, freshness, liveSince, openFindings, policySummary, topFindings, trend, type OpenFinding } from "./security.ts";
+import { buildHome, QUERIES, type Home, type PromAlert, type Results } from "./home.ts";
+import { exposureByWorkload, findingDetail, freshness, liveSince, openFindings, policySummary, topFindings, trend, type OpenFinding } from "./security.ts";
+import { loadStartPage } from "./start-page.ts";
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
 const url = new URL(process.env.DATABASE_URL);
@@ -71,6 +75,49 @@ async function cachedFindings(): Promise<OpenFinding[]> {
   cache = { at: Date.now(), rows };
   log("open findings loaded", { rows: rows.length, ms: Date.now() - started });
   return rows;
+}
+
+// The start page, shared by everyone looking and built at most every 30 s.
+// One slow or broken source must not take the page down: each is read on its
+// own, and buildHome says what is missing.
+let home: { at: number; value: Promise<Home> } | undefined;
+function cachedHome(): Promise<Home> {
+  if (home && Date.now() - home.at < 30_000) return home.value;
+  const entry = { at: Date.now(), value: readHome() };
+  home = entry;
+  entry.value.catch(() => home === entry && (home = undefined));
+  return entry.value;
+}
+
+async function readHome(): Promise<Home> {
+  const started = Date.now();
+  const failed: string[] = [];
+  const attempt = <T>(what: string, p: Promise<T>): Promise<T | undefined> =>
+    p.catch((e) => {
+      failed.push(`${what}: ${String(e).slice(0, 200)}`);
+      return undefined;
+    });
+  const { page, error: pageError } = loadStartPage(process.env.START_PAGE_FILE);
+  const prom: Results = {};
+  const checks = new Map<string, Sample[]>();
+  const [alertTexts, findings, exposure, fresh] = await Promise.all([
+    attempt("alert texts", activeAlerts<PromAlert>(8000)),
+    attempt("findings", cachedFindings()),
+    attempt("exposure", exposureByWorkload(pool)),
+    attempt("freshness", freshness(pool)),
+    ...(Object.keys(QUERIES) as (keyof typeof QUERIES)[]).map(async (q) => {
+      const rows = await attempt(q, query(QUERIES[q], 8000));
+      if (rows) prom[q] = rows;
+    }),
+    ...page.apps.map(async (a) => {
+      const rows = a.check && (await attempt(`check ${a.name}`, query(a.check, 8000)));
+      if (rows) checks.set(a.name, rows);
+    }),
+  ]);
+  if (failed.length || pageError) log("start page incomplete", { failed, pageError });
+  const ms = Date.now() - started;
+  if (ms > 3000) log("start page slow", { ms });
+  return buildHome({ page, pageError, prom, alertTexts, checks, findings, exposure: exposure ?? new Map(), trivyDatabase: fresh?.database ?? null, collector: fresh?.collector ?? null });
 }
 
 const host = process.env.HOST ?? "127.0.0.1";
@@ -130,6 +177,11 @@ if (access) {
 app.use("/api/*", compress());
 
 app.get("/api/me", (c) => c.json({ email: c.get("identity")?.email ?? null }));
+
+app.get("/api/home", async (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json(await cachedHome());
+});
 
 // The table's columns only (titles, sightings etc. come from the detail
 // endpoint): keeps 17k rows at a few MB before gzip.

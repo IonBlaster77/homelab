@@ -70,6 +70,9 @@ spec:
             # Images waiting on an upstream release (configmap-holds.yaml).
             - name: HOLDS_FILE
               value: /config/holds/holds.json
+            # The start page's apps and favourites (configmap-start-page.yaml).
+            - name: START_PAGE_FILE
+              value: /config/start-page/start-page.json
           ports:
             - name: http
               containerPort: 8081
@@ -96,6 +99,9 @@ spec:
             # The whole directory, not a subPath: edits reach the running pod.
             - name: holds
               mountPath: /config/holds
+              readOnly: true
+            - name: start-page
+              mountPath: /config/start-page
               readOnly: true
           resources:
             requests:
@@ -125,6 +131,9 @@ spec:
         - name: holds
           configMap:
             name: atlas-holds
+        - name: start-page
+          configMap:
+            name: atlas-start-page
 ---
 apiVersion: v1
 kind: Service

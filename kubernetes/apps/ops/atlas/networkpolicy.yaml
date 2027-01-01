@@ -124,8 +124,10 @@ spec:
               protocol: TCP
 ---
 # The web/API: in from the Cilium Gateway only (reserved `ingress` identity,
-# container port), out to atlas-db (atlas-allow-intra-namespace) and to
-# Cloudflare Access for its token-signing keys. Nothing else.
+# container port), out to atlas-db (atlas-allow-intra-namespace), to
+# Cloudflare Access for its token-signing keys, and to Prometheus for the
+# start page's live status: two read-only paths, nothing else of its API.
+# (Cilium matches `path` against the whole request path, query string included.)
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -159,6 +161,20 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: '/api/v1/query\?.*'
+              - method: GET
+                path: /api/v1/alerts
 ---
 # atlas-db: the CloudNativePG operator manages it; its instance manager talks
 # to the Kubernetes API; the Barman Cloud sidecar uploads to RustFS;

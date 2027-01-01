@@ -7,14 +7,21 @@ export interface Sample {
   value: [number, string];
 }
 
-export async function query(expr: string): Promise<Sample[]> {
+export async function query(expr: string, timeoutMs = 120_000): Promise<Sample[]> {
   const url = new URL(PROM + "/api/v1/query");
   url.searchParams.set("query", expr);
-  const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+  const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`Prometheus query failed: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
   const body = (await res.json()) as { status: string; data: { result: Sample[] }; error?: string };
   if (body.status !== "success") throw new Error(`Prometheus query failed: ${body.error}`);
   return body.data.result;
+}
+
+/** Every active alert with its texts, which the ALERTS metric leaves out. */
+export async function activeAlerts<T>(timeoutMs: number): Promise<T[]> {
+  const res = await fetch(PROM + "/api/v1/alerts", { signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error(`Prometheus alerts failed: HTTP ${res.status}`);
+  return ((await res.json()) as { data: { alerts: T[] } }).data.alerts;
 }
 
 /** Trivy sometimes sends the tag as a full reference (docker.io/x/y:1.2.3). */

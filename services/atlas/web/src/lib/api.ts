@@ -111,6 +111,41 @@ export interface FindingDetail {
   action: { group: ActionGroup; hold: Hold | null; dueAt: string | null; overdueDays: number | null } | null;
 }
 
+export type Status = "ok" | "down" | "parked" | "unknown";
+export interface HomeApp {
+  name: string;
+  about: string;
+  group: string;
+  icon: string;
+  url: string;
+  favourite: boolean;
+  status: Status;
+  statusText: string;
+  version: string | null;
+  homeOnly: boolean;
+  workload: string | null;
+  argo: string | null;
+  findings: { open: number; p1p2: number; fix: number } | null;
+}
+export interface HealthLine {
+  key: "nodes" | "volumes" | "databases" | "backups" | "network";
+  level: "ok" | "warn" | "bad" | "unknown";
+  title: string;
+  text: string;
+}
+/** The start page (src/api/home.ts). */
+export interface Home {
+  at: string;
+  attention: { level: "bad" | "warn"; title: string; text: string; link: string | null }[];
+  apps: HomeApp[];
+  groups: string[];
+  background: { name: string; namespace: string; want: number; ready: number }[];
+  health: HealthLine[];
+  nodes: { name: string; ready: boolean; controlPlane: boolean; cpu: number | null; memory: number | null; disk: number | null; temperature: number | null }[];
+  security: { kev: number; p2: number; overdue: number; fix: number; update: number; rebuild: number; waiting: number } | null;
+  renewal: { item: string; days: number } | null;
+}
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
@@ -118,6 +153,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const api = {
+  home: () => get<Home>("/api/home"),
   summary: () => get<Summary>("/api/security/summary"),
   findings: () => get<FindingRow[]>("/api/security/findings"),
   trend: (days: number) => get<{ points: TrendPoint[]; liveSince: string | null }>(`/api/security/trend?days=${days}`),

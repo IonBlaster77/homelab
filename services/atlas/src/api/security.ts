@@ -95,6 +95,12 @@ export async function openFindings(pool: Pool, holds: Hold[] = [], now = new Dat
   });
 }
 
+/** namespace/Kind/name -> how far it can be reached. Unlisted = inside the cluster only. */
+export async function exposureByWorkload(pool: Pool): Promise<Map<string, string>> {
+  const { rows } = await pool.query("select namespace, workload_kind, workload_name, exposure from workload_exposure where active");
+  return new Map(rows.map((r) => [`${r.namespace}/${r.workload_kind}/${r.workload_name}`, r.exposure as string]));
+}
+
 export interface TrendPoint {
   day: string;
   open: Record<string, number>;

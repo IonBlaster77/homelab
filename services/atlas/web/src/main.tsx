@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, createRoute, createRouter, redirect, RouterProvider } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { NAV } from "./components/nav";
 import { Placeholder, Shell } from "./components/Shell";
 import "./index.css";
 import { CAN_FIX } from "./lib/findings";
+import { HomePage } from "./pages/Home";
 import { SecurityPage, type SecuritySearch } from "./pages/Security";
 
 const queryClient = new QueryClient({
@@ -16,13 +18,7 @@ const queryClient = new QueryClient({
 });
 
 const root = createRootRoute({ component: Shell });
-const index = createRoute({
-  getParentRoute: () => root,
-  path: "/",
-  beforeLoad: () => {
-    throw redirect({ to: "/security" });
-  },
-});
+const index = createRoute({ getParentRoute: () => root, path: "/", component: HomePage });
 const security = createRoute({
   getParentRoute: () => root,
   path: "/security",
@@ -39,8 +35,8 @@ const security = createRoute({
     f: typeof s.f === "number" ? s.f : typeof s.f === "string" && /^\d+$/.test(s.f) ? Number(s.f) : undefined,
   }),
 });
-const placeholders = ["hardware", "network", "data", "inventory", "risks", "compliance"].map((p) =>
-  createRoute({ getParentRoute: () => root, path: `/${p}`, component: () => <Placeholder title={p[0]!.toUpperCase() + p.slice(1)} /> }),
+const placeholders = NAV.filter((n) => !n.ready).map((n) =>
+  createRoute({ getParentRoute: () => root, path: n.to, component: () => <Placeholder title={n.label} /> }),
 );
 
 const router = createRouter({ routeTree: root.addChildren([index, security, ...placeholders]), defaultPreload: "intent" });
