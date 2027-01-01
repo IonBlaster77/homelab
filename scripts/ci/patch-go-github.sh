@@ -210,5 +210,9 @@ for i in "${!stages[@]}"; do
   prev=$target@$(pushed_digest "$target")
 done
 echo "image: $prev"
+# What the last step's scan still finds, where it can't be missed: on the run's page
+left=$(sed -n '/^--- fixable findings left in target/,/^---.*changed/{/^[A-Z]*|fixable|/p}' "$out/${#stages[@]}-$s.log")
+if [ -n "$left" ]; then echo "::warning::$(wc -l <<<"$left") fixable finding(s) left: fix them before this image goes live, or say why not in the recipe"; fi
+{ echo "### ${patched##*/}"; echo "Fixable findings left, any severity:"; echo '```'; echo "${left:-none}"; echo '```'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "${patched#localhost:5000/}" > "$out/name"
 echo "${prev##*@}" > "$out/digest"

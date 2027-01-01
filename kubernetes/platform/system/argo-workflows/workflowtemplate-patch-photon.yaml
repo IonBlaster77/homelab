@@ -225,17 +225,19 @@ spec:
               for which in source target; do
                 if [ $which = source ]; then set -- "$SOURCE"; else set -- --input /work/out.tar; fi
                 trivy image -q --scanners vuln --severity CRITICAL,HIGH --platform linux/amd64 --timeout 20m \
-                  -f template --template @/tpl/findings.tpl "$@" | grep . | sort -u > /work/$which.txt || true
+                  -f template --template @/tpl/findings.tpl "$@" > /work/raw
+                grep . /work/raw | sort -u > /work/$which.txt || true
                 trivy image -q --scanners vuln --platform linux/amd64 --timeout 20m --ignore-unfixed \
-                  -f template --template @/tpl/findings.tpl "$@" | grep . | sort -u > /work/$which.any || true
+                  -f template --template @/tpl/findings.tpl "$@" > /work/raw
+                grep . /work/raw | sort -u > /work/$which.any || true
               done
               for which in source target; do
                 echo "$which: fixable C/H $(grep -c '|fixable|' /work/$which.txt || true), unfixed C/H $(grep -c '|unfixed|' /work/$which.txt || true), fixable any severity $(grep -c . /work/$which.any || true)"
               done
               echo "--- C/H findings in target that are not in source (must be empty):"
               comm -13 /work/source.txt /work/target.txt | tee /work/new.txt
-              echo "--- fixable C/H left in target:"
-              grep '|fixable|' /work/target.txt || echo "(none)"
+              echo "--- fixable findings left in target, any severity:"
+              grep . /work/target.any || echo "(none)"
               if grep -q . /work/new.txt; then echo "NEW FINDINGS: not pushing"; exit 1; fi
           env:
             - {name: HOME, value: /work}
