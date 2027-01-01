@@ -1,0 +1,44 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# NOT DEPLOYED: test a copy first.
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/cloudflare/cloudflared:2026.12.2
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/cloudflared:2026.12.2-patched.20261231@sha256:809d80364dc3637c3157e3c6ac566086f098e6ffe7826d50db8b2474c9613c56
+patchedOn: "2026-12-31"
+patcher: "patch-go: /usr/local/bin/cloudflared (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/dockerhub/cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+  upstream: registry.jupitertech.net/dockerhub/cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+  binary: /usr/local/bin/cloudflared
+  repo: https://github.com/cloudflare/cloudflared.git
+  commit: "73fc76dfd2d2af8e9714d0b31fbb81b95e4f40df"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /go/src/github.com/cloudflare/cloudflared
+  prepare: |
+    # Upstream builds with its own small change to Go's TLS library.
+    (cd "$(go env GOROOT)" && git apply /go/src/github.com/cloudflare/cloudflared/.ci/patches/go-1.27.5-tls-no-sig-algs-cert.patch)
+    # Go stamps the commit into the program.
+    git init -q .
+    git fetch -q --no-tags --depth 1 https://github.com/cloudflare/cloudflared.git 73fc76dfd2d2af8e9714d0b31fbb81b95e4f40df
+    git reset -q 73fc76dfd2d2af8e9714d0b31fbb81b95e4f40df
+    # Upstream's tree had an extra file, so its stamp says "+dirty".
+    touch untracked-as-upstream
+  build: |
+    go build -mod=readonly -ldflags='-X "main.Version=2026.12.2" -X "main.BuildTime=2026-12-17-17:31 UTC" -X "github.com/cloudflare/cloudflared/metrics.Runtime=virtual" ' -o /tmp/cloudflared github.com/cloudflare/cloudflared/cmd/cloudflared
+  output: /tmp/cloudflared
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0
+  test: go test -short -timeout 15m ./...
+  sourceDateEpoch: "1797528779"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build; failing in both: cloudflared/ingress"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 1, fixableAnySeverity: 1}
+  after: {fixable: 0, unfixed: 1, fixableAnySeverity: 0}
