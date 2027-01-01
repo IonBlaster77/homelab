@@ -8,14 +8,15 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/linuxserver/prowlarr:3.2.1.5871-ls175
 source: registry.jupitertech.net/ghcr/linuxserver/prowlarr:3.2.1.5871-ls175@sha256:1e7ebf860496bf38d1fd2886a8589ec13b833f56f41e5a02f2ced826292673ae
-patched: registry.jupitertech.net/homelab/patched/prowlarr:3.2.1.5871-ls175-patched.20261230@sha256:88447aae2293a9c556e443c9de31423dd8af922f2c8282f56b0c1486250726e1
-patchedOn: "2026-12-30"
-patcher: "the folder below, on GitHub"
+patched: registry.jupitertech.net/homelab/patched/prowlarr:3.2.1.5871-ls175-patched.20270101@sha256:5ac216cd4361fb774d430b815e7398854893d7d7d1f3f50d90ffb97a606fe026
+patchedOn: "2027-01-01"
+patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
+osPatch: {}
 build:
   context: yamldotnet
 results:
   # Fixable Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
-  before: {fixable: 1}
+  before: {fixable: 3}
   after: {fixable: 0}
   remaining: "none"
 check: "UI and /ping answer; indexer definitions load (they are YAML); an indexer search works"
