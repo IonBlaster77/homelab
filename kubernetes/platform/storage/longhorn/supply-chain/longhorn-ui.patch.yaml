@@ -13,8 +13,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: longhornio/longhorn-ui:v1.13.1
 source: registry.jupitertech.net/dockerhub/longhornio/longhorn-ui:v1.13.1@sha256:9fd7f90c9fbd2720b7ca8787833a10199271edae51b2cb4c8efd8e45daa87c97
-patched: registry.jupitertech.net/homelab/patched/longhorn-ui:v1.13.1-patched.20261227@sha256:632ed27928494bc7a8de5926a749047d8f82ee99f1e0a13d91aec89852c2a0d0
-patchedOn: "2026-12-27"
+patched: registry.jupitertech.net/homelab/patched/longhorn-ui:v1.13.1-patched.20270102
+patchedOn: "2027-01-02"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
 osPatch: {}
 results:
