@@ -1,0 +1,48 @@
+# Our patched copy of this third-party image: its Go program rebuilt from source
+# with newer libraries (patch-go). How it works, how to re-patch and the rules:
+# docs/projects/image-patching.md.
+# Not a Kubernetes manifest (not listed in kustomization.yaml).
+# One of Longhorn's storage helpers. Set in values.yaml (image.csi.provisioner);
+# Longhorn's driver deployer then recreates the Deployment.
+# Rollback: remove image.csi.provisioner from values.yaml (same version).
+# Renovate tracks this line (customManager "Patched third-party images").
+upstreamImage: docker.io/longhornio/csi-provisioner:v6.4.1-20261210
+sourceProxy: registry.jupitertech.net/dockerhub
+patched: registry.jupitertech.net/homelab/patched/csi-provisioner:v6.4.1-20261210-patched.20261231@sha256:72fc22ba234d065d91a9e1d06491c8703bca6dc7864598a8af63b5be3185143f
+patchedOn: "2026-12-31"
+patcher: "patch-go: /csi-provisioner (Trivy 0.77.0)"
+goRebuild:
+  base: registry.jupitertech.net/dockerhub/longhornio/csi-provisioner:v6.4.1-20261210@sha256:b31cce2b41b8871bb3f59a64d69a508b4f51ac5792a810842cb80e004b5bf558
+  upstream: registry.jupitertech.net/dockerhub/longhornio/csi-provisioner:v6.4.1-20261210@sha256:b31cce2b41b8871bb3f59a64d69a508b4f51ac5792a810842cb80e004b5bf558
+  binary: /csi-provisioner
+  repo: https://github.com/longhorn/csi-provisioner.git
+  commit: "fc1ddeb44b14f7cefc7b145b7a19a99ed7a6f8f5"
+  goImageAsIs: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  goImage: registry.jupitertech.net/dockerhub/library/golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+  workdir: /home/runner/work/csi-provisioner/csi-provisioner
+  prepare: |
+    # Same Go folder as on upstream's GitHub runner: it ends up inside the program.
+    v=$(go env GOVERSION); d=/home/runner/go/pkg/mod/golang.org/toolchain@v0.0.1-$v.linux-amd64; mkdir -p "$(dirname "$d")"
+    mv /usr/local/go "$d"; ln -s "$d" /usr/local/go
+    # Go stamps the tag and commit into the program.
+    git init -q .
+    git fetch -q --no-tags --depth 1 https://github.com/longhorn/csi-provisioner.git refs/tags/v6.4.1-20261210:refs/tags/v6.4.1-20261210
+    test "$(git rev-parse 'v6.4.1-20261210^{commit}')" = fc1ddeb44b14f7cefc7b145b7a19a99ed7a6f8f5
+    git reset -q fc1ddeb44b14f7cefc7b145b7a19a99ed7a6f8f5
+  build: |
+    export GOROOT=$(readlink -f /usr/local/go)
+    cd cmd/csi-provisioner
+    go build -a -ldflags ' -X main.version=v -extldflags "-static"' -o /tmp/csi-provisioner .
+  output: /tmp/csi-provisioner
+  cgo: "0"
+  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0
+  test: go test -short ./cmd/... ./pkg/...
+  sourceDateEpoch: "1796862498"
+  results:
+    asIsRebuild: "byte-identical to upstream's binary"
+    tests: "no package fails only in the patched build"
+    builtOn: GitHub
+results:
+  # From the verify step. No new findings introduced.
+  before: {fixable: 0, unfixed: 0, fixableAnySeverity: 4}
+  after: {fixable: 0, unfixed: 0, fixableAnySeverity: 0}
