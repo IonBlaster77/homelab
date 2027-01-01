@@ -10,10 +10,10 @@ name: atlas
 
 on:
   pull_request:
-    paths: ["services/atlas/**", "kubernetes/apps/ops/atlas/configmap-holds.yaml", ".github/workflows/atlas.yml"]
+    paths: ["services/atlas/**", "kubernetes/apps/ops/atlas/configmap-holds.yaml", "kubernetes/apps/ops/atlas/configmap-start-page.yaml", "kubernetes/apps/ops/atlas/networkpolicy.yaml", ".github/workflows/atlas.yml"]
   push:
     branches: [main]
-    paths: ["services/atlas/**", "kubernetes/apps/ops/atlas/configmap-holds.yaml", ".github/workflows/atlas.yml"]
+    paths: ["services/atlas/**", "kubernetes/apps/ops/atlas/configmap-holds.yaml", "kubernetes/apps/ops/atlas/configmap-start-page.yaml", "kubernetes/apps/ops/atlas/networkpolicy.yaml", ".github/workflows/atlas.yml"]
 
 permissions:
   contents: read

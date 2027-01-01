@@ -2,12 +2,12 @@
 
 Homelab ops, security and governance in one place: the collector and its
 database (vulnerability and policy-violation history, risk ranking), and
-since 2026-11-28 the web UI (`atlas-web`, Security tab first). The
+since 2026-11-28 the web UI (`atlas-web`: the start page and Security). The
 collector's metrics also feed the Homepage Patch Ops → Compliance cards. Code: [`services/atlas/`](../../../../services/atlas/README.md).
 
 | | |
 |---|---|
-| **URL** | https://atlas.jupitertech.net (Security tab; read-only). Public through the Cloudflare tunnel behind Cloudflare Access (Authentik + passkey), **no AdGuard rewrite on purpose**: the API rejects requests without a valid Access token, so a LAN rewrite to the Gateway VIP would only ever get 401 |
+| **URL** | https://atlas.jupitertech.net (read-only). Public through the Cloudflare tunnel behind Cloudflare Access (Authentik + passkey), **no AdGuard rewrite on purpose**: the API rejects requests without a valid Access token, so a LAN rewrite to the Gateway VIP would only ever get 401 |
 | **Image** | `registry.jupitertech.net/homelab/atlas:<git sha>`, built from `services/atlas` by the `build-image` WorkflowTemplate |
 | **Namespace** | `atlas` (PSA `restricted`) |
 | **Database** | CNPG `atlas-db` (2 instances), point-in-time recovery to RustFS `s3://cnpg/atlas-db/` |
@@ -119,6 +119,23 @@ Metrics: `atlas_findings_open_priority{priority,severity,exposure,kev}`,
 `atlas_workloads_exposed{exposure}`, `atlas_intel_matched{feed}`,
 `atlas_intel_feed_ok{feed}`; alerts `AtlasExposureStale`,
 `AtlasThreatIntelStale`, `AtlasThreatIntelFeedFailing`.
+
+## Start page
+
+What needs a look, every app with its status, and the lab's health.
+`services/atlas/src/api/home.ts` has the queries and the rules.
+
+- **Change the apps, groups or favourites:** edit `configmap-start-page.yaml`.
+  No restart needed. A mistake in it fails CI; if one still gets through, the
+  page says what is wrong and shows no apps.
+- **Live status** comes from Prometheus, which `atlas-web` may only ask two
+  things (`networkpolicy.yaml`): a query, and the active alerts. Every query
+  is fixed in the code or in that file; the browser can't send one.
+- **No data is never shown as healthy:** it is "unknown", and a query that
+  fails is listed under what needs a look.
+- **Alerts** show their own summary unless `alerts` in the file gives plainer
+  words. Only `warning` and `critical` count.
+- **Parked** apps are off on purpose (`parked` in the file) and don't count.
 
 ## Numbers differ from Homepage
 

@@ -23,4 +23,5 @@ resources:
   # networking namespace), and its read-only database login
   - secret-atlas-db-web.sops.yaml
   - configmap-holds.yaml
+  - configmap-start-page.yaml
   - deployment-web.yaml

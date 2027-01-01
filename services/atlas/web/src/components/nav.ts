@@ -1,0 +1,23 @@
+import { Boxes, Database, Film, LayoutDashboard, ListChecks, Network, PackageCheck, Server, ShieldExclamationPoint, TriangleExclamationPoint } from "lucide-react";
+import type { ComponentType } from "react";
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  /** Without it the page is listed as "later". */
+  ready?: boolean;
+}
+
+export const NAV: NavItem[] = [
+  { to: "/", label: "Home", icon: LayoutDashboard, ready: true },
+  { to: "/security", label: "Security", icon: ShieldExclamationPoint, ready: true },
+  { to: "/updates", label: "Updates", icon: PackageCheck },
+  { to: "/hardware", label: "Hardware", icon: Server },
+  { to: "/network", label: "Network", icon: Network },
+  { to: "/data", label: "Data", icon: Database },
+  { to: "/media", label: "Media", icon: Film },
+  { to: "/inventory", label: "Inventory", icon: Boxes },
+  { to: "/risks", label: "Risks", icon: TriangleExclamationPoint },
+  { to: "/compliance", label: "Compliance", icon: ListChecks },
+];

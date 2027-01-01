@@ -1,0 +1,65 @@
+# The Atlas start page: apps, their groups and the favourites
+# (services/atlas/src/api/start-page.ts). Atlas rereads it within a couple of
+# minutes, no restart. One mistake rejects the whole file: the page then says so.
+#
+# favourites  Shown first, in this order. Names from "apps".
+# apps        icon:      a file in services/atlas/web/public/icons (a new one
+#                        needs an image build) or lucide:<name> (Home.tsx)
+#             workload:  namespace/Kind/name, for status, version and flaws
+#             container: the one whose version is shown, if not named like the
+#                        workload
+#             argo:      its Argo CD app
+#             check:     a Prometheus query, 1 = up (things outside the cluster)
+#             parked:    why it is off on purpose; not counted as a problem
+# alerts      Plain words for a Prometheus alert. {nodes} = the nodes it is
+#             about. Other alerts show their own summary.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: atlas-start-page
+  namespace: atlas
+data:
+  start-page.json: |
+    {
+      "favourites": ["Jellyfin", "Seerr", "Home Assistant", "Nextcloud", "Matrix", "Hermes", "Grafana", "Argo CD"],
+      "groups": ["Everyday", "Media tools", "Cluster", "Tools", "Devices"],
+      "apps": [
+        {"name": "Jellyfin", "about": "Films and TV", "group": "Everyday", "icon": "jellyfin.png", "url": "https://jellyfin.jupitertech.net", "workload": "media/Deployment/jellyfin", "argo": "media"},
+        {"name": "Seerr", "about": "Ask for films and TV", "group": "Everyday", "icon": "seerr.png", "url": "https://seerr.jupitertech.net", "workload": "media/Deployment/seerr", "argo": "media"},
+        {"name": "Home Assistant", "about": "Smart home", "group": "Everyday", "icon": "home-assistant.png", "url": "https://ha.jupitertech.net", "workload": "home-assistant/Deployment/home-assistant", "argo": "home-assistant"},
+        {"name": "Music Assistant", "about": "Music", "group": "Everyday", "icon": "music-assistant.png", "url": "https://music.jupitertech.net", "workload": "music-assistant/Deployment/music-assistant", "argo": "music-assistant"},
+        {"name": "Nextcloud", "about": "Files", "group": "Everyday", "icon": "nextcloud.png", "url": "https://cloud.jupitertech.net", "workload": "nextcloud/Deployment/nextcloud", "argo": "nextcloud"},
+        {"name": "Matrix", "about": "Chat and alerts", "group": "Everyday", "icon": "element.png", "url": "https://chat.jupitertech.net", "workload": "matrix/Deployment/matrix-element-web", "argo": "matrix"},
+        {"name": "Hermes", "about": "Assistant", "group": "Everyday", "icon": "lucide:bot", "url": "https://hermes.jupitertech.net", "workload": "hermes/Deployment/hermes", "argo": "hermes"},
+        {"name": "SearXNG", "about": "Web search", "group": "Everyday", "icon": "searxng.png", "url": "https://searxng.jupitertech.net", "workload": "searxng/Deployment/searxng", "argo": "searxng"},
+        {"name": "Radarr", "about": "Film library", "group": "Media tools", "icon": "radarr.png", "url": "https://radarr.jupitertech.net", "workload": "media/Deployment/radarr", "argo": "media"},
+        {"name": "Sonarr", "about": "TV library", "group": "Media tools", "icon": "sonarr.png", "url": "https://sonarr.jupitertech.net", "workload": "media/Deployment/sonarr", "argo": "media"},
+        {"name": "Prowlarr", "about": "Indexers", "group": "Media tools", "icon": "prowlarr.png", "url": "https://prowlarr.jupitertech.net", "workload": "media/Deployment/prowlarr", "argo": "media"},
+        {"name": "Bazarr", "about": "Subtitles", "group": "Media tools", "icon": "bazarr.png", "url": "https://bazarr.jupitertech.net", "workload": "media/Deployment/bazarr", "argo": "media"},
+        {"name": "qBittorrent", "about": "Downloads", "group": "Media tools", "icon": "qbittorrent.png", "url": "https://qbittorrent.jupitertech.net", "workload": "media/Deployment/qbittorrent", "argo": "media"},
+        {"name": "NZBGet", "about": "Downloads", "group": "Media tools", "icon": "nzbget.png", "url": "https://nzbget.jupitertech.net", "workload": "media/Deployment/nzbget", "argo": "media"},
+        {"name": "Arr Dashboard", "about": "All the arr apps", "group": "Media tools", "icon": "lucide:layout-panel-left", "url": "https://arrdashboard.jupitertech.net", "workload": "media/Deployment/arr-dashboard", "argo": "media"},
+        {"name": "Streamystats", "about": "Viewing stats", "group": "Media tools", "icon": "lucide:chart-column", "url": "https://streamystats.jupitertech.net", "workload": "streamystats/Deployment/streamystats", "argo": "streamystats"},
+        {"name": "Grafana", "about": "Graphs and logs", "group": "Cluster", "icon": "grafana.png", "url": "https://grafana.jupitertech.net", "workload": "monitoring/Deployment/monitoring-grafana", "container": "grafana", "argo": "monitoring"},
+        {"name": "Argo CD", "about": "Deployments", "group": "Cluster", "icon": "argo-cd.png", "url": "https://argocd.jupitertech.net", "workload": "argocd/Deployment/argocd-server", "container": "server", "argo": "argocd"},
+        {"name": "Longhorn", "about": "Storage", "group": "Cluster", "icon": "longhorn.png", "url": "https://longhorn.jupitertech.net", "workload": "longhorn-system/Deployment/longhorn-ui", "argo": "longhorn"},
+        {"name": "Harbor", "about": "Images", "group": "Cluster", "icon": "harbor.png", "url": "https://registry.jupitertech.net", "workload": "harbor/Deployment/harbor-core", "container": "core", "argo": "harbor"},
+        {"name": "Hubble", "about": "Network traffic", "group": "Cluster", "icon": "lucide:waypoints", "url": "https://hubble.jupitertech.net", "workload": "kube-system/Deployment/hubble-ui", "container": "frontend", "argo": "cilium"},
+        {"name": "pgAdmin", "about": "Databases", "group": "Cluster", "icon": "pgadmin.png", "url": "https://pgadmin.jupitertech.net", "workload": "pgadmin/Deployment/pgadmin4", "argo": "pgadmin"},
+        {"name": "Authentik", "about": "Sign-in", "group": "Cluster", "icon": "authentik.png", "url": "https://auth.jupitertech.net", "workload": "authentik/Deployment/authentik-server", "container": "server", "argo": "authentik"},
+        {"name": "AdGuard Home", "about": "DNS and ads", "group": "Cluster", "icon": "adguard-home.png", "url": "https://adguard.jupitertech.net", "workload": "adguard/Deployment/adguard-primary", "container": "adguard", "argo": "adguard"},
+        {"name": "Forgejo", "about": "Git", "group": "Tools", "icon": "forgejo.png", "url": "https://forge.jupitertech.net", "workload": "forgejo/Deployment/forgejo", "argo": "forgejo"},
+        {"name": "Langfuse", "about": "AI traces", "group": "Tools", "icon": "lucide:chart-gantt", "url": "https://langfuse.jupitertech.net", "workload": "langfuse/Deployment/langfuse-web", "argo": "langfuse"},
+        {"name": "Crawl4AI", "about": "Web crawler", "group": "Tools", "icon": "lucide:bug", "url": "https://crawl4ai.jupitertech.net", "workload": "crawl4ai/Deployment/crawl4ai", "argo": "crawl4ai"},
+        {"name": "Paperclip", "about": "Agents", "group": "Tools", "icon": "lucide:paperclip", "url": "https://paperclip.jupitertech.net", "workload": "paperclip/Deployment/paperclip", "argo": "paperclip", "parked": "Turned off on purpose."},
+        {"name": "Router", "about": "MikroTik CCR1036", "group": "Devices", "icon": "mikrotik.png", "url": "http://10.77.10.1", "check": "routeros_stats_success{device=\"router\"}"},
+        {"name": "UniFi", "about": "Wi-Fi controller", "group": "Devices", "icon": "unifi.png", "url": "https://10.77.10.10", "check": "min(unpoller_device_uptime_seconds) > bool 0"},
+        {"name": "NAS", "about": "Synology rack01", "group": "Devices", "icon": "synology.png", "url": "http://10.77.10.20:5000", "check": "probe_success{target=\"nas-nfs\"}"},
+        {"name": "Core switch", "about": "MikroTik CRS317", "group": "Devices", "icon": "mikrotik.png", "url": "http://10.77.10.2", "check": "probe_success{instance=\"10.77.10.2:80\"}"},
+        {"name": "Dell switch", "about": "N1148P-ON", "group": "Devices", "icon": "dell.png", "url": "http://10.77.10.3", "check": "probe_success{instance=\"10.77.10.3:80\"}"},
+        {"name": "HP switch", "about": "1930 Instant On", "group": "Devices", "icon": "hp.png", "url": "http://10.77.10.5", "check": "probe_success{instance=\"10.77.10.5:80\"}"}
+      ],
+      "alerts": {
+        "etcdDatabaseHighFragmentationRatio": {"title": "etcd needs a tidy-up on {nodes}", "text": "Its database file holds a lot of empty space. Not urgent."}
+      }
+    }
