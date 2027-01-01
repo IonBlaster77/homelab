@@ -60,12 +60,28 @@ Open findings are ranked P1–P4 by real risk, CVSS severity second
 | | Rule |
 |---|---|
 | **P1** | Known exploited: in CISA's KEV catalog |
-| **P2** | EPSS ≥ 10%, or Critical/High on an internet-reachable workload |
-| **P3** | Critical/High with EPSS ≥ 1%, or on a LAN-reachable workload |
+| **P2** | EPSS ≥ 10% and not rated Low, or Critical/High on an internet-reachable workload |
+| **P3** | Critical/High with EPSS ≥ 1%, or on a LAN-reachable workload; Low with EPSS ≥ 10% |
 | **P4** | Everything else |
 
 The SLA stays per severity (Critical 7, High 30, Medium 90, Low 180 days),
 but a KEV finding gets at most 7 days.
+
+### What can be done about it
+
+Every open finding is in one group (`services/atlas/src/api/groups.ts`), checked in this order:
+
+| Group | Rule |
+|---|---|
+| `none` | No fixed version is published |
+| `waiting` | A fix exists, but the image is on the hold list (`configmap-holds.yaml`) |
+| `update` | A newer image is out. Not checked: whether it contains the fix |
+| `rebuild` | A fixed package exists, but no newer image: we can rebuild it |
+
+Overdue counts `update` and `rebuild` only, plus anything in KEV even if held.
+The clock starts when a newer image came out or, without one, when the fixed
+package did. Once we run the newest image and it still has the flaw, the
+finding goes back from `update` to `rebuild` (event `fix_out_of_control`).
 
 Inputs, each refreshed on its own (a failure never stops the rest of the run):
 

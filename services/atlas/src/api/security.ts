@@ -2,6 +2,7 @@
 // read-only at the session level as well (db.ts).
 import type { Pool } from "pg";
 import { priorityOf, slaDays, type Exposure, type Priority } from "../collector/priority.ts";
+import { actionFor, activeHolds, type ActionGroup, type Hold } from "./groups.ts";
 
 const EXPOSURE_BY_RANK: Exposure[] = ["internal", "lan", "internet"];
 const DAY = 86_400_000;
@@ -31,9 +32,12 @@ export interface OpenFinding {
   workloads: string[];
   priority: Priority;
   slaDays: number;
-  /** Remediation clock: fix in control + SLA. Null while the fix isn't in our control. */
+  /** What can be done about it (groups.ts). */
+  group: ActionGroup;
+  hold: Hold | null;
+  /** Remediation clock: newer image or, without one, fixed package + SLA. Null without a fix. */
   dueAt: string | null;
-  /** Days past due (positive) or left (negative); null without a due date. */
+  /** Days past due (positive) or left (negative); null without a due date or while held. */
   overdueDays: number | null;
   /** Exposure clock: days since first seen. */
   ageDays: number;
@@ -41,7 +45,7 @@ export interface OpenFinding {
 
 const iso = (d: Date | string | null) => (d ? new Date(d).toISOString() : null);
 
-export async function openFindings(pool: Pool, now = new Date()): Promise<OpenFinding[]> {
+export async function openFindings(pool: Pool, holds: Hold[] = [], now = new Date()): Promise<OpenFinding[]> {
   const { rows } = await pool.query(`
     select f.id, f.vuln_id, f.severity, f.score, f.title, f.pkg_name, f.pkg_type,
            f.image_registry || '/' || f.image_repository as image,
@@ -59,11 +63,11 @@ export async function openFindings(pool: Pool, now = new Date()): Promise<OpenFi
     where f.status = 'open'
     group by f.id, vi.vuln_id
   `);
+  const held = activeHolds(holds, now);
   return rows.map((r) => {
     const exposure = EXPOSURE_BY_RANK[Number(r.exposure_rank)] ?? "internal";
     const epss = r.epss === null ? null : Number(r.epss);
-    const sla = slaDays(r.severity, r.kev);
-    const due = r.fix_in_control_at ? new Date(new Date(r.fix_in_control_at).getTime() + sla * DAY) : null;
+    const fix = { fixedVersion: r.fixed_version as string, fixAvailableAt: iso(r.fix_available_at), fixInControlAt: iso(r.fix_in_control_at) };
     return {
       id: Number(r.id),
       vulnId: r.vuln_id,
@@ -74,10 +78,8 @@ export async function openFindings(pool: Pool, now = new Date()): Promise<OpenFi
       pkgType: r.pkg_type,
       image: r.image,
       primaryLink: r.primary_link,
-      fixedVersion: r.fixed_version,
+      ...fix,
       firstSeenAt: iso(r.first_seen_at)!,
-      fixAvailableAt: iso(r.fix_available_at),
-      fixInControlAt: iso(r.fix_in_control_at),
       kev: r.kev,
       kevAddedAt: iso(r.kev_added_at),
       kevRansomware: r.kev_ransomware,
@@ -86,9 +88,8 @@ export async function openFindings(pool: Pool, now = new Date()): Promise<OpenFi
       exposure,
       workloads: (r.workloads as string[]).sort(),
       priority: priorityOf({ severity: r.severity, kev: r.kev, epss, exposure }),
-      slaDays: sla,
-      dueAt: iso(due),
-      overdueDays: due ? Math.floor((now.getTime() - due.getTime()) / DAY) : null,
+      slaDays: slaDays(r.severity, r.kev),
+      ...actionFor({ image: r.image, severity: r.severity, kev: r.kev, ...fix }, held, now),
       ageDays: Math.floor((now.getTime() - new Date(r.first_seen_at).getTime()) / DAY),
     };
   });

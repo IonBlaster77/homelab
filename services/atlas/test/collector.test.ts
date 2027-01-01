@@ -139,6 +139,30 @@ describe("applySnapshot", () => {
     assert.deepEqual(await eventTypes("CVE-2"), ["first_seen", "fix_available", "fix_in_control"]);
   });
 
+  test("on the newest image and still affected: no longer fixed by an update", async () => {
+    const rs = [replicaSet("web-1", 1)];
+    const snap = buildSnapshot([report("web-1", "acme/web", "2", [vuln("CVE-1", "openssl", "HIGH", "3.1")])], rs);
+    const tag = new Set(["ghcr.io/acme/web:2"]);
+    const none = new Set<string>();
+    const run = (m: number, withUpdate: Set<string>, upToDate?: Set<string>) =>
+      applySnapshot(db, snap, { now: at(m), imagesWithUpdate: withUpdate, imagesUpToDate: upToDate, previousReportCount: 1 });
+
+    await run(0, tag);
+    // Prometheus down, or this image's check failed: nothing changes.
+    assert.equal((await run(10, none)).fixOutOfControl, 0);
+    assert.equal((await run(20, none, new Set(["ghcr.io/acme/other:1"]))).fixOutOfControl, 0);
+    assert.equal((await byVuln())["CVE-1"]!.fixInControlAt?.getTime(), at(0).getTime());
+
+    assert.equal((await run(30, none, tag)).fixOutOfControl, 1);
+    assert.equal((await byVuln())["CVE-1"]!.fixInControlAt, null);
+    assert.equal((await run(40, none, tag)).fixOutOfControl, 0);
+
+    // The next release starts a new clock.
+    await run(50, tag);
+    assert.equal((await byVuln())["CVE-1"]!.fixInControlAt?.getTime(), at(50).getTime());
+    assert.deepEqual(await eventTypes("CVE-1"), ["first_seen", "fix_available", "fix_in_control", "fix_out_of_control", "fix_in_control"]);
+  });
+
   test("marks findings removed when nothing runs the image", async () => {
     const rs = [replicaSet("web-1", 1), replicaSet("db-1", 1, "db")];
     let snap = buildSnapshot(

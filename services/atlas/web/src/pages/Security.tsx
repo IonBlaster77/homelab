@@ -67,7 +67,7 @@ export function SecurityPage() {
         {(["P1", "P2", "P3"] as const).map((p) => (
           <PriorityKpi key={p} p={p} n={s?.byPriority[p]} active={search.p === p} onClick={() => togglePriority(p)} />
         ))}
-        <Kpi icon={Timer} label="SLA due in 7 days" value={s?.dueSoon} hint="Fix in our control, due soon" tone={s && s.dueSoon > 0 ? "warn" : "ok"} />
+        <Kpi icon={Timer} label="SLA due in 7 days" value={s?.dueSoon} hint="We can fix it, due soon" tone={s && s.dueSoon > 0 ? "warn" : "ok"} />
         <Kpi icon={Clock} label="Overdue" value={s?.overdue} hint="Past the remediation SLA" tone={s && s.overdue > 0 ? "bad" : "ok"} />
         <Kpi
           icon={Wrench}

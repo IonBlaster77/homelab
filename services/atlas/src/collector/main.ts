@@ -40,7 +40,7 @@ import {
 import { applyPolicySnapshot } from "./policy-apply.ts";
 import { buildPolicySnapshot, workloadResolver, type PolicyResultCount } from "./policy-snapshot.ts";
 import { openByPriority, type PriorityCount } from "./priority.ts";
-import { imagesWithUpdate } from "./prom.ts";
+import { imageUpdates, type ImageUpdates } from "./prom.ts";
 import { buildSnapshot } from "./snapshot.ts";
 
 const INTERVAL = Number(process.env.INTERVAL_SECONDS ?? 600) * 1000;
@@ -158,16 +158,17 @@ async function runOnce(db: DB) {
       listVulnerabilityReports(),
       listReplicaSets(),
       // Only feeds "fix within our control"; a Prometheus outage shouldn't stop the run.
-      imagesWithUpdate().catch((e: unknown) => {
+      imageUpdates().catch((e: unknown): ImageUpdates => {
         log("image updates unavailable, skipping fix_in_control this run", { error: String(e) });
-        return new Set<string>();
+        return { withUpdate: new Set(), upToDate: new Set() };
       }),
     ]);
     replicaSets = rsList;
     const snap = buildSnapshot(reports, rsList);
     const stats = await applySnapshot(db, snap, {
       now: started,
-      imagesWithUpdate: updates,
+      imagesWithUpdate: updates.withUpdate,
+      imagesUpToDate: updates.upToDate,
       previousReportCount: await previousReportCount(db),
     });
     vulnStats = { ...stats };

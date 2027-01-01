@@ -25,8 +25,8 @@ export function CardHeader({ title, hint, right }: { title: string; hint?: strin
 
 export const PRIORITY_INFO: Record<Priority, { label: string; color: string; text: string; ring: string; bg: string; rule: string }> = {
   P1: { label: "Exploited", color: "var(--color-p1)", text: "text-p1", ring: "ring-p1/40", bg: "bg-p1/15", rule: "In CISA's Known Exploited Vulnerabilities catalog" },
-  P2: { label: "Likely / exposed", color: "var(--color-p2)", text: "text-p2", ring: "ring-p2/40", bg: "bg-p2/15", rule: "EPSS ≥ 10%, or Critical/High on an internet-reachable workload" },
-  P3: { label: "Elevated", color: "var(--color-p3)", text: "text-p3", ring: "ring-p3/40", bg: "bg-p3/15", rule: "Critical/High with EPSS ≥ 1%, or on a LAN-reachable workload" },
+  P2: { label: "Likely / exposed", color: "var(--color-p2)", text: "text-p2", ring: "ring-p2/40", bg: "bg-p2/15", rule: "EPSS ≥ 10% (not if rated Low), or Critical/High on an internet-reachable workload" },
+  P3: { label: "Elevated", color: "var(--color-p3)", text: "text-p3", ring: "ring-p3/40", bg: "bg-p3/15", rule: "Critical/High with EPSS ≥ 1%, or on a LAN-reachable workload; Low with EPSS ≥ 10%" },
   P4: { label: "Backlog", color: "var(--color-p4)", text: "text-p4", ring: "ring-p4/40", bg: "bg-p4/15", rule: "Everything else" },
 };
 

@@ -27,6 +27,8 @@ const finding = (o: Partial<OpenFinding>): OpenFinding => ({
   workloads: ["demo/Deployment/web"],
   priority: "P4",
   slaDays: 30,
+  group: "none",
+  hold: null,
   dueAt: null,
   overdueDays: null,
   ageDays: 1,

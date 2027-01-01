@@ -15,6 +15,11 @@ export interface ApplyOptions {
   /** registry/repository:tag of images with a newer same-line tag. */
   imagesWithUpdate: Set<string>;
   /**
+   * Tags checked and found to be the newest. Only these take a finding back
+   * out of our control: an image in neither set wasn't checked this run.
+   */
+  imagesUpToDate?: Set<string>;
+  /**
    * Report count of the last good run. If this run sees far fewer (an API
    * hiccup, Trivy rescanning everything), nothing is resolved or deactivated.
    */
@@ -43,6 +48,7 @@ export interface ApplyStats {
   resolved: number;
   fixAvailable: number;
   fixInControl: number;
+  fixOutOfControl: number;
   severityChanged: number;
   sightingsCreated: number;
   sightingsDeactivated: number;
@@ -71,6 +77,7 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
     resolved: 0,
     fixAvailable: 0,
     fixInControl: 0,
+    fixOutOfControl: 0,
     severityChanged: 0,
     sightingsCreated: 0,
     sightingsDeactivated: 0,
@@ -179,6 +186,17 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
         set.fixInControlAt = now;
         events.push({ findingId: e.id, type: "fix_in_control", at: now, details: { source, images: [...f.imageTags] } });
         stats.fixInControl++;
+      } else if (e.fixInControlAt && f.imageTags.size > 0 && [...f.imageTags].every((t) => opts.imagesUpToDate?.has(t))) {
+        // We moved to the newest image and it still has the flaw: an update is
+        // no longer the way to fix it. The old date stays in the event.
+        set.fixInControlAt = null;
+        events.push({
+          findingId: e.id,
+          type: "fix_out_of_control",
+          at: now,
+          details: { source, images: [...f.imageTags], since: e.fixInControlAt.toISOString() },
+        });
+        stats.fixOutOfControl++;
       }
       // Backfilled findings start without details (Prometheus has no titles).
       if (Object.keys(set).length > 0 || (e.title === null && f.title !== null)) {

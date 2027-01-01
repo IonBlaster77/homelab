@@ -14,7 +14,8 @@
 // Env: DATABASE_URL (required; no password in it if DB_PASSWORD_FILE is set),
 // DB_PASSWORD_FILE, DB_SSL (require|disable, default require), DB_SSL_CA_FILE
 // (verify the server against this CA), HOST (127.0.0.1), PORT (8081),
-// WEB_DIR (web/dist), CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD, INTERNAL_PORT.
+// WEB_DIR (web/dist), CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD, INTERNAL_PORT,
+// HOLDS_FILE (the hold list, groups.ts; unset or unreadable = no holds).
 //
 // INTERNAL_PORT (unset = off): a second listener for in-cluster callers with
 // no Cloudflare Access token. It serves only GET /internal/top-findings (the
@@ -30,6 +31,7 @@ import { compress } from "hono/compress";
 import { secureHeaders } from "hono/secure-headers";
 import pg from "pg";
 import { AccessVerifier, tokenFrom, type AccessIdentity } from "./access.ts";
+import { loadHolds } from "./groups.ts";
 import { findingDetail, freshness, liveSince, openFindings, policySummary, topFindings, trend, type OpenFinding } from "./security.ts";
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
@@ -64,7 +66,8 @@ let cache: { at: number; rows: OpenFinding[] } | undefined;
 async function cachedFindings(): Promise<OpenFinding[]> {
   if (cache && Date.now() - cache.at < 60_000) return cache.rows;
   const started = Date.now();
-  const rows = await openFindings(pool);
+  const holds = loadHolds(process.env.HOLDS_FILE, (e) => log("hold list unreadable, nothing is held", { error: String(e) }));
+  const rows = await openFindings(pool, holds);
   cache = { at: Date.now(), rows };
   log("open findings loaded", { rows: rows.length, ms: Date.now() - started });
   return rows;
@@ -150,7 +153,9 @@ app.get("/api/security/findings", async (c) => {
       dueAt: f.dueAt,
       overdueDays: f.overdueDays,
       ageDays: f.ageDays,
-      inControl: f.fixInControlAt !== null,
+      inControl: f.group === "update",
+      group: f.group,
+      hold: f.hold && { reason: f.hold.reason, until: f.hold.until, link: f.hold.link, reviewBy: f.hold.reviewBy },
     })),
   );
 });
@@ -172,7 +177,8 @@ app.get("/api/security/summary", async (c) => {
     kev: count((f) => f.kev),
     kevRansomware: count((f) => f.kevRansomware),
     fixable: count((f) => f.fixedVersion !== ""),
-    inControl: count((f) => f.fixInControlAt !== null),
+    inControl: count((f) => f.group === "update"),
+    byGroup: by((f) => f.group),
     overdue: count((f) => (f.overdueDays ?? -1) > 0),
     dueSoon: count((f) => f.overdueDays !== null && f.overdueDays <= 0 && f.overdueDays > -7),
     overdueByPriority: by((f) => ((f.overdueDays ?? -1) > 0 ? f.priority : "_")),
@@ -192,7 +198,10 @@ app.get("/api/security/findings/:id", async (c) => {
   const id = Number(c.req.param("id"));
   if (!Number.isSafeInteger(id) || id <= 0) return c.json({ error: "bad id" }, 400);
   const d = await findingDetail(pool, id);
-  return d ? c.json(d) : c.json({ error: "not found" }, 404);
+  if (!d) return c.json({ error: "not found" }, 404);
+  const f = (await cachedFindings()).find((x) => x.id === id);
+  const action = f ? { group: f.group, hold: f.hold, dueAt: f.dueAt, overdueDays: f.overdueDays } : null;
+  return c.json({ ...d, action });
 });
 
 app.onError((e, c) => {

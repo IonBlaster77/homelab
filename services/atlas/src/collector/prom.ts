@@ -20,14 +20,26 @@ export async function query(expr: string): Promise<Sample[]> {
 /** Trivy sometimes sends the tag as a full reference (docker.io/x/y:1.2.3). */
 export const cleanTag = (tag: string) => tag.slice(tag.lastIndexOf(":") + 1);
 
+export interface ImageUpdates {
+  /** A newer same-line tag exists. */
+  withUpdate: Set<string>;
+  /** Checked, and already the newest. Images whose check failed are in neither. */
+  upToDate: Set<string>;
+}
+
 /**
- * Image tags with a newer same-line tag in their registry, from
+ * Which image tags have a newer same-line tag in their registry, from
  * image-update-exporter (kubernetes/platform/observability/monitoring).
  * Keys are `registry/repository:tag`.
  */
-export async function imagesWithUpdate(): Promise<Set<string>> {
-  const rows = await query("image_update_available == 1");
-  return new Set(
-    rows.map((r) => `${r.metric.image_registry}/${r.metric.image_repository}:${cleanTag(r.metric.image_tag ?? "")}`),
-  );
+export function splitUpdates(rows: Sample[]): ImageUpdates {
+  const out: ImageUpdates = { withUpdate: new Set(), upToDate: new Set() };
+  for (const r of rows) {
+    const key = `${r.metric.image_registry}/${r.metric.image_repository}:${cleanTag(r.metric.image_tag ?? "")}`;
+    if (r.value[1] === "1") out.withUpdate.add(key);
+    else if (r.value[1] === "0") out.upToDate.add(key);
+  }
+  return out;
 }
+
+export const imageUpdates = async (): Promise<ImageUpdates> => splitUpdates(await query("image_update_available"));

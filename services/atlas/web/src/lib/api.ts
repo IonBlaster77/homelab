@@ -3,6 +3,16 @@ export type Priority = "P1" | "P2" | "P3" | "P4";
 export type Exposure = "internet" | "lan" | "internal";
 export type Severity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "UNKNOWN";
 
+/** What can be done about a finding (src/api/groups.ts). */
+export type ActionGroup = "update" | "rebuild" | "waiting" | "none";
+
+export interface Hold {
+  reason: string;
+  until: string;
+  link: string;
+  reviewBy: string;
+}
+
 export interface FindingRow {
   id: number;
   vulnId: string;
@@ -19,7 +29,10 @@ export interface FindingRow {
   dueAt: string | null;
   overdueDays: number | null;
   ageDays: number;
+  /** A newer image is out and nothing holds it back. */
   inControl: boolean;
+  group: ActionGroup;
+  hold: Hold | null;
 }
 
 export interface Summary {
@@ -31,6 +44,7 @@ export interface Summary {
   kevRansomware: number;
   fixable: number;
   inControl: number;
+  byGroup: Partial<Record<ActionGroup, number>>;
   overdue: number;
   dueSoon: number;
   imagesWithP1P2: number;
@@ -86,6 +100,8 @@ export interface FindingDetail {
   }[];
   events: { type: string; at: string; details: Record<string, unknown> | null }[];
   exposure: { namespace: string; workload_kind: string; workload_name: string; exposure: Exposure; hosts: string[]; via: string[] }[];
+  /** Null for a finding that is no longer open. */
+  action: { group: ActionGroup; hold: Hold | null; dueAt: string | null; overdueDays: number | null } | null;
 }
 
 async function get<T>(path: string): Promise<T> {

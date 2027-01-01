@@ -2,10 +2,10 @@
 // docs/projects/atlas.md). Starting defaults, to tune:
 //
 //   P1  Known exploited (CISA KEV).
-//   P2  Likely exploited soon (EPSS >= 10%), or Critical/High on an
-//       internet-reachable workload.
+//   P2  Likely exploited soon (EPSS >= 10%) and not rated Low, or
+//       Critical/High on an internet-reachable workload.
 //   P3  Critical/High that is either somewhat likely (EPSS >= 1%) or
-//       LAN-reachable.
+//       LAN-reachable, or Low with EPSS >= 10%.
 //   P4  Everything else.
 //
 // SLA (remediation clock): Critical 7, High 30, Medium 90, Low 180 days; a
@@ -35,8 +35,11 @@ export function priorityOf(f: RiskInput): Priority {
   const severe = f.severity === "CRITICAL" || f.severity === "HIGH";
   const epss = f.epss ?? 0;
   if (f.kev) return "P1";
-  if (epss >= EPSS_HIGH || (severe && f.exposure === "internet")) return "P2";
-  if (severe && (epss >= EPSS_MEDIUM || f.exposure === "lan")) return "P3";
+  // Old, Low flaws can score high on EPSS for years (CVE-2011-3389, 74%) and
+  // filled the top of the list (2027-01-01).
+  const low = f.severity === "LOW";
+  if ((epss >= EPSS_HIGH && !low) || (severe && f.exposure === "internet")) return "P2";
+  if (epss >= EPSS_HIGH || (severe && (epss >= EPSS_MEDIUM || f.exposure === "lan"))) return "P3";
   return "P4";
 }
 

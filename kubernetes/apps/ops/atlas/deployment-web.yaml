@@ -67,6 +67,9 @@ spec:
             # network policy admits only the Homepage pod to it.
             - name: INTERNAL_PORT
               value: "8082"
+            # Images waiting on an upstream release (configmap-holds.yaml).
+            - name: HOLDS_FILE
+              value: /config/holds/holds.json
           ports:
             - name: http
               containerPort: 8081
@@ -89,6 +92,10 @@ spec:
               readOnly: true
             - name: db-ca
               mountPath: /secrets/db-ca
+              readOnly: true
+            # The whole directory, not a subPath: edits reach the running pod.
+            - name: holds
+              mountPath: /config/holds
               readOnly: true
           resources:
             requests:
@@ -115,6 +122,9 @@ spec:
             items:
               - key: ca.crt
                 path: ca.crt
+        - name: holds
+          configMap:
+            name: atlas-holds
 ---
 apiVersion: v1
 kind: Service
