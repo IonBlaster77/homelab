@@ -4,7 +4,7 @@ image:
   # Our patched copy (supply-chain/homepage.patch.yaml): upstream minus npm.
   repository: ghcr.io/ionblaster77/patched/homepage
   # MS-17: pinned by digest; Renovate updates tag and digest together.
-  tag: "v2.11.0-patched.20261223b@sha256:8eb304bdf856ee180e9ca9c46649811e6a1cb693a1e7716cf21843f2bff91153"
+  tag: "v2.11.0-patched.20270101b@sha256:0a4dcd18ead2a5618641cc2e527b651ac59c17f6a1ac98c5009ad76963e60743"
 
 enableRbac: true
 serviceAccount:
