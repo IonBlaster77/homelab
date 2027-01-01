@@ -1,6 +1,7 @@
-# Scrapes the alert bridge's own metrics. It drops failed Matrix sends while
-# still answering Alertmanager 200, so matrix_alertmanager_receiver_send_failure_total
-# is the only record of a lost alert: MatrixAlertDeliveryFailing
+# Scrapes the alert bridge's own metrics. Since 2026.12.30 it answers a failed
+# Matrix send with 502, so Alertmanager retries the alert (and may post it twice).
+# matrix_alertmanager_receiver_send_failure_total counts the failed sends, and
+# MatrixAlertDeliveryFailing
 # (monitoring/prometheusrule-infra.yaml) alerts on it.
 # matrix-alertmanager-receiver's ingress in networkpolicy.yaml admits Prometheus.
 apiVersion: monitoring.coreos.com/v1
