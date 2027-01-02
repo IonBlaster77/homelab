@@ -51,8 +51,29 @@ RUN find web/.next/standalone -type f -name '*.nft.json' -delete && sh /src/scri
     ls web/.next/standalone web/.next/standalone/web; ls -d web/.next/standalone/node_modules/.pnpm/domutils* web/.next/standalone/node_modules/.pnpm/cron-parser*; \
     grep -h '"version"' web/.next/standalone/node_modules/.pnpm/domutils@3.2.2/node_modules/domutils/package.json web/.next/standalone/node_modules/.pnpm/cron-parser@4.9.0/node_modules/cron-parser/package.json || true
 
+# Node 26.15.0 -> 26.15.1 (SQLite inside it: CVE-2026-154739, CVE-2026-154740), from
+# Red Hat's repository. Langfuse installs its own rebuild of 26.15.0 to have the
+# JSON.parse fix (CVE-2026-143945) early; 26.15.1 should have that too, so Langfuse's
+# own test for it runs in the finished image. The image has no rpm, so the update is
+# done here, on a copy, and only the packages' files and the package list are taken.
+FROM registry.access.redhat.com/ubi9/ubi:9.9@sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096 AS node26
+ADD --checksum=sha256:8cddb0f62edcf8607aecadb3a28a50b9ebfd22fd0b08fd934d771c87cb95ca31 https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/appstream/os/Packages/n/nodejs-26.15.1-2.module+el9.9.0+25661+8685f9e9.x86_64.rpm /r/
+ADD --checksum=sha256:9744828c745a830e674d2ba92a5c06855dd41dfadd06e16f9222c10f5d3528e1 https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/appstream/os/Packages/n/nodejs-libs-26.15.1-2.module+el9.9.0+25661+8685f9e9.x86_64.rpm /r/
+ADD --checksum=sha256:cfa5c4c7be48eab3c8997cb7ed366edb16a273d2e91c9312c72d26b176094ecd https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/appstream/os/Packages/n/nodejs-full-i18n-26.15.1-2.module+el9.9.0+25661+8685f9e9.x86_64.rpm /r/
+ADD --checksum=sha256:68ba804849b234803c6a39a9fc61e3f56a28e4424eda0c0109fefc7a732aa7a5 https://raw.githubusercontent.com/langfuse/langfuse/e83606d00a3a80177bd26ecfeb55b4b483602ec1/scripts/docker/nodejs-rpm/test-node-security-fixes.js /out/fixes.js
+COPY --from=registry.jupitertech.net/dockerhub/langfuse/langfuse:4.108.0@sha256:0ae6de26017759d5e1fdb1733ecf6f52b07662aa2e54aaf3629586f6569413eb / /target
+RUN set -eu; p="nodejs nodejs-libs nodejs-full-i18n"; t="rpm --root /target"; \
+    rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release; rpm -K /r/*.rpm; ! rpm -K /r/*.rpm | grep -v "digests signatures OK"; \
+    $t -q nodejs | grep -q '^nodejs-26\.15\.0-.*\.lf1\.'; $t -ql $p | sort -u > /old; \
+    $t -Uvh --noscripts --excludedocs --nosignature /r/*.rpm; $t -q $p; $t -ql $p | sort -u > /new; \
+    comm -23 /old /new > /out/gone; echo "files the new version no longer has:"; cat /out/gone; \
+    while read -r f; do if [ -e "/target$f" ] || [ -L "/target$f" ]; then echo "$f"; fi; done < /new > /files; find /target/var/lib/rpm | sed 's#^/target##' >> /files; \
+    while read -r f; do while f=$(dirname "$f"); [ "$f" != / ]; do echo "$f"; done; done < /files | cat - /files | sort -u | sed 's#^/##' > /all; \
+    mkdir /out/root; tar -C /target --no-recursion -cf - -T /all | tar -C /out/root -xpf -; chmod 0644 /out/fixes.js; du -sh /out/root
+
 FROM registry.jupitertech.net/dockerhub/langfuse/langfuse:4.108.0@sha256:0ae6de26017759d5e1fdb1733ecf6f52b07662aa2e54aaf3629586f6569413eb
 USER root
+RUN --mount=type=bind,from=node26,source=/out,target=/mnt set -eu; while read -r f; do [ -d "$f" ] || rm -f "$f"; done < /mnt/gone; cp -a /mnt/root/. /
 RUN set -eu; cd /usr/local/lib/node_modules/prisma/node_modules; \
     grep -q '"version": "3.21.0"' effect/package.json; grep -q '"version": "7.1.5"' deepmerge-ts/package.json; \
     a=/app/node_modules/.pnpm/deepmerge-ts@7.1.5/node_modules/deepmerge-ts; grep -q '"version": "7.1.5"' $a/package.json; \
@@ -66,6 +87,8 @@ COPY --from=lib /o/effect /usr/local/lib/node_modules/prisma/node_modules/effect
 COPY --from=lib /o/deepmerge-ts /usr/local/lib/node_modules/prisma/node_modules/deepmerge-ts
 COPY --from=lib /o/deepmerge-ts /app/node_modules/.pnpm/deepmerge-ts@7.1.5/node_modules/deepmerge-ts
 USER 1001
+RUN --mount=type=bind,from=node26,source=/out,target=/mnt set -eu; node /mnt/fixes.js; \
+    node -e 'const a = require("assert"); a.equal(process.version, "v26.15.1"); a.equal(new Intl.DateTimeFormat("de", {month: "long"}).format(new Date(0)), "Januar"); console.log("node", process.version, "sqlite", process.versions.sqlite, "openssl", process.versions.openssl)'
 RUN set -eu; cd /usr/local/lib/node_modules/prisma/node_modules/@prisma/config; \
     node -e 'const a = require("assert"); a.equal(require("effect/package.json").version, "3.22.1"); a.equal(JSON.parse(require("fs").readFileSync("../../deepmerge-ts/package.json")).version, "8.0.2"); a.deepEqual(require("deepmerge-ts").deepmerge({x: {a: 1, l: [1]}}, {x: {b: 2, l: [2]}}), {x: {a: 1, b: 2, l: [1, 2]}}); require("@prisma/config"); console.log("config loads")'; \
     mkdir /tmp/c; printf 'export default { schema: "/app/packages/shared/prisma/schema.prisma" }\n' > /tmp/c/prisma.config.mjs; \

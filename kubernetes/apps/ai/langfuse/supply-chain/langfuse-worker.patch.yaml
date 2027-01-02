@@ -9,8 +9,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/langfuse/langfuse-worker:4.108.0
 source: registry.jupitertech.net/dockerhub/langfuse/langfuse-worker:4.108.0@sha256:eac0b45afe9c5ed410aac1b4f4e18737100dac7be3bf44037945356a272980de
-patched: registry.jupitertech.net/homelab/patched/langfuse-worker:4.108.0-patched.20270101@sha256:91ded3c6d9bc8cc377953fc499d82b94d2d3c3383b2f952abdc487a29ecbfc9d
-patchedOn: "2027-01-01"
+patched: registry.jupitertech.net/homelab/patched/langfuse-worker:4.108.0-patched.20270102@sha256:bff2035d55d16b580a763a510ce3c52b4859d15c9b3c8a7a3bda35e6a4a2743d
+patchedOn: "2027-01-02"
 patcher: "the folder below, on GitHub"
 build:
   context: worker
