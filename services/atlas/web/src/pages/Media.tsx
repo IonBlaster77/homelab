@@ -1,7 +1,7 @@
-// Media: what is downloading now, what is stuck, the library and the search sites.
+// Media: what is playing and downloading now, what is stuck, the library and the search sites.
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
-import { ChevronRight, ExternalLink, Film, Search } from "lucide-react";
+import { ChevronRight, CircleAlert, ExternalLink, Film, KeyRound, Pause, Play, Search, Tv } from "lucide-react";
 import { COLUMNS, LabFrame, Line, ListSheet, Logo, Meter, OpenLink, useOpen } from "../components/Details";
 import { Notices } from "../components/Notices";
 import { Row, ROW, Section } from "../components/Rows";
@@ -24,6 +24,14 @@ export function MediaPage() {
             <div className={COLUMNS}>
               <div>
                 <Notices list={d.notices} show={open.show} />
+                <Section title="Now playing">
+                  <Card className="overflow-hidden">
+                    {!d.playing ? <Row icon={KeyRound} tone="off" title="Not set up yet" text="Atlas needs a Jellyfin key to see what is playing." />
+                      : !d.playing.answers ? <Row icon={CircleAlert} tone="bad" title="Can't tell what is playing" text="There is no fresh answer from Jellyfin." />
+                      : d.playing.list.length === 0 ? <Row icon={Tv} tone="off" title="Nothing playing" text="Nobody is watching Jellyfin right now." />
+                      : d.playing.list.map((p, i) => <PlayingRow key={i} p={p} />)}
+                  </Card>
+                </Section>
                 {d.now.length > 0 && (
                   <Section title="Right now">
                     <Card className="overflow-hidden">
@@ -96,6 +104,22 @@ export function MediaPage() {
         );
       }}
     </LabFrame>
+  );
+}
+
+function PlayingRow({ p }: { p: NonNullable<Media["playing"]>["list"][number] }) {
+  const Icon = p.value === "Paused" ? Pause : Play;
+  return (
+    <div className={ROW}>
+      <Icon className="mt-0.5 size-[18px] shrink-0 text-muted" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium break-words">{p.title}</span>
+        <span className="block text-xs break-words text-muted">{p.text}</span>
+        {p.percent !== null && <span className="mt-2 block h-1 overflow-hidden rounded-full bg-line" aria-hidden><span className="block h-full rounded-full bg-s1" style={{ width: `${p.percent}%` }} /></span>}
+        <span className={cn("tabular mt-1.5 block text-xs text-muted", p.tone === "warn" && "text-p3")}>{p.note}</span>
+      </span>
+      <span className="mt-0.5 shrink-0 text-xs text-muted">{p.value}</span>
+    </div>
   );
 }
 

@@ -286,6 +286,9 @@ spec:
             io.kubernetes.pod.namespace: homepage
         - matchLabels:
             io.kubernetes.pod.namespace: streamystats
+        - matchLabels:
+            io.kubernetes.pod.namespace: atlas
+            app: atlas-collector
       toPorts:
         - ports:
             - port: "8096"

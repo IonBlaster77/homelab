@@ -7,7 +7,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { buildMedia, savedMedia, type MediaInputs } from "../src/api/media.ts";
 import type { AppEntry } from "../src/api/start-page.ts";
 import type { DB } from "../src/collector/apply.ts";
-import { collectMedia, mediaWanted, plainReason, readers, readMedia, toFilms, toNzbget, toQueue, toSites, toTorrents, type MediaCopy } from "../src/collector/media.ts";
+import { collectMedia, mediaWanted, plainReason, readers, readMedia, toFilms, toNzbget, toPlaying, toQueue, toSites, toTorrents, type MediaCopy } from "../src/collector/media.ts";
 import type { Media } from "../web/src/lib/api.ts";
 import { siteText } from "../web/src/lib/lab.ts";
 
@@ -97,7 +97,7 @@ test("the apps' answers", () => {
 });
 
 test("asks each app only what the network policy allows, with the login in a header", async () => {
-  const env = { NZBGET_USER: "u", NZBGET_PASSWORD: "pw-1", QBIT_USER: "u", QBIT_PASSWORD: "pw-2", SONARR_KEY: "k-3", RADARR_KEY: "k-4", BAZARR_KEY: "k-5", PROWLARR_KEY: "k-6" };
+  const env = { JELLYFIN_KEY: "k-7", NZBGET_USER: "u", NZBGET_PASSWORD: "pw-1", QBIT_USER: "u", QBIT_PASSWORD: "pw-2", SONARR_KEY: "k-3", RADARR_KEY: "k-4", BAZARR_KEY: "k-5", PROWLARR_KEY: "k-6" };
   const asked: string[] = [];
   const go = async (url: string, init?: RequestInit) => {
     asked.push(`${init?.method ?? "GET"} ${url}`);
@@ -108,15 +108,41 @@ test("asks each app only what the network policy allows, with the login in a hea
   const { readFileSync } = await import("node:fs");
   const policy = readFileSync(new URL("../../../kubernetes/apps/ops/atlas/networkpolicy.yaml", import.meta.url), "utf8");
   const rules = [...policy.slice(policy.indexOf("atlas-collector-media\n")).split("\n---\n")[0]!.matchAll(/method: (\w+)\n\s+path: '(.+)'/g)].map((m) => new RegExp(`^${m[1]} http://[a-z]+\\.media\\.svc:\\d+${m[2]}$`));
-  assert.equal(rules.length, 11);
+  assert.equal(rules.length, 12);
   for (const a of asked) assert.ok(rules.some((r) => r.test(a)), a);
   for (const r of rules) assert.ok(asked.some((a) => r.test(a)), `not used: ${r}`);
-  assert.equal(errors.length, 8);
+  assert.equal(errors.length, 9);
   assert.ok(!/pw-|k-\d/.test(asked.join() + errors.join()));
   assert.deepEqual(data.films, { ok: false, at, data: { have: 1, missing: 0, findable: 0 } });
   const refused = readers({ QBIT_USER: "u", QBIT_PASSWORD: "p" }, NOW, async () => new Response("Fails."));
   await assert.rejects(refused.torrents!(), /refused/);
   assert.equal(mediaWanted({}), false);
+});
+
+test("now playing: who, what, and what Jellyfin has to convert", () => {
+  const item = { Name: "Gestalt", Type: "Episode", SeriesName: "Show", ParentIndexNumber: 4, IndexNumber: 8, RunTimeTicks: 3000e7, Path: "/data/secret-path" };
+  const list = toPlaying([
+    { UserName: "Idle", DeviceName: "Phone" },
+    { UserName: "A", DeviceName: "TV", RemoteEndPoint: "192.0.2.9", NowPlayingItem: item, PlayState: { PositionTicks: 754e7, PlayMethod: "Transcode" }, TranscodingInfo: { IsVideoDirect: false, IsAudioDirect: false } } as never,
+    { UserName: "B", Client: "Web", NowPlayingItem: { Name: "Film", Type: "Movie", ProductionYear: 1999, RunTimeTicks: 7500e7 }, PlayState: { PositionTicks: 3661e7, IsPaused: true, PlayMethod: "DirectPlay" } },
+    { UserName: "C", DeviceName: "TV", NowPlayingItem: { Name: "News", Type: "TvChannel" }, PlayState: { PlayMethod: "Transcode" }, TranscodingInfo: { IsVideoDirect: true, IsAudioDirect: false } },
+  ]);
+  assert.ok(!/secret-path|192\.0/.test(JSON.stringify(list)), "addresses and paths are not kept");
+  const m = build({ ...full(), playing: ok(list) });
+  assert.deepEqual(m.playing!.list.map((p) => [p.title, p.text, p.note, p.percent, p.value, p.tone]), [
+    ["Show, S4 E8", "Gestalt · A on TV", "12:34 of 50:00 · Jellyfin is converting the video", 25, "Playing", "warn"],
+    ["Film (1999)", "B on Web", "1:01:01 of 2:05:00 · Plays as it is", 49, "Paused", "ok"],
+    ["News", "C on TV", "Jellyfin is converting the sound", null, "Playing", "ok"],
+  ]);
+});
+
+test("now playing: no key, no answer and nothing on are three different things", () => {
+  assert.equal(build().playing, null);
+  assert.deepEqual(build({ ...full(), playing: ok([]) }).playing, { answers: true, list: [] });
+  const lost = build({ ...full(), playing: { ok: false, at, data: null } });
+  assert.deepEqual([lost.playing!.answers, lost.notices[0]!.title], [false, "Jellyfin is not answering"]);
+  // A key that was taken away leaves the last copy behind; it must not stay "now".
+  assert.equal(build({ ...full(), playing: { ok: true, at: "2027-01-02T09:00:00Z", data: [] } }).playing!.answers, false);
 });
 
 test("between full reads only the live parts are asked, and all is saved as one row", async () => {

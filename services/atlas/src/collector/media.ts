@@ -42,7 +42,22 @@ export interface Site {
   /** The last 30 days; null when it was not used. */
   use: { searches: number; failed: number; downloads: number; ms: number } | null;
 }
+/** One thing being watched or listened to in Jellyfin. */
+export interface Playing {
+  title: string;
+  /** The episode's name, or the artist. */
+  part: string;
+  who: string;
+  device: string;
+  paused: boolean;
+  /** Seconds; null for live TV and the like. */
+  position: number | null;
+  length: number | null;
+  /** What Jellyfin has to convert for the player; nothing when it plays as it is. */
+  converting: "video" | "sound" | null;
+}
 interface Parts {
+  playing: Playing[];
   nzbget: Nzbget;
   torrents: Torrents;
   episodeQueue: Queue;
@@ -57,7 +72,7 @@ export type PartName = keyof Parts;
 export type MediaCopy = { [K in PartName]?: { ok: boolean; at: string | null; data: Parts[K] | null } };
 
 /** These change by the minute; the rest is read less often. */
-export const LIVE: readonly PartName[] = ["nzbget", "torrents", "episodeQueue", "filmQueue"];
+export const LIVE: readonly PartName[] = ["playing", "nzbget", "torrents", "episodeQueue", "filmQueue"];
 
 type Env = Record<string, string | undefined>;
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -77,6 +92,37 @@ export function toTorrents(list: { state: string; dlspeed: number; amount_left: 
     sharing: list.filter((t) => ["uploading", "stalledUP", "forcedUP", "queuedUP"].includes(t.state)).length,
     failed: list.filter((t) => t.state === "error" || t.state === "missingFiles").length,
   };
+}
+
+interface JellyfinSession {
+  UserName?: string;
+  DeviceName?: string;
+  Client?: string;
+  NowPlayingItem?: { Name?: string; Type?: string; SeriesName?: string; ParentIndexNumber?: number; IndexNumber?: number; ProductionYear?: number; RunTimeTicks?: number; AlbumArtist?: string };
+  PlayState?: { PositionTicks?: number; IsPaused?: boolean; PlayMethod?: string };
+  TranscodingInfo?: { IsVideoDirect?: boolean; IsAudioDirect?: boolean } | null;
+}
+/** Takes the few fields the page shows: a session also holds addresses and file paths. */
+export function toPlaying(sessions: JellyfinSession[]): Playing[] {
+  const seconds = (ticks?: number) => (ticks ? Math.round(ticks / 1e7) : null);
+  return sessions.flatMap((s): Playing[] => {
+    const i = s.NowPlayingItem;
+    if (!i) return [];
+    const number = [i.ParentIndexNumber !== undefined && `S${i.ParentIndexNumber}`, i.IndexNumber !== undefined && `E${i.IndexNumber}`].filter(Boolean).join(" ");
+    const name = i.Name ?? "Unknown";
+    const length = seconds(i.RunTimeTicks);
+    const t = s.PlayState?.PlayMethod === "Transcode" ? s.TranscodingInfo : null;
+    return [{
+      title: i.SeriesName ? [i.SeriesName, number].filter(Boolean).join(", ") : i.Type === "Movie" && i.ProductionYear ? `${name} (${i.ProductionYear})` : name,
+      part: i.SeriesName ? name : (i.AlbumArtist ?? ""),
+      who: s.UserName ?? "Someone",
+      device: s.DeviceName || s.Client || "an unknown device",
+      paused: !!s.PlayState?.IsPaused,
+      position: length === null ? null : (seconds(s.PlayState?.PositionTicks) ?? 0),
+      length,
+      converting: !t ? null : t.IsVideoDirect === false ? "video" : t.IsAudioDirect === false ? "sound" : null,
+    }];
+  });
 }
 
 interface QueueRecord {
@@ -144,6 +190,10 @@ export function readers(env: Env, now: Date, go: Fetch = fetch): { [K in PartNam
   const json = async <T>(url: string, headers: Record<string, string>) => (await ask(url, { headers })).json() as Promise<T>;
   const out: { [K in PartName]?: () => Promise<Parts[K]> } = {};
 
+  if (env.JELLYFIN_KEY) {
+    const auth = { Authorization: `MediaBrowser Token="${env.JELLYFIN_KEY}"` };
+    out.playing = async () => toPlaying(await json(`${base("jellyfin", 8096)}/Sessions`, auth));
+  }
   if (env.NZBGET_USER && env.NZBGET_PASSWORD) {
     const auth = { Authorization: `Basic ${Buffer.from(`${env.NZBGET_USER}:${env.NZBGET_PASSWORD}`).toString("base64")}` };
     out.nzbget = async () => toNzbget((await json<{ result: Parameters<typeof toNzbget>[0] }>(`${base("nzbget", 6789)}/jsonrpc/status`, auth)).result);

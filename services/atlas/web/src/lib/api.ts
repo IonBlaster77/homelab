@@ -339,6 +339,7 @@ export interface Site {
 }
 /** The Media page (src/api/media.ts). */
 export interface Media extends LabPage {
+  playing: { answers: boolean; list: { title: string; text: string; note: string; percent: number | null; value: string; tone: Tone }[] } | null;
   now: { key: string; icon: string | null; title: string; text: string; value: string; tone: Tone; open: string | null }[];
   stuck: { title: string; text: string; app: string }[];
   queued: { key: string; title: string; total: number; names: string[] }[];

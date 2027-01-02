@@ -156,6 +156,18 @@ spec:
     - toEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: media
+            app: jellyfin
+      toPorts:
+        - ports:
+            - port: "8096"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: '/Sessions'
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
             app: nzbget
       toPorts:
         - ports:

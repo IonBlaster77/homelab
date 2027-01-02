@@ -1,4 +1,4 @@
-// The Media page: what is downloading now, what is stuck, what the library
+// The Media page: what is playing and downloading now, what is stuck, what the library
 // misses, the search sites and the space left. The apps' numbers come from the
 // collector's copy (collector/media.ts); the space comes from Prometheus.
 import type { Pool } from "pg";
@@ -24,6 +24,8 @@ export interface Media {
   headline: string;
   summary: string;
   notices: Notice[];
+  /** Null: Atlas has no Jellyfin key yet. */
+  playing: { answers: boolean; list: { title: string; text: string; note: string; percent: number | null; value: string; tone: Tone }[] } | null;
   now: { key: string; icon: string | null; title: string; text: string; value: string; tone: Tone; open: string | null }[];
   stuck: { title: string; text: string; app: string }[];
   queued: { key: string; title: string; total: number; names: string[] }[];
@@ -44,7 +46,7 @@ export interface MediaInputs {
 }
 
 const STALE = 15 * 60_000;
-const APP: Record<PartName, string> = { nzbget: "NZBGet", torrents: "qBittorrent", episodeQueue: "Sonarr", filmQueue: "Radarr", films: "Radarr", series: "Sonarr", subtitles: "Bazarr", sites: "Prowlarr" };
+const APP: Record<PartName, string> = { playing: "Jellyfin", nzbget: "NZBGet", torrents: "qBittorrent", episodeQueue: "Sonarr", filmQueue: "Radarr", films: "Radarr", series: "Sonarr", subtitles: "Bazarr", sites: "Prowlarr" };
 const fmt = (n: number) => n.toLocaleString("en-AU");
 const speed = (bytes: number) => (bytes >= 1e6 ? `${Math.round(bytes / 1e6)} MB/s` : `${Math.max(1, Math.round(bytes / 1e3))} kB/s`);
 const some = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : list(names));
@@ -52,6 +54,11 @@ function timeLeft(seconds: number) {
   const m = Math.ceil(seconds / 60);
   return m < 90 ? `about ${plural(m, "minute")}` : m < 2880 ? `about ${Math.round(m / 60)} hours` : `about ${Math.round(m / 1440)} days`;
 }
+const clock = (s: number) => {
+  const two = (n: number) => String(n).padStart(2, "0");
+  const m = Math.floor(s / 60);
+  return m < 60 ? `${m}:${two(s % 60)}` : `${Math.floor(m / 60)}:${two(m % 60)}:${two(s % 60)}`;
+};
 /** Enough searches to judge, and more than a fifth failed. */
 const failsOften = (s: Site) => s.on && !!s.use && s.use.searches >= 50 && s.use.failed / s.use.searches > 0.2;
 
@@ -60,7 +67,7 @@ export function buildMedia(inp: MediaInputs, now = new Date()): Media {
   const copy = saved?.data ?? {};
   const fresh = !!saved && now.getTime() - Date.parse(saved.at) < STALE;
   // A download speed from an hour ago is not "now": live parts count only when just read.
-  const live = <K extends PartName>(k: K) => (fresh && copy[k]?.ok ? copy[k]!.data : null) as NonNullable<NonNullable<MediaCopy[K]>["data"]> | null;
+  const live = <K extends PartName>(k: K) => (fresh && copy[k]?.ok && now.getTime() - Date.parse(copy[k]!.at ?? "") < STALE ? copy[k]!.data : null) as NonNullable<NonNullable<MediaCopy[K]>["data"]> | null;
   const kept = <K extends PartName>(k: K) => (copy[k]?.data ?? null) as NonNullable<NonNullable<MediaCopy[K]>["data"]> | null;
   const icon = (name: string) => iconOf(appFor(apps, name));
 
@@ -103,6 +110,22 @@ export function buildMedia(inp: MediaInputs, now = new Date()): Media {
     else if (copy[part]) right.push(lost(part, app));
   }
 
+  const streams = live("playing");
+  const playing: Media["playing"] = !copy.playing
+    ? null
+    : {
+        answers: !!streams,
+        list: (streams ?? []).map((p) => ({
+          title: p.title,
+          text: [p.part, `${p.who} on ${p.device}`].filter(Boolean).join(" · "),
+          note: [p.length !== null && `${clock(p.position ?? 0)} of ${clock(p.length)}`, p.converting ? `Jellyfin is converting the ${p.converting}` : "Plays as it is"].filter(Boolean).join(" · "),
+          percent: p.length ? Math.min(100, Math.round((100 * (p.position ?? 0)) / p.length)) : null,
+          value: p.paused ? "Paused" : "Playing",
+          // There is no graphics card to help, so video is heavy work for the server.
+          tone: p.converting === "video" ? "warn" : "ok",
+        })),
+      };
+
   const films = kept("films");
   const series = kept("series");
   const subs = kept("subtitles");
@@ -124,6 +147,7 @@ export function buildMedia(inp: MediaInputs, now = new Date()): Media {
     headline,
     summary,
     notices,
+    playing,
     now: right,
     stuck,
     queued: queues.filter((x) => x.q?.total).map((x) => ({ key: `queue-${x.part}`, title: `${plural(x.q!.total, x.one)} in the queue`, total: x.q!.total, names: x.q!.names })),
