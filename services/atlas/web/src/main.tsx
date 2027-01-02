@@ -10,6 +10,7 @@ import { CompliancePage } from "./pages/Compliance";
 import { DataPage } from "./pages/Data";
 import { HardwarePage } from "./pages/Hardware";
 import { HomePage } from "./pages/Home";
+import { MediaPage } from "./pages/Media";
 import { NetworkPage } from "./pages/Network";
 import { UpdatesPage } from "./pages/Updates";
 import { SecurityPage, type SecuritySearch } from "./pages/Security";
@@ -30,6 +31,7 @@ const openOne = (s: Record<string, unknown>): { o?: string } => (typeof s.o === 
 const hardware = createRoute({ getParentRoute: () => root, path: "/hardware", component: HardwarePage, validateSearch: openOne });
 const network = createRoute({ getParentRoute: () => root, path: "/network", component: NetworkPage, validateSearch: openOne });
 const data = createRoute({ getParentRoute: () => root, path: "/data", component: DataPage, validateSearch: openOne });
+const media = createRoute({ getParentRoute: () => root, path: "/media", component: MediaPage, validateSearch: openOne });
 const compliance = createRoute({ getParentRoute: () => root, path: "/compliance", component: CompliancePage, validateSearch: openOne });
 const security = createRoute({
   getParentRoute: () => root,
@@ -51,7 +53,7 @@ const placeholders = NAV.filter((n) => !n.ready).map((n) =>
   createRoute({ getParentRoute: () => root, path: n.to, component: () => <Placeholder title={n.label} /> }),
 );
 
-const router = createRouter({ routeTree: root.addChildren([index, security, updates, hardware, network, data, compliance, ...placeholders]), defaultPreload: "intent" });
+const router = createRouter({ routeTree: root.addChildren([index, security, updates, hardware, network, data, media, compliance, ...placeholders]), defaultPreload: "intent" });
 
 declare module "@tanstack/react-router" {
   interface Register {

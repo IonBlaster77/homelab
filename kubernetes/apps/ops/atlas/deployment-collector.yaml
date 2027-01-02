@@ -37,6 +37,13 @@ spec:
           # this git commit. Harbor runs in this cluster (see the
           # argo-workflows README for the cold-start caveat).
           image: registry.jupitertech.net/homelab/atlas:b067041faf7c@sha256:d7bbd018e4d7e6c8218227a2359790c406bcce59dc0baf690d8fe8ffebb2d6b8
+          # RADARR_KEY, SONARR_KEY, ...: the same logins Homepage uses. These
+          # apps have no read-only keys; networkpolicy.yaml allows only reads.
+          envFrom:
+            - secretRef:
+                name: atlas-media
+                # Without it the collector runs, and skips the media apps.
+                optional: true
           env:
             - name: DATABASE_URL
               valueFrom:

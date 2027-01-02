@@ -16,7 +16,7 @@ export const NAV: NavItem[] = [
   { to: "/hardware", label: "Hardware", icon: Server, ready: true },
   { to: "/network", label: "Network", icon: Network, ready: true },
   { to: "/data", label: "Data", icon: Database, ready: true },
-  { to: "/media", label: "Media", icon: Film },
+  { to: "/media", label: "Media", icon: Film, ready: true },
   { to: "/inventory", label: "Inventory", icon: Boxes },
   { to: "/risks", label: "Risks", icon: TriangleExclamationPoint },
   { to: "/compliance", label: "Compliance", icon: ListChecks, ready: true },

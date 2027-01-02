@@ -1,4 +1,4 @@
-// What the Hardware, Network, Data and Compliance pages share: reading a set of queries,
+// What the Hardware, Network, Data, Media and Compliance pages share: reading a set of queries,
 // the saved history, and plain wording for numbers.
 //
 // Rule for all of them: a query that failed is absent, and the page says which

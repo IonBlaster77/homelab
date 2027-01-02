@@ -126,6 +126,104 @@ spec:
             - port: "8080"
               protocol: TCP
 ---
+# The collector to the media apps, for the Media page (collector/media.ts).
+# Their keys can change anything, so this allows only the exact reads the page
+# needs, and qBittorrent's sign-in. (Cilium matches `path` against the whole
+# request path, query string included.) Each app's own policy
+# (apps/media/media-stack) lets the collector in.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: atlas-collector-media
+  namespace: atlas
+spec:
+  endpointSelector:
+    matchLabels:
+      app: atlas-collector
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app: bazarr
+      toPorts:
+        - ports:
+            - port: "6767"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: '/api/(movies|episodes)/wanted\?.*'
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app: nzbget
+      toPorts:
+        - ports:
+            - port: "6789"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: '/jsonrpc/status'
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app: prowlarr
+      toPorts:
+        - ports:
+            - port: "9696"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: '/api/v1/indexer'
+              - method: GET
+                path: '/api/v1/indexerstats\?.*'
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app: qbittorrent
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: '/api/v2/auth/login'
+              - method: GET
+                path: '/api/v2/torrents/info'
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app: radarr
+      toPorts:
+        - ports:
+            - port: "7878"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: '/api/v3/movie'
+              - method: GET
+                path: '/api/v3/queue\?.*'
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app: sonarr
+      toPorts:
+        - ports:
+            - port: "8989"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: '/api/v3/series'
+              - method: GET
+                path: '/api/v3/queue\?.*'
+              - method: GET
+                path: '/api/v3/wanted/missing\?.*'
+---
 # The web/API: in from the Cilium Gateway only (reserved `ingress` identity,
 # container port), out to atlas-db (atlas-allow-intra-namespace), to
 # Cloudflare Access for its token-signing keys, and to Prometheus for the
