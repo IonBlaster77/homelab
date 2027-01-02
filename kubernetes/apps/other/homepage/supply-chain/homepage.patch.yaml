@@ -7,7 +7,7 @@
 # Rollback: set values.yaml image back to upstreamImage and sync.
 # Upstream release: Renovate bumps upstreamImage; update `source`, rebuild web-libs/ and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/gethomepage/homepage:v2.11.0
+upstreamImage: ghcr.io/gethomepage/homepage:v2.11.1
 source: registry.jupitertech.net/ghcr/gethomepage/homepage:v2.11.0@sha256:4a82cc6e2cd63d709039a9ea8827274751a1bb04575ef354b8f7295c1d5403b3
 patched: registry.jupitertech.net/homelab/patched/homepage:v2.11.0-patched.20270101b@sha256:0a4dcd18ead2a5618641cc2e527b651ac59c17f6a1ac98c5009ad76963e60743
 patchedOn: "2027-01-01"
