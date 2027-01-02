@@ -6,7 +6,8 @@
 # their specs, although `list` would allow it. For exposure (which workloads
 # are reachable from outside): Services (type and selector) and Gateway API
 # HTTPRoutes, plus the one cloudflared ConfigMap holding the tunnel's ingress
-# rules (a Role in that namespace, by resourceName). Read-only; nothing else.
+# rules (a Role in that namespace, by resourceName). For the Compliance page:
+# Kyverno's rules and approved exceptions. Read-only; nothing else.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -27,6 +28,9 @@ rules:
   - apiGroups: ["wgpolicyk8s.io"]
     resources: ["policyreports", "clusterpolicyreports"]
     verbs: ["get", "list"]
+  - apiGroups: ["policies.kyverno.io"]
+    resources: ["validatingpolicies", "policyexceptions"]
+    verbs: ["list"]
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["list"]

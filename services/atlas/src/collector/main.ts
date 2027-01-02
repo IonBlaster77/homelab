@@ -50,6 +50,7 @@ import {
   type ReplicaSet,
 } from "./k8s.ts";
 import { applyPolicySnapshot } from "./policy-apply.ts";
+import { collectRules } from "./rules.ts";
 import { buildPolicySnapshot, workloadResolver, type PolicyResultCount } from "./policy-snapshot.ts";
 import { openByPriority, type PriorityCount } from "./priority.ts";
 import { imageUpdates, type ImageUpdates } from "./prom.ts";
@@ -242,6 +243,17 @@ async function runOnce(db: DB) {
     log("policy run failed", { error: String(e) });
   }
 
+  // The rules themselves, for the Compliance page. Own try: a failure keeps
+  // the last copy.
+  let rules: Record<string, unknown>;
+  try {
+    rules = await collectRules(db, started);
+    log("rules run ok", rules);
+  } catch (e) {
+    rules = { error: String(e) };
+    log("rules run failed", { error: String(e) });
+  }
+
   // Exposure. Own try, like the policy part.
   let exposure: Record<string, unknown>;
   try {
@@ -301,7 +313,7 @@ async function runOnce(db: DB) {
     }
   }
 
-  // The lines the Hardware and Network pages draw. Own try: a Prometheus
+  // The lines the pages draw. Own try: a Prometheus
   // outage keeps the last copy.
   let history: Record<string, unknown>;
   try {
@@ -317,7 +329,7 @@ async function runOnce(db: DB) {
     .set({
       finishedAt: new Date(),
       ok: vulnError === undefined,
-      stats: { ...vulnStats, ...(trivy ? { trivyDb: trivy } : {}), policy, exposure, ...(intel ? { intel } : {}), ...(updates ? { updates } : {}), history },
+      stats: { ...vulnStats, ...(trivy ? { trivyDb: trivy } : {}), policy, rules, exposure, ...(intel ? { intel } : {}), ...(updates ? { updates } : {}), history },
       ...(vulnError === undefined ? {} : { error: vulnError }),
     })
     .where(eq(collectorRuns.id, run!.id))

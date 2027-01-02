@@ -1,4 +1,4 @@
-// The few lines the Hardware and Network pages draw, read from Prometheus on
+// The few lines the Hardware, Network and Compliance pages draw, read from Prometheus on
 // every run and saved as one row (source_snapshots, "history"). The web pods
 // may only ask Prometheus for current values (networkpolicy.yaml), so the
 // collector asks for the past. Prometheus keeps the real history; this is a
@@ -33,6 +33,14 @@ export const LINES = {
   wear: { expr: 'max by (node, disk) (longhorn_disk_health_attribute_raw{attribute=~"PercentageUsed|Percent_Lifetime_Remain"})', by: ["node", "disk"], days: 60, step: DAY, digits: 0 },
   // NVMe counts writes in units of 512,000 bytes; here in GB.
   written: { expr: 'max by (node, disk) (longhorn_disk_health_attribute_raw{attribute="DataUnitsWritten"}) * 512000 / 1e9', by: ["node", "disk"], days: 15, step: DAY, digits: 1 },
+  // Share of Kyverno checks that pass. Starts when Atlas first counted them.
+  compliance: {
+    expr: '100 * sum(max by (policy) (atlas_policy_workloads{result="pass"})) / sum(max by (policy, result) (atlas_policy_workloads{result=~"pass|fail"}))',
+    by: [],
+    days: 30,
+    step: DAY / 2,
+    digits: 2,
+  },
 } as const satisfies Record<string, Line>;
 type LineName = keyof typeof LINES;
 

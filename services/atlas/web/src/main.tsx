@@ -6,6 +6,7 @@ import { NAV } from "./components/nav";
 import { Placeholder, Shell } from "./components/Shell";
 import "./index.css";
 import { CAN_FIX } from "./lib/findings";
+import { CompliancePage } from "./pages/Compliance";
 import { DataPage } from "./pages/Data";
 import { HardwarePage } from "./pages/Hardware";
 import { HomePage } from "./pages/Home";
@@ -29,6 +30,7 @@ const openOne = (s: Record<string, unknown>): { o?: string } => (typeof s.o === 
 const hardware = createRoute({ getParentRoute: () => root, path: "/hardware", component: HardwarePage, validateSearch: openOne });
 const network = createRoute({ getParentRoute: () => root, path: "/network", component: NetworkPage, validateSearch: openOne });
 const data = createRoute({ getParentRoute: () => root, path: "/data", component: DataPage, validateSearch: openOne });
+const compliance = createRoute({ getParentRoute: () => root, path: "/compliance", component: CompliancePage, validateSearch: openOne });
 const security = createRoute({
   getParentRoute: () => root,
   path: "/security",
@@ -49,7 +51,7 @@ const placeholders = NAV.filter((n) => !n.ready).map((n) =>
   createRoute({ getParentRoute: () => root, path: n.to, component: () => <Placeholder title={n.label} /> }),
 );
 
-const router = createRouter({ routeTree: root.addChildren([index, security, updates, hardware, network, data, ...placeholders]), defaultPreload: "intent" });
+const router = createRouter({ routeTree: root.addChildren([index, security, updates, hardware, network, data, compliance, ...placeholders]), defaultPreload: "intent" });
 
 declare module "@tanstack/react-router" {
   interface Register {

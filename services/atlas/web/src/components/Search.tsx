@@ -2,7 +2,7 @@
 // flaws, or search the web (Ctrl K).
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Database, Globe, HardDrive, Router, Search as SearchIcon, Server, ShieldExclamationPoint, Wifi } from "lucide-react";
+import { Database, ListChecks, Globe, HardDrive, Router, Search as SearchIcon, Server, ShieldExclamationPoint, Wifi } from "lucide-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { api } from "../lib/api";
 import { searchAll } from "../lib/home";
@@ -12,7 +12,7 @@ import { AppIcon } from "./AppIcon";
 import { NAV } from "./nav";
 import { Sheet } from "./Sheet";
 
-const LAB_ICON: Record<Found["type"], typeof Server> = { server: Server, disk: HardDrive, gear: Router, database: Database, wifi: Wifi };
+const LAB_ICON: Record<Found["type"], typeof Server> = { server: Server, disk: HardDrive, gear: Router, database: Database, wifi: Wifi, rule: ListChecks };
 
 interface Hit {
   key: string;
@@ -28,12 +28,13 @@ export function Search({ onClose }: { onClose: () => void }) {
   const hardware = useQuery({ queryKey: ["hardware"], queryFn: api.hardware });
   const network = useQuery({ queryKey: ["network"], queryFn: api.network });
   const data = useQuery({ queryKey: ["data"], queryFn: api.data });
+  const compliance = useQuery({ queryKey: ["compliance"], queryFn: api.compliance });
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const word = q.trim();
   const found = searchAll(word, home.data, NAV.filter((n) => n.ready));
-  const lab = searchLab(word, { hardware: hardware.data, network: network.data, data: data.data });
+  const lab = searchLab(word, { hardware: hardware.data, network: network.data, data: data.data, compliance: compliance.data });
   const web = home.data?.apps.find((a) => a.name === "SearXNG");
   const outside = (url: string) => () => {
     window.open(url, "_blank", "noopener,noreferrer");

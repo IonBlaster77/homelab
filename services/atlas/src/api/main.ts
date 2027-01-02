@@ -33,6 +33,7 @@ import { secureHeaders } from "hono/secure-headers";
 import pg from "pg";
 import { activeAlerts, query, type Sample } from "../collector/prom.ts";
 import { AccessVerifier, tokenFrom, type AccessIdentity } from "./access.ts";
+import { buildCompliance, COMPLIANCE_QUERIES, openViolations, savedRules, type Compliance } from "./compliance.ts";
 import { buildData, DATA_QUERIES, type Data } from "./data.ts";
 import { loadHolds } from "./groups.ts";
 import { buildHardware, HARDWARE_QUERIES, type Hardware } from "./hardware.ts";
@@ -155,7 +156,7 @@ async function readUpdatesPage(): Promise<Updates> {
   return buildUpdates({ saved: saved as Awaited<ReturnType<typeof savedUpdates>> | undefined, prom, apps: page.apps });
 }
 
-// Hardware, Network and Data: shared and cached the same way.
+// Hardware, Network, Data and Compliance: shared and cached the same way.
 function cached<T>(read: () => Promise<T>): () => Promise<T> {
   let held: { at: number; value: Promise<T> } | undefined;
   return () => {
@@ -205,6 +206,18 @@ const network = cached(async (): Promise<Network> => {
 });
 
 const data = cached(async (): Promise<Data> => buildData({ rows: await readLive("data", DATA_QUERIES), apps: loadStartPage(process.env.START_PAGE_FILE).page.apps }));
+
+const compliance = cached(async (): Promise<Compliance> => {
+  const { page } = loadStartPage(process.env.START_PAGE_FILE);
+  const [rows, history, saved, violations, exposure] = await Promise.all([
+    readLive("compliance", COMPLIANCE_QUERIES),
+    readHistory(),
+    orSkip("rules", savedRules(pool)),
+    orSkip("violations", openViolations(pool)),
+    orSkip("exposure", exposureByWorkload(pool)),
+  ]);
+  return buildCompliance({ rows, history, saved, violations, exposure, apps: page.apps, words: page.rules });
+});
 
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 8081);
@@ -274,7 +287,7 @@ app.get("/api/updates", async (c) => {
   return c.json(await cachedUpdates());
 });
 
-for (const [path, read] of [["/api/hardware", hardware], ["/api/network", network], ["/api/data", data]] as const)
+for (const [path, read] of [["/api/hardware", hardware], ["/api/network", network], ["/api/data", data], ["/api/compliance", compliance]] as const)
   app.get(path, async (c) => {
     c.header("Cache-Control", "no-store");
     return c.json(await read());

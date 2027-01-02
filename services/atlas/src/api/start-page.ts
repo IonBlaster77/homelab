@@ -27,9 +27,11 @@ export interface StartPage {
   alerts: Record<string, { title: string; text: string }>;
   /** Better names for access points and workloads than their own. */
   names: Record<string, string>;
+  /** Plain words for a failing rule on the Compliance page. {n} = how many. */
+  rules: Record<string, { title: string; text: string; /** Nothing to do until someone else ships a fix. */ waiting?: boolean }>;
 }
 
-export const EMPTY: StartPage = { favourites: [], groups: [], apps: [], alerts: {}, names: {} };
+export const EMPTY: StartPage = { favourites: [], groups: [], apps: [], alerts: {}, names: {}, rules: {} };
 
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 const KEYS = new Set(["name", "about", "group", "icon", "url", "workload", "container", "argo", "check", "parked"]);
@@ -59,7 +61,9 @@ export function parseStartPage(text: string): StartPage {
   for (const [k, v] of Object.entries(alerts)) if (!isText(v?.title) || !isText(v?.text)) throw new Error(`alert ${k}: title and text are required`);
   const nicknames = d.names ?? {};
   for (const [k, v] of Object.entries(nicknames)) if (!isText(v)) throw new Error(`name ${k}: must be text`);
-  return { favourites: d.favourites, groups: d.groups, apps: d.apps, alerts, names: nicknames };
+  const rules = d.rules ?? {};
+  for (const [k, v] of Object.entries(rules)) if (!isText(v?.title) || !isText(v?.text) || !["undefined", "boolean"].includes(typeof v.waiting)) throw new Error(`rule ${k}: title and text are required, waiting is true or false`);
+  return { favourites: d.favourites, groups: d.groups, apps: d.apps, alerts, names: nicknames, rules };
 }
 
 /** Read on every refresh, so an edit applies without a restart. */

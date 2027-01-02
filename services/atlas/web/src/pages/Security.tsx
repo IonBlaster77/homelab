@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { Clock, Database, Flame, Globe, Radar, ScanSearch, Timer } from "lucide-react";
 import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { EChart, cssVar, useColorScheme, type EChartsOption } from "../components/EChart";
@@ -507,7 +507,9 @@ function ComplianceCard({ s }: { s: Summary | undefined }) {
             </span>
           </li>
         ))}
-        <li className="pt-1 text-faint">Full Compliance tab comes later.</li>
+        <li className="pt-1">
+          <Link to="/compliance" className="text-accent hover:underline">Open Compliance</Link>
+        </li>
       </ul>
     </Card>
   );

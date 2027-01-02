@@ -19,5 +19,5 @@ export const NAV: NavItem[] = [
   { to: "/media", label: "Media", icon: Film },
   { to: "/inventory", label: "Inventory", icon: Boxes },
   { to: "/risks", label: "Risks", icon: TriangleExclamationPoint },
-  { to: "/compliance", label: "Compliance", icon: ListChecks },
+  { to: "/compliance", label: "Compliance", icon: ListChecks, ready: true },
 ];

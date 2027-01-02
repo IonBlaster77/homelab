@@ -1,6 +1,6 @@
-// Wording for the Hardware, Network and Data pages, and what search finds on
+// Wording for the Hardware, Network, Data and Compliance pages, and what search finds on
 // them. No UI, so test/lab.test.ts can check it.
-import type { Data, Disk, Hardware, Network, Server } from "./api.ts";
+import type { Compliance, Data, Disk, Hardware, Network, Rule, Server } from "./api.ts";
 import { timeOf } from "./home.ts";
 
 const AT = { timeZone: "Australia/Adelaide" } as const;
@@ -15,6 +15,11 @@ export function when(iso: string, now = new Date()): string {
   return now.getTime() - d.getTime() < 6 * 86_400_000 ? `${weekday.format(d)} ${timeOf(iso)}` : day.format(d);
 }
 
+/** "2027-06-21" -> "21 Jun 2027". */
+export const dateText = (ymd: string) => new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${ymd}T00:00:00Z`));
+export const REACH: Record<string, string> = { internet: "The internet, through Cloudflare", lan: "The home network", cluster: "Only other apps" };
+export const ruleState = (r: Rule) => (r.fail ? `${r.fail} to fix` : r.error ? "Not checked" : r.pass ? `${r.pass.toLocaleString("en-AU")} pass` : "Nothing to check");
+
 export const terabytes = (b: number) => `${(b / 1e12).toFixed(1)} TB`;
 export const leftText = (months: number) => (months < 1 ? "Less than a month left" : months < 18 ? `About ${months} ${months === 1 ? "month" : "months"} left` : `About ${Math.round(months / 12)} years left`);
 export const diskTitle = (d: Disk) => `${d.node} ${d.kind.toLowerCase()}`;
@@ -24,13 +29,13 @@ export interface Found {
   key: string;
   label: string;
   kind: string;
-  type: "server" | "disk" | "gear" | "database" | "wifi";
-  to: "/hardware" | "/network" | "/data";
+  type: "server" | "disk" | "gear" | "database" | "wifi" | "rule";
+  to: "/hardware" | "/network" | "/data" | "/compliance";
   open: string;
 }
 
-/** Servers, disks, devices, access points and databases with the word in their name. */
-export function searchLab(word: string, lab: { hardware?: Hardware; network?: Network; data?: Data }): Found[] {
+/** Servers, disks, devices, access points, databases and rules with the word in their name. */
+export function searchLab(word: string, lab: { hardware?: Hardware; network?: Network; data?: Data; compliance?: Compliance }): Found[] {
   const q = word.toLowerCase();
   if (!q) return [];
   const all: Found[] = [
@@ -39,6 +44,7 @@ export function searchLab(word: string, lab: { hardware?: Hardware; network?: Ne
     ...(lab.hardware?.gear ?? []).filter((g) => g.facts.length).map((g): Found => ({ key: `g:${g.name}`, label: g.name, kind: g.about, type: "gear", to: "/hardware", open: `gear-${g.name}` })),
     ...(lab.network?.wifi ?? []).map((a): Found => ({ key: `w:${a.name}`, label: `${a.name} access point`, kind: a.online ? "Online" : a.online === false ? "Offline" : "", type: "wifi", to: "/network", open: `wifi-${a.name}` })),
     ...(lab.hardware?.disks ?? []).map((d): Found => ({ key: `k:${d.id}`, label: d.model, kind: diskTitle(d), type: "disk", to: "/hardware", open: `disk-${d.id}` })),
+    ...(lab.compliance?.rules ?? []).map((r): Found => ({ key: `r:${r.id}`, label: r.name, kind: r.code ? `Rule ${r.code}` : "Rule", type: "rule", to: "/compliance", open: `rule-${r.id}` })),
   ];
-  return all.filter((f) => `${f.label} ${f.type === "disk" ? f.kind : ""}`.toLowerCase().includes(q)).slice(0, 8);
+  return all.filter((f) => `${f.label} ${f.type === "disk" || f.type === "rule" ? f.kind : ""}`.toLowerCase().includes(q)).slice(0, 8);
 }
