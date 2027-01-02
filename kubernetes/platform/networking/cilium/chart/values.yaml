@@ -130,15 +130,18 @@ cilium:
   # peak. Request only, no limit; the request lifts it out of BestEffort, the
   # class Talos' OOM controller kills first.
   envoy:
+    # Patched proxy: same recipe folder, address and upgrade rule as the
+    # patched agent at the top.
+    image:
+      override: "ghcr.io/ionblaster77/patched/cilium-envoy:v1.39.6-1797429936-patched.20261229@sha256:b4bfa86b7e0927078fca40db5113d0f63ca02c4f78d7dab3268828d4fb0a65ee"
     resources:
       requests:
         cpu: 20m
         memory: 128Mi
-    # One node at a time, same reason as the agent's updateStrategy above.
+    # OnDelete only while the patched image moves into Git; RollingUpdate comes
+    # back in the next change, once no pod would restart.
     updateStrategy:
-      type: RollingUpdate
-      rollingUpdate:
-        maxUnavailable: 1
+      type: OnDelete
   hubble:
     # Hubble mTLS certs (server on each agent, relay client) come from
     # cert-manager, which renews them. Before 2026-12, method "helm" generated
