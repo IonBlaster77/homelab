@@ -60,6 +60,8 @@ spec:
 #   epss.empiricalsecurity.com   FIRST EPSS scores (every 6 h)
 #   cloudflare-dns.com           public DNS check of our own hostnames
 #                                (DNS-over-HTTPS; hourly per hostname)
+#   api.github.com               our updates and new releases, no token
+#                                (services/atlas/src/collector/github.ts)
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -74,6 +76,7 @@ spec:
         - matchName: www.cisa.gov
         - matchName: epss.empiricalsecurity.com
         - matchName: cloudflare-dns.com
+        - matchName: api.github.com
       toPorts:
         - ports:
             - port: "443"

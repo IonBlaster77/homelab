@@ -12,7 +12,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { to: "/", label: "Home", icon: LayoutDashboard, ready: true },
   { to: "/security", label: "Security", icon: ShieldExclamationPoint, ready: true },
-  { to: "/updates", label: "Updates", icon: PackageCheck },
+  { to: "/updates", label: "Updates", icon: PackageCheck, ready: true },
   { to: "/hardware", label: "Hardware", icon: Server },
   { to: "/network", label: "Network", icon: Network },
   { to: "/data", label: "Data", icon: Database },

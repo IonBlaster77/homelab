@@ -7,6 +7,7 @@ import { Placeholder, Shell } from "./components/Shell";
 import "./index.css";
 import { CAN_FIX } from "./lib/findings";
 import { HomePage } from "./pages/Home";
+import { UpdatesPage } from "./pages/Updates";
 import { SecurityPage, type SecuritySearch } from "./pages/Security";
 
 const queryClient = new QueryClient({
@@ -19,6 +20,7 @@ const queryClient = new QueryClient({
 
 const root = createRootRoute({ component: Shell });
 const index = createRoute({ getParentRoute: () => root, path: "/", component: HomePage });
+const updates = createRoute({ getParentRoute: () => root, path: "/updates", component: UpdatesPage });
 const security = createRoute({
   getParentRoute: () => root,
   path: "/security",
@@ -39,7 +41,7 @@ const placeholders = NAV.filter((n) => !n.ready).map((n) =>
   createRoute({ getParentRoute: () => root, path: n.to, component: () => <Placeholder title={n.label} /> }),
 );
 
-const router = createRouter({ routeTree: root.addChildren([index, security, ...placeholders]), defaultPreload: "intent" });
+const router = createRouter({ routeTree: root.addChildren([index, security, updates, ...placeholders]), defaultPreload: "intent" });
 
 declare module "@tanstack/react-router" {
   interface Register {
