@@ -243,11 +243,19 @@ export interface Gear {
   note: string | null;
 }
 /** The Hardware page (src/api/hardware.ts). */
+/** A shared folder: `full` is the share of its own limit in percent, null without one. Sizes in bytes. */
+export interface NasShare {
+  name: string;
+  used: number;
+  limit: number | null;
+  full: number | null;
+  free: number | null;
+}
 export interface Hardware extends LabPage {
   servers: Server[];
   totals: { cores: number; cpu: number | null; memoryGb: number; memory: number | null };
   disks: Disk[];
-  nas: { about: string; icon: string | null; url: string; up: boolean | null; used: number | null; total: number | null } | null;
+  nas: { about: string; icon: string | null; url: string; up: boolean | null; used: number | null; total: number | null; shares: NasShare[] | null; disks: { name: string; healthy: boolean; temperature: number | null }[] | null; at: string | null } | null;
   gear: Gear[];
   historyAt: string | null;
 }

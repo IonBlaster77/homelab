@@ -118,6 +118,12 @@ Inputs, each refreshed on its own (a failure never stops the rest of the run):
   change both. `JELLYFIN_KEY` is Atlas's own; without it the page says that
   Now playing is not set up. The apps have no read-only keys, so `atlas-collector-media` in
   `networkpolicy.yaml` allows only the exact reads, plus qBittorrent's sign-in.
+  Another, `nas`, is what the NAS says about its shared folders and disks (every 30
+  minutes), for the Hardware page. Also Homepage's login, in
+  `secret-atlas-nas.sops.yaml`: change both together. A folder's percentage is
+  of its own limit, in the same decimal units as the other disks, so Synology's
+  10 TB limit reads as 11.0 TB here. `atlas-collector-nas` allows only the
+  sign-in, two reads and the sign-out.
 - **vuln_intel** (every 6 h): CISA KEV (dates, ransomware use) and FIRST EPSS
   (score and percentile) for every CVE Atlas has. GHSA-only IDs never match.
   A failed download keeps the previous values (`atlas_intel_feed_ok`). A CVE

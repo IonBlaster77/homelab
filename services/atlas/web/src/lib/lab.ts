@@ -26,6 +26,14 @@ export function siteText(s: Site): string {
 }
 
 export const terabytes = (b: number) => `${(b / 1e12).toFixed(1)} TB`;
+export const sizeText = (b: number) => (b >= 1e12 ? terabytes(b) : b >= 1e10 ? `${Math.round(b / 1e9)} GB` : `${(b / 1e9).toFixed(1)} GB`);
+/** "7 disks, all healthy, 33 to 40°C" */
+export function nasDisksText(disks: { healthy: boolean; temperature: number | null }[]): string {
+  const bad = disks.filter((d) => !d.healthy).length;
+  const heat = disks.flatMap((d) => d.temperature ?? []);
+  const [lo, hi] = [Math.min(...heat), Math.max(...heat)];
+  return [`${disks.length} disks`, bad ? `${bad} with a problem` : "all healthy", heat.length > 0 && (lo === hi ? `${lo}°C` : `${lo} to ${hi}°C`)].filter(Boolean).join(", ");
+}
 export const leftText = (months: number) => (months < 1 ? "Less than a month left" : months < 18 ? `About ${months} ${months === 1 ? "month" : "months"} left` : `About ${Math.round(months / 12)} years left`);
 export const diskTitle = (d: Disk) => `${d.node} ${d.kind.toLowerCase()}`;
 export const serverText = (s: Server) => [s.cpu !== null && `CPU ${s.cpu}%`, s.temperature !== null && `${s.temperature}°C`].filter(Boolean).join(", ") || "Server";

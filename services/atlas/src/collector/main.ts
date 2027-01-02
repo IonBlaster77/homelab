@@ -27,6 +27,9 @@
 // And the media apps, for the Media page (media.ts, every 2 minutes, only when
 // it has their logins).
 //
+// And the NAS's shared folders and disks, for the Hardware page (nas.ts, every
+// 30 minutes, only when it has a login).
+//
 // HTTP: /healthz (503 once three intervals pass without a good run) and
 // /metrics (Prometheus).
 import { createServer } from "node:http";
@@ -54,6 +57,7 @@ import {
 } from "./k8s.ts";
 import { applyPolicySnapshot } from "./policy-apply.ts";
 import { collectMedia, mediaWanted } from "./media.ts";
+import { collectNas, nasReader } from "./nas.ts";
 import { collectRules } from "./rules.ts";
 import { buildPolicySnapshot, workloadResolver, type PolicyResultCount } from "./policy-snapshot.ts";
 import { openByPriority, type PriorityCount } from "./priority.ts";
@@ -68,6 +72,8 @@ const INTEL_INTERVAL = Number(process.env.INTEL_HOURS ?? 6) * 3_600_000;
 
 /** The media apps: what moves every 2 minutes, all of it every INTERVAL. */
 const MEDIA_INTERVAL = Number(process.env.MEDIA_SECONDS ?? 120) * 1000;
+/** The NAS: sizes move slowly, and it logs every sign-in. */
+const NAS_INTERVAL = Number(process.env.NAS_SECONDS ?? 1800) * 1000;
 
 const TRIVY_SERVER = process.env.TRIVY_SERVER;
 
@@ -497,10 +503,22 @@ async function main() {
     }
     if (!stopping) mediaTimer = setTimeout(mediaLoop, MEDIA_INTERVAL);
   };
+  const readNas = nasReader(process.env);
+  let nasTimer: NodeJS.Timeout | undefined;
+  const nasLoop = async () => {
+    try {
+      const r = await collectNas(db, new Date(), readNas!);
+      log(r.error ? "nas run failed" : "nas run ok", r);
+    } catch (e) {
+      log("nas run failed", { error: String(e) });
+    }
+    if (!stopping) nasTimer = setTimeout(nasLoop, NAS_INTERVAL);
+  };
   const stop = async () => {
     stopping = true;
     clearTimeout(timer);
     clearTimeout(mediaTimer);
+    clearTimeout(nasTimer);
     server.close();
     await pool.end();
     process.exit(0);
@@ -508,6 +526,8 @@ async function main() {
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
   if (mediaWanted(process.env)) void mediaLoop();
+  // A little later: in its first seconds a new pod's network rules still settle.
+  if (readNas) nasTimer = setTimeout(nasLoop, 15_000);
   await loop();
 }
 

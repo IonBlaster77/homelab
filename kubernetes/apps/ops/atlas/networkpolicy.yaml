@@ -338,3 +338,32 @@ spec:
         - ports:
             - port: "9187"
               protocol: TCP
+---
+# The NAS's own numbers (its folders and disks) for the Hardware page: sign in,
+# two reads, sign out. The login could do more; this is what holds it to these.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: atlas-collector-nas
+  namespace: atlas
+spec:
+  endpointSelector:
+    matchLabels:
+      app: atlas-collector
+  egress:
+    - toCIDR:
+        - 10.77.10.20/32
+      toPorts:
+        - ports:
+            - port: "5000"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: '/webapi/entry\.cgi\?api=SYNO\.API\.Auth&version=6&method=login&session=atlas&format=sid'
+              - method: GET
+                path: '/webapi/entry\.cgi\?api=SYNO\.API\.Auth&version=6&method=logout&session=atlas'
+              - method: GET
+                path: '/webapi/entry\.cgi\?api=SYNO\.Core\.Share&version=1&method=list&shareType=all&additional=%5B%22share_quota%22%5D'
+              - method: GET
+                path: '/webapi/entry\.cgi\?api=SYNO\.Storage\.CGI\.Storage&version=1&method=load_info'

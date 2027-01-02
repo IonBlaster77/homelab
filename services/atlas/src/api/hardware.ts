@@ -3,6 +3,7 @@
 // saved history. Device names, icons and addresses come from the start page's
 // settings, so they are kept in one place.
 import type { Point } from "../collector/history.ts";
+import type { Nas, NasCopy } from "../collector/nas.ts";
 import type { Sample } from "../collector/prom.ts";
 import { by, host, iconOf, list, missingNotice, num, only, plural, round, type Notice, type Rows, type SavedHistory, type Tone } from "./lab.ts";
 import type { AppEntry } from "./start-page.ts";
@@ -202,6 +203,30 @@ export interface HardwareInputs {
   devices: AppEntry[];
   checks: Map<string, Sample[]>;
   history: SavedHistory | null;
+  /** What the NAS said about itself; null until Atlas has a login for it. */
+  nas?: NasCopy | null;
+}
+
+/** Without a fresh answer for this long, the page says so. */
+const NAS_OLD = 3 * 3_600_000;
+/** How full a folder is: against its own limit, or unknown without one. */
+function sharesFrom(nas: Nas) {
+  const left = nas.space ? nas.space.total - nas.space.used : null;
+  return nas.shares.map((s) => {
+    const own = s.limit === null ? null : Math.max(0, s.limit - s.used);
+    // A limit promises nothing if the whole NAS is fuller than that.
+    return { ...s, full: s.limit === null ? null : Math.round((100 * s.used) / s.limit), free: own === null ? left : left === null ? own : Math.min(own, left) };
+  });
+}
+function nasNotices(copy: NasCopy | null | undefined, now: Date): Notice[] {
+  if (!copy) return [];
+  const out: Notice[] = [];
+  for (const s of copy.data ? sharesFrom(copy.data) : [])
+    if ((s.full ?? 0) >= 90) out.push({ tone: s.full! >= 95 ? "bad" : "warn", kind: "full", title: `The ${s.name} folder is almost full`, text: `${s.full}% of its limit on the NAS. At the limit, nothing more can be saved in it.`, open: null });
+  if (copy.data && !copy.data.healthy) out.push({ tone: "bad", kind: "disk", title: "The NAS's storage is not healthy", text: "It no longer calls its storage normal. Look at it in Storage Manager.", open: null });
+  for (const d of copy.data?.disks ?? []) if (!d.healthy) out.push({ tone: "bad", kind: "disk", title: `${d.name} in the NAS reports a problem`, text: "Look at it in Storage Manager.", open: null });
+  if (!copy.ok && (!copy.at || now.getTime() - Date.parse(copy.at) > NAS_OLD)) out.push({ tone: "warn", kind: "missing", title: "The NAS's folders could not be read", text: copy.data ? "Their sizes are from before." : "Their sizes are missing.", open: null });
+  return out;
 }
 
 export function buildHardware(inp: HardwareInputs, now = new Date()) {
@@ -236,12 +261,13 @@ export function buildHardware(inp: HardwareInputs, now = new Date()) {
   const gear = gearFrom(inp);
   const nasEntry = inp.devices.find((d) => d.name === "NAS");
   const nasAnswer = inp.checks.get("NAS");
-  const nas = nasEntry ? { about: nasEntry.about, icon: iconOf(nasEntry), url: nasEntry.url, up: nasAnswer?.length ? nasAnswer.every((s) => num(s) === 1) : null, used: only(rows.nasUsed), total: only(rows.nas) } : null;
+  const nas = nasEntry ? { about: nasEntry.about, icon: iconOf(nasEntry), url: nasEntry.url, up: nasAnswer?.length ? nasAnswer.every((s) => num(s) === 1) : null, used: only(rows.nasUsed), total: only(rows.nas), shares: inp.nas?.data ? sharesFrom(inp.nas.data) : null, disks: inp.nas?.data?.disks ?? null, at: inp.nas?.at ?? null } : null;
 
   const notices: Notice[] = missingNotice(HARDWARE_QUERIES, rows);
   const down = servers.filter((s) => !s.ready);
   for (const s of down) notices.push({ tone: "bad", kind: "down", title: `${s.name} is not ready`, text: "Kubernetes can't use this server.", open: `server-${s.name}` });
   if (nas?.up === false) notices.push({ tone: "bad", kind: "down", title: "The NAS is not answering", text: "Media and backups live there.", open: null });
+  if (nas) notices.push(...nasNotices(inp.nas, now));
   for (const g of gear) if (g.tone === "bad") notices.push({ tone: "bad", kind: "down", title: `${g.name} is not answering`, text: g.about, open: null });
   for (const d of disks) {
     const where = `${d.kind.toLowerCase()} in ${d.node}`;
