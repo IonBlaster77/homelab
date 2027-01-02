@@ -7,6 +7,7 @@ directory, so run them from anywhere.
 
 | Script | Changes the cluster? | What it does |
 |---|---|---|
+| `canary/canary.py check\|swap\|storage` | test pods only; `swap --yes` **yes** | Is a new Cilium or Longhorn image on one node safe for the rest? PASS or FAIL (`docs/runbooks/canary-test.md`) |
 | `cnpg-lag.sh [ns/cluster ...]` | no | Primary, replication state, lag and node for each CNPG cluster |
 | `cnpg-move.sh <ns> <cluster> <target-pod>` | **yes** | Controlled switchover to a replica (refuses if it is >1 MiB behind), waits until healthy |
 | `cnpg-move-batch.sh <ns>:<cluster>:<pod> ...` | **yes** | `cnpg-move.sh` for several clusters, stops at the first failure |
