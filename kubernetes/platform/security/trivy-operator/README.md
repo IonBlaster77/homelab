@@ -136,6 +136,7 @@ app image and leaves Trivy's reports, alerts and rescans alone.
   what's installed already (Photon's data has those).
 - **Cost:** a ~4 GB database, downloaded fresh to the node's disk each day;
   talos5 or talos6 only, never beside a scan, over before the hourly backup.
+  Memory limit 7Gi: with less than the database's size it stalls on disk reads.
 - **Limit:** the package lists come from Trivy. Grype covers an old Trivy
   database, not a stopped operator.
 

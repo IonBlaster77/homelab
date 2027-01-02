@@ -125,15 +125,17 @@ spec:
                   value: "1"
                 - name: HOME
                   value: /tmp
-              # Grype itself needs ~250 MB. The rest is the node's file cache for
-              # the database, which it gives back when needed.
+              # Grype itself needs ~250 MB, but it reads its whole 4 GB database
+              # over and over. That has to fit in the file cache, which counts
+              # towards the limit: with 3Gi the trial run on 2027-01-02 nearly
+              # stalled on disk reads, with 7Gi it took about 8 minutes.
               resources:
                 requests:
                   cpu: 100m
-                  memory: 512Mi
+                  memory: 3Gi
                 limits:
                   cpu: "2"
-                  memory: 3Gi
+                  memory: 7Gi
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
