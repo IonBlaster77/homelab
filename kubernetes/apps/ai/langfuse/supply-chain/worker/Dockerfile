@@ -23,7 +23,7 @@ RUN set -eu; x() { mkdir -p "$2"; tar -xzf /$1.tgz -C "$2" --strip-components=1;
 # JSON.parse fix (CVE-2026-143945) early; 26.15.1 should have that too, so Langfuse's
 # own test for it runs in the finished image. The image has no rpm, so the update is
 # done here, on a copy, and only the packages' files and the package list are taken.
-FROM registry.access.redhat.com/ubi9/ubi:9.9@sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096 AS node26
+FROM registry.access.redhat.com/ubi9/ubi:9.9-1798025677@sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096 AS node26
 ADD --checksum=sha256:8cddb0f62edcf8607aecadb3a28a50b9ebfd22fd0b08fd934d771c87cb95ca31 https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/appstream/os/Packages/n/nodejs-26.15.1-2.module+el9.9.0+25661+8685f9e9.x86_64.rpm /r/
 ADD --checksum=sha256:9744828c745a830e674d2ba92a5c06855dd41dfadd06e16f9222c10f5d3528e1 https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/appstream/os/Packages/n/nodejs-libs-26.15.1-2.module+el9.9.0+25661+8685f9e9.x86_64.rpm /r/
 ADD --checksum=sha256:cfa5c4c7be48eab3c8997cb7ed366edb16a273d2e91c9312c72d26b176094ecd https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/appstream/os/Packages/n/nodejs-full-i18n-26.15.1-2.module+el9.9.0+25661+8685f9e9.x86_64.rpm /r/
