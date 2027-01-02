@@ -14,8 +14,8 @@ upstreamImage: ghcr.io/element-hq/synapse:v1.167.1
 sourceProxy: registry.jupitertech.net/ghcr
 upstreamDigest: sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550
 source: registry.jupitertech.net/ghcr/element-hq/synapse:v1.167.1@sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550
-patched: registry.jupitertech.net/homelab/patched/synapse:v1.167.1-patched.20261228@sha256:bbf2c8e69c58c5d55a4c92b918a8738d6736b931b994c6a12b3fb92b499e8406
-patchedOn: "2026-12-28"
+patched: registry.jupitertech.net/homelab/patched/synapse:v1.167.1-patched.20270102
+patchedOn: "2027-01-02"
 patcher: "on GitHub: patch-image (copa v0.15.0, OS packages), then drop-gosu/Dockerfile"
 osPatch: {}
 build:
