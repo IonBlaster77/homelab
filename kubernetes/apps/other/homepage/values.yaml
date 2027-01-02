@@ -1,10 +1,10 @@
 # Pinned here, not in the chart: the chart (jameswynn/homepage 2.1.0) still
 # defaults to an old appVersion. Bump this tag to upgrade Homepage itself.
 image:
-  # Our patched copy (supply-chain/homepage.patch.yaml): upstream minus npm.
+  # Our patched copy (supply-chain/homepage.patch.yaml): newer OS packages and libraries.
   repository: ghcr.io/ionblaster77/patched/homepage
   # MS-17: pinned by digest; Renovate updates tag and digest together.
-  tag: "v2.11.0-patched.20270101b@sha256:0a4dcd18ead2a5618641cc2e527b651ac59c17f6a1ac98c5009ad76963e60743"
+  tag: "v2.11.1-patched.20270102@sha256:37da26749521904e08ee55a0b62d914e14fb358cec0c36d71ff37e2126a1e292"
 
 enableRbac: true
 serviceAccount:

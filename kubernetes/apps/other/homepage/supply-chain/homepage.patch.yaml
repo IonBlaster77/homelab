@@ -1,5 +1,5 @@
-# We run a patched copy of this third-party image: upstream's image without
-# npm (unused at runtime), with its OS packages and four libraries updated.
+# We run a patched copy of this third-party image: upstream's image with
+# its OS packages and two libraries updated.
 # How it works and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest.
 #
@@ -7,17 +7,17 @@
 # Rollback: set values.yaml image back to upstreamImage and sync.
 # Upstream release: Renovate bumps upstreamImage; update `source`, rebuild web-libs/ and update `patched` in the same PR.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/gethomepage/homepage:v2.11.0
-source: registry.jupitertech.net/ghcr/gethomepage/homepage:v2.11.0@sha256:4a82cc6e2cd63d709039a9ea8827274751a1bb04575ef354b8f7295c1d5403b3
-patched: registry.jupitertech.net/homelab/patched/homepage:v2.11.0-patched.20270101b@sha256:0a4dcd18ead2a5618641cc2e527b651ac59c17f6a1ac98c5009ad76963e60743
-patchedOn: "2027-01-01"
+upstreamImage: ghcr.io/gethomepage/homepage:v2.11.1
+source: registry.jupitertech.net/ghcr/gethomepage/homepage:v2.11.1@sha256:65d652fe02e7372763dbb75cd0d2f537cdbf9c0e9faf2803b27111f0212f4b76
+patched: registry.jupitertech.net/homelab/patched/homepage:v2.11.1-patched.20270102@sha256:37da26749521904e08ee55a0b62d914e14fb358cec0c36d71ff37e2126a1e292
+patchedOn: "2027-01-02"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
 osPatch: {}
 build:
   context: web-libs
 results:
-  # Critical/High fixable, Trivy 0.77.0.
-  before: {fixable: 29}
+  # Fixable findings of any severity, Trivy 0.77.0.
+  before: {fixable: 15}
   after: {fixable: 0}
   remaining: "none"
 check: "every live card answers through /api/services/proxy, not just the health check"
