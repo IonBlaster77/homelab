@@ -138,10 +138,11 @@ cilium:
       requests:
         cpu: 20m
         memory: 128Mi
-    # OnDelete only while the patched image moves into Git; RollingUpdate comes
-    # back in the next change, once no pod would restart.
+    # One node at a time, same reason as the agent's updateStrategy above.
     updateStrategy:
-      type: OnDelete
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 1
   hubble:
     # Hubble mTLS certs (server on each agent, relay client) come from
     # cert-manager, which renews them. Before 2026-12, method "helm" generated
