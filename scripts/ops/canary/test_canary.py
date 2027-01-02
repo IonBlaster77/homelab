@@ -26,6 +26,28 @@ class Rules(unittest.TestCase):
         for x in ("level=info msg=\"0 errors\"", "[7][info][upstream] error rate 0", "[7][warning][config] x"):
             self.assertFalse(c.BAD_LOG.search(x), x)
 
+    def test_ids_do_not_make_a_new_error(self):
+        a = 'level=error msg="x" Backup=longhorn-system/backup-eacd1f2ea3 volume=pvc-d28e3212-2807-44e0-a55d-6dd22c56ca99-e-0'
+        b = 'level=error msg="x" Backup=longhorn-system/backup-0fbeadcd12 volume=pvc-b43a867e-681f-4c4a-8349-ce8ddd0f0c4c-e-3'
+        self.assertEqual(c.normalise(a), c.normalise(b))
+
+    def test_fragments_are_in_the_real_line(self):
+        raw = 'time="x" level=error msg="Failed to get the child snapshot snapshot-1a2b3c during snapshot 77 deletion" func="a.b"'
+        parts = c.fragments(c.normalise(raw))
+        self.assertEqual(len(parts), 2)
+        for x in parts:
+            self.assertIn(x, raw)
+        self.assertEqual(c.fragments("# # short #"), [])
+        for x in parts:  # the same message about a snapshot with another kind of name
+            self.assertIn(x, raw.replace("snapshot-1a2b3c", "hourly-b-363147a1"))
+
+    def test_restarts(self):
+        self.assertEqual(c.judge_restarts(0, True, None, 0)[0], "ok")
+        self.assertEqual(c.judge_restarts(1, True, 20, 0)[0], "WARN")
+        self.assertEqual(c.judge_restarts(1, True, 4000, 0)[0], "FAIL")
+        self.assertEqual(c.judge_restarts(2, True, 20, 0)[0], "FAIL")
+        self.assertEqual(c.judge_restarts(0, False, None, 0)[0], "FAIL")
+
     def test_memory(self):
         # Tetragon, 29 Dec 2026: 874 MiB of 1 GiB just after the backups
         self.assertEqual(c.judge_memory(874 * 2**20, 2**30, None)[0], "FAIL")

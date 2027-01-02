@@ -13,7 +13,8 @@ as the old one, and safe to put on the rest?
 `check` runs the quick tests, then looks at everything since the pod started:
 restarts, log errors, memory, CPU, disks, alerts, etcd, and at least one hourly
 Longhorn backup. It waits only if the pods are younger than --minutes (40) or no
-backup has run since. Nodes still on the old image are the comparison.
+backup has run since. Nodes still on the old image are the comparison; if there are none, the old
+pods' own logs (Loki) and metrics from the days before.
 
 Exit code: 0 PASS, 1 FAIL, 2 wrong usage. Anything that can't be measured is a
 FAIL, never a silent pass. WARN lines need a look but don't stop a rollout.
@@ -21,6 +22,7 @@ Temporary pods, one network rule and one test volume are made in argo-builds and
 deleted again. How to use it: docs/runbooks/canary-test.md.
 """
 import argparse
+import contextlib
 import json
 import re
 import signal
@@ -28,6 +30,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -141,6 +144,7 @@ def normalise(line):
     """A log line without what differs every time: times, numbers, ids, names."""
     line = re.sub(r"^\[[^\]]*\]|^time=\S+|\btime=\"[^\"]*\"", "", line)
     line = re.sub(r"\b[0-9a-f]{8}-[0-9a-f-]{27}\b|\b(0x)?[0-9a-f]{10,}\b", "#", line)
+    line = re.sub(r"\b[0-9a-f]*\d[0-9a-f]*\b|\b[0-9a-f]{4,}\b", "#", line)
     line = re.sub(r"\d+", "#", line)
     return line.strip()[:200]
 
@@ -155,6 +159,21 @@ def new_log_patterns(lines, ref_lines, known, pattern):
             if n not in seen:
                 out[n] = out.get(n, 0) + 1
     return out
+
+
+def fragments(pattern):
+    """The two longest pieces of a normalised line that are the same every time, without
+    half words next to an id (snapshot-1a2b and hourly-b-3c4d are both just a name)."""
+    parts = re.split(r"[#`]", re.sub(r"[^\s\"=(]*#[^\s\"]*", "#", pattern))
+    return sorted((x for x in parts if len(x.strip()) >= 12), key=len, reverse=True)[:2]
+
+
+def judge_restarts(count, ready, last_end, created):
+    """One restart while starting is worth a look; any later one is a failure."""
+    text = f"{count} restart" + ("" if count == 1 else "s") + ("" if ready else ", NOT READY")
+    if not ready or count > 1 or (count and (not last_end or last_end - created > 180)):
+        return "FAIL", text
+    return ("WARN", text + ", while it was starting") if count else ("ok", text)
 
 
 def judge_memory(peak, limit, ref_peak):
@@ -491,8 +510,39 @@ def pods_by_node(c):
         if s:
             out[p["spec"]["nodeName"]] = dict(pod=p["metadata"]["name"], digest=s["imageID"].split("@")[-1], image=next(x["image"] for x in p["spec"]["containers"] if x["name"] == c["container"]).split("@")[0], restarts=s["restartCount"],
                                               ready=s["ready"], start=epoch(s["state"]["running"]["startedAt"]) if "running" in s["state"] else time.time(),
-                                              created=epoch(p["metadata"]["creationTimestamp"]))
+                                              created=epoch(p["metadata"]["creationTimestamp"]),
+                                              ended=epoch(t["finishedAt"]) if (t := s.get("lastState", {}).get("terminated")) else None)
     return out
+
+
+class Loki:
+    """Did this component log such a line before `end`? Loki isn't reachable through the
+    API server, so this uses a port-forward."""
+
+    def __init__(self, c, end, days=10):
+        self.c, self.end, self.start, self.cache = c, end, end - days * 86400, {}
+
+    def __enter__(self):
+        self.fwd = subprocess.Popen(["kubectl", "port-forward", "-n", "logging", "svc/loki", ":3100"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.port = re.search(r":(\d+) ->", self.fwd.stdout.readline())[1]
+        return self
+
+    def __exit__(self, *_):
+        self.fwd.terminate()
+
+    def seen(self, pattern):
+        if pattern not in self.cache:
+            self.cache[pattern] = self.ask(pattern)
+        return self.cache[pattern]
+
+    def ask(self, pattern):
+        parts = fragments(pattern)
+        if not parts:
+            return False
+        q = {"query": f'{{namespace="{self.c["ns"]}",container="{self.c["container"]}"}}' + "".join(f" |= `{x}`" for x in parts),
+             "limit": 1, "start": int(self.start * 1e9), "end": int(self.end * 1e9)}
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/loki/api/v1/query_range?{urllib.parse.urlencode(q)}", timeout=90) as x:
+            return bool(json.load(x)["data"]["result"])
 
 
 def finished_backup(after):
@@ -509,12 +559,15 @@ def history(r, c, nodes, refs, pods):
         w = f"[{mins}m]"
         sel = '{namespace="%s",container="%s",pod="%s"}'
         me = sel % (c["ns"], c["container"], p["pod"])
-        out = [("ok" if p["restarts"] == 0 and p["ready"] else "FAIL", f"running since {clock(p['start'])}, {p['restarts']} restarts" + ("" if p["ready"] else ", NOT READY"))]
+        state, text = judge_restarts(p["restarts"], p["ready"], p["ended"], p["created"])
+        out = [(state, f"running since {clock(p['start'])}, {text}")]
         peak = prom1(f"max(max_over_time(container_memory_working_set_bytes{me}{w}))")
         cpu = prom1(f"sum(rate(container_cpu_usage_seconds_total{me}{w}))")
         limit = prom1("max(kube_pod_container_resource_limits" + me.replace("}", ',resource="memory"}') + ")")
         rp = [prom1(f"max(max_over_time(container_memory_working_set_bytes{sel % (c['ns'], c['container'], pods[x]['pod'])}{w}))") for x in refs]
         rc = [prom1(f"sum(rate(container_cpu_usage_seconds_total{sel % (c['ns'], c['container'], pods[x]['pod'])}{w}))") for x in refs]
+        if not refs:
+            rp, rc = [old_peak], [old_cpu]
         out.append(judge_memory(peak, limit, max([x for x in rp if x], default=None)) if peak else ("FAIL", "memory: no data"))
         out.append(judge_cpu(cpu, max([x for x in rc if x is not None], default=None)) if cpu is not None else ("FAIL", "CPU: no data"))
         io = 'sum(avg_over_time(rate(node_disk_io_time_weighted_seconds_total[5m])[%dm:5m]%s) * on(instance) group_left() node_uname_info{nodename="%s"})'
@@ -526,9 +579,10 @@ def history(r, c, nodes, refs, pods):
         else:
             out.append(("WARN" if now > 3 * day + 1 else "ok", f"disk queue {now:.1f} on average, same time yesterday {day:.1f}"))
         lines = kubectl("logs", "-n", c["ns"], p["pod"], "-c", c["container"], f"--since={int(time.time() - p['created']) + 60}s", timeout=90).splitlines()
-        new = new_log_patterns(lines, ref_log, c["known"], BAD_LOG)
-        out.append(("FAIL" if new else "ok", f"log: {len(lines)} lines, {sum(new.values())} new errors" + "".join(f"\n        {v}x {k}" for k, v in list(new.items())[:5])))
-        odd = new_log_patterns(lines, ref_log, c["known"], WARN_LOG)
+        new, odd = [new_log_patterns(lines, ref_log, c["known"], x) for x in (BAD_LOG, WARN_LOG)]
+        if old_logs:
+            new, odd = [{k: v for k, v in x.items() if not old_logs.seen(k)} for x in (new, odd)]
+        out.append(("FAIL" if new else "ok", f"log: {len(lines)} lines, {sum(new.values())} new errors" + "".join(f"\n        {v}x {k}" for k, v in list(new.items())[:8])))
         if odd:
             out.append(("WARN", "log: warnings the old image doesn't have" + "".join(f"\n        {v}x {k}" for k, v in list(odd.items())[:5])))
         crashed = []
@@ -540,10 +594,18 @@ def history(r, c, nodes, refs, pods):
         out.append(("WARN", "other pods restarted here since: " + ", ".join(crashed[:6])) if crashed else ("ok", "no other pod on this node restarted"))
         return out
 
-    ref_log = []
+    ref_log, old_peak, old_cpu, before = [], None, None, None
+    if not refs:
+        ago = int((time.time() - min(p["created"] for p in pods.values())) / 60) + 5
+        was = f'{{namespace="{c["ns"]}",container="{c["container"]}"}}'
+        old_peak = prom1(f"max(max_over_time(container_memory_working_set_bytes{was}[3d] offset {ago}m))")
+        old_cpu = prom1(f"max(rate(container_cpu_usage_seconds_total{was}[1d] offset {ago}m))")
+        before = time.time() - ago * 60
+        r.ok(f"no old image left: comparing with the old pods' logs (10 days) and metrics before {clock(before)}")
     for x in refs:
         ref_log += kubectl("logs", "-n", c["ns"], pods[x]["pod"], "-c", c["container"], "--tail=50000", timeout=90).splitlines()
-    with ThreadPoolExecutor() as ex:
+    old_logs = None if refs else Loki(c, before)
+    with old_logs or contextlib.nullcontext(), ThreadPoolExecutor() as ex:
         for n, f in {n: ex.submit(one, n) for n in nodes}.items():
             try:
                 for state, text in f.result():
@@ -588,9 +650,7 @@ def cmd_check(a):
     c, r = COMPONENTS[a.component], Report()
     pods, refs = split_nodes(c, a.nodes)
     print(f"{a.component} on {', '.join(a.nodes)}: {pods[a.nodes[0]]['image']} {pods[a.nodes[0]]['digest'][:19]}\n"
-          f"compared with {', '.join(refs) or 'nothing: every node has this image'}, started {clock()}\n")
-    if not refs:
-        r.warn("no node left on the old image to compare with")
+          f"compared with {', '.join(refs) or 'the old pods, from their logs and metrics'}, started {clock()}\n")
     if "net" in c["tests"]:
         try:
             net_tests(r, a.nodes, refs)

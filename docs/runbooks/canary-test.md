@@ -39,8 +39,9 @@ pass. etcd runs there.
 - Slow faults, such as a memory leak over days. Alerts have to catch those.
 - Longhorn managers must all change together, so one node proves little. Run
   `storage` before and `check longhorn-manager <all nodes>` after.
-- Once every node has the new image there is nothing to compare with; the test
-  says so and uses fixed limits only.
+- Once every node has the new image, the test compares with the old pods' logs in
+  Loki (10 days) and metrics instead. That is weaker: something that happens
+  less often than that looks new.
 
 ## Rolling out a DaemonSet (Cilium agent or proxy)
 
