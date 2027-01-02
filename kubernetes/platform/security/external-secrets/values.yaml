@@ -80,6 +80,10 @@ serviceMonitor:
 # down, those changes are refused; nothing else is affected.
 webhook:
   replicaCount: 2
+  # It restarts itself when its certificate has less than this left. The default is
+  # 90 days, the whole life of the certificate below, so it restarted every 5
+  # minutes. Keep it under renewBefore.
+  lookaheadInterval: 168h
   podDisruptionBudget:
     enabled: true
     minAvailable: 1

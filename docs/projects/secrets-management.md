@@ -1,6 +1,6 @@
 # Secrets: ESO and OpenBao
 
-**Status:** researched 2026-12-29. Step 1 (ESO) prepared 2027-01-02. Task **#73**
+**Status:** researched 2026-12-29. Step 1 (ESO) live 2027-01-02. Task **#73**
 in the homelab task list. Certificates are separate: [central-ca](central-ca.md).
 
 ## Goals
@@ -126,7 +126,7 @@ Tested on a temporary local OpenBao 2.7.4 (no TLS, one node, no ESO):
 | # | Step | Done when |
 |---|---|---|
 | 0 | [Central CA](central-ca.md) steps 1 and 2 | OpenBao can get a trusted certificate |
-| 1 | [ESO](../../kubernetes/platform/security/external-secrets/README.md), limited to its own namespace | Running, nothing uses it |
+| 1 | [ESO](../../kubernetes/platform/security/external-secrets/README.md), limited to its own namespace | **Done 2027-01-02.** Nothing uses it |
 | 2 | ESO rotates one unimportant database's password | App reconnects after a rotation |
 | 3 | OpenBao, nothing using it | Restart unlocks alone; restore from the NAS works |
 | 4 | One unimportant app's secret from OpenBao | Survives OpenBao being down |
@@ -138,7 +138,11 @@ Tested on a temporary local OpenBao 2.7.4 (no TLS, one node, no ESO):
 
 - ESO can be limited to one namespace, or see every Secret; nothing in between
   (3.0). One operator per namespace, or one cluster-wide? Needed before the
-  second namespace.
+  second namespace. Leaning to one cluster-wide, with a store and an OpenBao
+  role per namespace. Two copies in each of the 27 namespaces with SOPS Secrets
+  would reserve about 6.8 GB, and their leader leases would add about 13 etcd
+  writes a second to the 28 there are now (2 s default renewal). The CRDs are
+  stored once either way.
 - An encrypted off-site copy of the snapshots, for fire or theft: wanted, and
   where? Optional, and it doesn't hold up any step: OpenBao runs in the cluster,
   unlocks itself after a restart, and a rebuild uses the NAS snapshot plus the
