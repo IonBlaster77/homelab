@@ -6,7 +6,7 @@
 # Two images in deployment.yaml use it.
 # Rollback: set the image back to `source`'s upstream (same version) and sync.
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: ghcr.io/linuxserver/nzbget:v26.3-ls278
+upstreamImage: ghcr.io/linuxserver/nzbget:v26.3-ls279
 source: registry.jupitertech.net/ghcr/linuxserver/nzbget:v26.3-ls278@sha256:481dd915f49ab3f83cc3b139d3b5f9e2464fcac0f20f82fe947263b73b0e9c97
 patched: registry.jupitertech.net/homelab/patched/nzbget:v26.3-ls278-patched.20270101@sha256:d1067d397092e0126d292ead6b85efe1c7d65fd9fcc0d6e09713b68a2d7e714d
 patchedOn: "2027-01-01"
