@@ -36,7 +36,7 @@ spec:
           # Built on GitHub (the atlas workflow) from services/atlas at
           # this git commit. Harbor runs in this cluster (see the
           # argo-workflows README for the cold-start caveat).
-          image: registry.jupitertech.net/homelab/atlas:b067041faf7c@sha256:d7bbd018e4d7e6c8218227a2359790c406bcce59dc0baf690d8fe8ffebb2d6b8
+          image: registry.jupitertech.net/homelab/atlas:909cba5b96c7@sha256:48cba18dde537702f30f8e8ee456e8f98671815afb495bb87fa9ddca7700d69d
           # RADARR_KEY, SONARR_KEY, ...: the same logins Homepage uses. These
           # apps have no read-only keys; networkpolicy.yaml allows only reads.
           envFrom:
