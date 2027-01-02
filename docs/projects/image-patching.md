@@ -692,8 +692,9 @@ major versions).
 ## Back to upstream
 
 When an upstream release already contains every OS fix our patch added, copa
-finds nothing to update ("no package updates found") and pushes no image. Then
-the app goes back to the upstream image, pinned by digest, and its
+finds nothing to update ("no package updates found") and pushes no image: the
+build stops with "Nothing to patch". (In a recipe with more steps it carries on
+from the unchanged image, so `osPatch` can stay.) Then the app goes back to the upstream image, pinned by digest, and its
 `supply-chain/` folder is deleted, so Renovate tracks the `image:` line again.
 Patch again later if Trivy shows new fixable OS findings.
 
@@ -709,3 +710,4 @@ Patch again later if Trivy shows new fixable OS findings.
 | 2026-12-25 | linuxserver/adguardhome-sync v0.10.4-ls187 | Upstream has 0 Critical/High |
 | 2026-12-25 | music-assistant/server 2.11.2 | 0 fixable Critical/High in OS packages; the 48 left are go-librespot and one Python library |
 | 2026-12-26 | linuxserver/nzbget v26.3-ls278 | Upstream clean at OS level (busybox r35); the one fixable High left is a bundled setuptools, same as in our patched copy |
+| 2027-01-02 | linuxserver/nzbget v26.3-ls279 | Upstream clean at OS level (Alpine 3.24.4); what is left is the setuptools false alarm |

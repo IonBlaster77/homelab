@@ -224,6 +224,22 @@ spec:
               --timeout 30m \
               --push \
               --format openvex --output /work/vex.json 2>&1 | tee /work/copa.log
+            # Nothing to update: copa succeeds but pushes no image. In a recipe
+            # with more steps (target ends in -step<N>), hand the next step the
+            # source image unchanged. Otherwise there is no reason for a copy.
+            if grep -q 'no package updates found' /work/copa.log; then
+              if ! echo "{{workflow.parameters.target}}" | grep -qE -- '-step[0-9]+$'; then
+                echo "::error::Nothing to patch: this image has no system package updates. Run upstream's image and remove the recipe."
+                exit 1
+              fi
+              echo "nothing to patch: the next step gets the source image unchanged"
+              mkdir -p /work/unchanged
+              echo "FROM {{workflow.parameters.source}}" > /work/unchanged/Dockerfile
+              buildctl --addr "unix://$sock" build --progress=plain --frontend=dockerfile.v0 \
+                --local context=/work/unchanged --local dockerfile=/work/unchanged \
+                --opt platform="{{workflow.parameters.platform}}" \
+                --output type=image,name="{{workflow.parameters.target}}",push=true
+            fi
             echo "patched CVEs (VEX statements): $(grep -c '"vulnerability"' /work/vex.json 2>/dev/null || echo 0)"
             if [ "$ignore" = true ]; then
               echo "--- copa errors ignored (--ignore-errors); the verify step must show these packages fixed:"
