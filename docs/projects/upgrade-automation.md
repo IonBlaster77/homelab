@@ -96,6 +96,10 @@ table (vulns, rollback):
   - **Revert, data stays:** the app has persistent state (PVC, StatefulSet
     volumes, CNPG) and no migration check is configured.
   - **Clean revert:** otherwise.
+- **Data line for Atlas** (`upgrade-review/data.jq`, and `upstream-deps.py` for
+  the hold comment): the same facts as JSON in a hidden HTML comment. Atlas
+  reads it only from `github-actions[bot]`. Changing what a field means needs
+  a new `v`.
 - **Labels** (`upgrade-review/pr-labels.sh`): `downtime`, `migrations`,
   `kev-fix`, `new-vulns`, `immutable-change`, `values-drift`, `stale-patch`
   and `related-prs`. Only these are added or removed; Renovate's and

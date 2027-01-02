@@ -39,6 +39,7 @@ Set UPSTREAM_CACHE to a directory to reuse upstream files between runs.
 
 import argparse
 import hashlib
+import json
 import os
 import pathlib
 import re
@@ -224,7 +225,9 @@ def evaluate(ref, base):
 
 def report(new, res):
     held = [r for r in res if r[1]]
-    out = [MARK, "## Upstream dependencies", ""]
+    # One hidden line for Atlas' Updates page ("--" would end the comment early).
+    data = json.dumps({"v": 1, "checks": [{"rule": r[0], "hold": r[1], "text": r[2]} for r in res]}, ensure_ascii=False)
+    out = [MARK, "<!-- upstream-deps-data %s -->" % data.replace("--", "-\\u002d"), "## Upstream dependencies", ""]
     if held:
         out.append("⏸️ **Held on upstream.** This PR has the `upstream-hold` label until the dependency below is met; the daily re-check removes it.")
     else:
