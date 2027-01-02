@@ -27,9 +27,12 @@
 // And the media apps, for the Media page (media.ts, every 2 minutes, only when
 // it has their logins).
 //
+// Grype's result arrives by itself once a day: PUT /grype (grype.ts). The
+// network policy lets only that job send it.
+//
 // HTTP: /healthz (503 once three intervals pass without a good run) and
 // /metrics (Prometheus).
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { and, count, desc, eq, gt, sql } from "drizzle-orm";
 import { connect } from "../db/client.ts";
 import { collectorRuns, findings, policyViolations } from "../db/schema.ts";
@@ -37,6 +40,7 @@ import { applySnapshot, type DB } from "./apply.ts";
 import { backfillFromPrometheus } from "./backfill.ts";
 import { applyExposure, buildExposure, hostnamesOf, parseTunnelIngress, publicHostnames } from "./exposure.ts";
 import { collectUpdates } from "./github.ts";
+import { GRYPE, MAX_BYTES, mergeGrype, parseGrype, savedGrype, saveGrype } from "./grype.ts";
 import { collectHistory } from "./history.ts";
 import { lastIntelAt, refreshIntel } from "./intel.ts";
 import {
@@ -85,6 +89,7 @@ const metrics = {
   runsFailed: 0,
   open: {} as Record<string, number>,
   trivyDbBuilt: 0,
+  grypeDbBuilt: 0,
   policy: {
     lastSuccess: 0,
     runsOk: 0,
@@ -199,14 +204,18 @@ async function runOnce(db: DB) {
     ]);
     replicaSets = rsList;
     const snap = buildSnapshot(reports, rsList);
+    const second = await savedGrype(db);
+    const grype = mergeGrype(snap, second?.data ?? null);
+    if (second) metrics.grypeDbBuilt = Date.parse(second.data.databaseBuilt);
     const stats = await applySnapshot(db, snap, {
       now: started,
       imagesWithUpdate: updates.withUpdate,
       imagesUpToDate: updates.upToDate,
       previousReportCount: await previousReportCount(db),
       awaitingScan: awaitingScan(runningWorkloads(pods, rsList, jobs, cronJobs), snap, missingSince, started),
+      unseenByGrype: grype.unseen,
     });
-    vulnStats = { ...stats, oldestScan: snap.oldestScan };
+    vulnStats = { ...stats, oldestScan: snap.oldestScan, ...(second ? { grype: grype.stats } : {}) };
     const open = await db
       .select({ severity: findings.severity, n: count() })
       .from(findings)
@@ -216,7 +225,7 @@ async function runOnce(db: DB) {
     metrics.lastSuccess = Date.now();
     metrics.lastDuration = (Date.now() - started.getTime()) / 1000;
     metrics.runsOk++;
-    log("run ok", { ...stats, seconds: metrics.lastDuration });
+    log("run ok", { ...stats, ...(second ? { grype: grype.stats } : {}), seconds: metrics.lastDuration });
   } catch (e) {
     metrics.runsFailed++;
     vulnError = String(e instanceof Error ? e.stack : e);
@@ -346,8 +355,35 @@ async function runOnce(db: DB) {
 /** Prometheus label value escaping (backslash, quote, newline). */
 const lv = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
 
-function serve() {
+/** Takes Grype's result. Anything odd is refused and the last one stays. */
+async function receiveGrype(db: DB, req: IncomingMessage, res: ServerResponse) {
+  try {
+    const parts: Buffer[] = [];
+    let size = 0;
+    for await (const part of req) {
+      size += (part as Buffer).length;
+      if (size > MAX_BYTES) throw new Error("too large");
+      parts.push(part as Buffer);
+    }
+    const data = parseGrype(JSON.parse(Buffer.concat(parts).toString("utf8")));
+    await saveGrype(db, data, new Date());
+    const flaws = data.images.reduce((n, i) => n + i.found.length, 0);
+    log("grype result saved", { images: data.images.length, failed: data.failed, flaws, database: data.databaseBuilt });
+    res.writeHead(200).end(`${data.images.length} images, ${flaws} flaws\n`);
+  } catch (e) {
+    log("grype result refused", { error: String(e).slice(0, 300) });
+    res.writeHead(400, { Connection: "close" }).end("refused\n");
+  }
+}
+
+function serve(db: () => DB | undefined) {
   const server = createServer((req, res) => {
+    if (req.url === `/${GRYPE}` && req.method === "PUT") {
+      const to = db();
+      if (to) void receiveGrype(to, req, res);
+      else res.writeHead(503, { Connection: "close" }).end("starting\n");
+      return;
+    }
     if (req.url === "/healthz") {
       const ref = metrics.lastSuccess || metrics.startedAt;
       const ok = Date.now() - ref < 3 * INTERVAL + 60_000;
@@ -374,6 +410,13 @@ function serve() {
               "# HELP atlas_trivy_db_built_timestamp_seconds Unix time Trivy built the flaw database our scans use.",
               "# TYPE atlas_trivy_db_built_timestamp_seconds gauge",
               `atlas_trivy_db_built_timestamp_seconds ${Math.floor(metrics.trivyDbBuilt / 1000)}`,
+            ]
+          : []),
+        ...(metrics.grypeDbBuilt
+          ? [
+              "# HELP atlas_grype_db_built_timestamp_seconds Unix time Grype built the flaw database its last scan here used.",
+              "# TYPE atlas_grype_db_built_timestamp_seconds gauge",
+              `atlas_grype_db_built_timestamp_seconds ${Math.floor(metrics.grypeDbBuilt / 1000)}`,
             ]
           : []),
         // Kyverno policy violations (policy-snapshot.ts folds objects up to workloads).
@@ -453,8 +496,10 @@ function serve() {
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  const server = serve();
+  let ready: DB | undefined;
+  const server = serve(() => ready);
   const { db, pool } = await connect(url);
+  ready = db;
   log("migrations applied");
 
   const [{ n } = { n: 0 }] = await db.select({ n: count() }).from(findings);

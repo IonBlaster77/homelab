@@ -30,6 +30,11 @@ export interface ApplyOptions {
    * (waiting.ts)? Flaws seen there are kept as they are. Unset: never.
    */
   awaitingScan?: (c: ContainerRef) => boolean;
+  /**
+   * Has Grype not checked this container's image yet (grype.ts)? Flaws only
+   * Grype knows are kept as they are until it has. Unset: never.
+   */
+  unseenByGrype?: (c: ContainerRef) => boolean;
   source?: string;
   /**
    * How stale last_seen_at may get before a run moves it (default
@@ -111,6 +116,7 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
         status: findings.status,
         severity: findings.severity,
         fixedVersion: findings.fixedVersion,
+        scanners: findings.scanners,
         fixAvailableAt: findings.fixAvailableAt,
         fixInControlAt: findings.fixInControlAt,
         title: findings.title,
@@ -142,6 +148,7 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
               primaryLink: f.primaryLink,
               links: f.links,
               fixedVersion: f.fixedVersion,
+              scanners: f.scanners ?? "trivy",
               publishedAt: f.publishedAt,
               status: "open",
               firstSeenAt: now,
@@ -155,7 +162,7 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
       rows.forEach((r, i) => {
         const f = part[i]!;
         ids.set(f.key, r.id);
-        events.push({ findingId: r.id, type: "first_seen", at: now, details: { source, severity: f.severity } });
+        events.push({ findingId: r.id, type: "first_seen", at: now, details: { source, severity: f.severity, ...(f.scanners === "grype" ? { scanner: "grype" } : {}) } });
         if (r.fixAvailableAt) {
           events.push({ findingId: r.id, type: "fix_available", at: now, details: { source, fixedVersion: f.fixedVersion } });
           stats.fixAvailable++;
@@ -228,6 +235,14 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
           .where(eq(findings.id, e.id));
       }
     }
+    // Who reports it: thousands at once when a scanner joins, so in bulk.
+    for (const scanners of ["trivy", "grype", "both"] as const) {
+      const changed = [...snap.findings.values()].flatMap((f) => {
+        const e = byKey.get(f.key);
+        return e && f.scanners === scanners && e.scanners !== scanners ? [e.id] : [];
+      });
+      for (const part of chunk(changed)) await tx.update(findings).set({ scanners, updatedAt: now }).where(inArray(findings.id, part));
+    }
     for (const part of chunk(seenIds)) {
       await tx
         .update(findings)
@@ -261,6 +276,15 @@ export async function applySnapshot(db: DB, snap: Snapshot, opts: ApplyOptions):
         workloads.add(workloadKey(a));
       }
       stats.workloadsAwaitingScan = workloads.size;
+    }
+
+    if (opts.unseenByGrype) {
+      const only = new Set(existing.filter((e) => e.scanners === "grype").map((e) => e.id));
+      for (const a of active) {
+        if (!only.has(a.findingId) || !opts.unseenByGrype(a)) continue;
+        waitingSightings.add(a.id);
+        waitingFindings.add(a.findingId);
+      }
     }
 
     // Open findings no longer seen: resolved. Patched if the image still

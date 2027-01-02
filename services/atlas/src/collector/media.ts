@@ -249,7 +249,7 @@ export async function readMedia(before: MediaCopy, now: Date, everything: boolea
   const errors: string[] = [];
   await Promise.all(
     (Object.keys(read) as PartName[])
-      .filter((p) => everything || LIVE.includes(p) || !before[p])
+      .filter((p) => everything || LIVE.includes(p) || !before[p]?.ok)
       .map(async (p) => {
         try {
           data[p] = { ok: true, at: now.toISOString(), data: await read[p]!() };

@@ -35,6 +35,7 @@ to Harbor is that scan jobs pull images through Harbor's pull-through cache.
 | `patch-db-interval.yaml` | Small helper beside the Trivy server: a new database twice a day (see "Database updates") |
 | `networkpolicy.yaml` | Default deny, plus DNS, API server, Harbor VIP, HTTPS out, intra-namespace, Prometheus scrapes, and Homepage and Atlas reading the server's `/version` |
 | `cronjob-package-lists.yaml`, `scripts/recheck.py` | Package list per running image, rechecked hourly; asks for a rescan where it matters (see "Package lists") |
+| `cronjob-grype.yaml`, `scripts/grype_scan.py` | A daily second opinion from Grype, sent to Atlas (see "Grype, the second scanner") |
 
 Elsewhere:
 
@@ -118,6 +119,35 @@ Only the rescans off: set `RESCANS_PER_RUN` to `"0"`.
 Undo: remove `cronjob-package-lists.yaml`, the `configMapGenerator` and the
 `replacements` from `kustomization.yaml`. Argo CD then deletes the job and its
 volume; the lists can be made again at any time.
+
+## Grype, the second scanner
+
+Grype has its own flaw database, so it knows some updates Trivy doesn't
+(18 on 2027-01-02, among them nginx in Harbor and Node in Langfuse), and it
+keeps learning when Trivy's database stops, as it did on 2026-12-31.
+
+The `grype-scan` CronJob (daily, 5:02am) checks every running image's package
+list and sends the result to Atlas, which merges both into one list. It pulls no
+app image and leaves Trivy's reports, alerts and rescans alone.
+
+- **Same ignore rules.** Trivy itself applies them to Grype's result
+  (`trivy convert --ignore-policy`), so there is one set.
+- **Dropped as wrong:** packages without a version, and RPM flaws whose fix is
+  what's installed already (Photon's data has those).
+- **Cost:** a ~4 GB database, downloaded fresh to the node's disk each day;
+  talos5 or talos6 only, never beside a scan, over before the hourly backup.
+  Memory limit 7Gi: with less than the database's size it stalls on disk reads.
+- **Limit:** the package lists come from Trivy. Grype covers an old Trivy
+  database, not a stopped operator.
+
+```bash
+kubectl -n trivy-system logs -l app=grype-scan --tail=-1
+```
+
+Only log what it finds: set `ATLAS_URL` to `""`. Undo: remove
+`cronjob-grype.yaml` and its entries in `kustomization.yaml`. What only Grype
+found then stays open in Atlas, marked with the old date, until its row in
+`source_snapshots` is replaced or those findings are closed by hand.
 
 ## What alerts, and where
 

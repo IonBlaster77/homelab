@@ -7,7 +7,7 @@ import { Card, cn, ExposureBadge, fmt, GROUP_INFO, GroupBadge, KevBadge, pct, Pr
 import type { SecuritySearch } from "./Security";
 
 const COLS = "grid-cols-[48px_minmax(170px,1.5fr)_84px_52px_78px_minmax(180px,1.7fr)_minmax(150px,1fr)_minmax(96px,0.9fr)_66px_40px]";
-const FILTERS = ["p", "sev", "exp", "g"] as const;
+const FILTERS = ["p", "sev", "exp", "g", "by"] as const;
 type FilterKey = (typeof FILTERS)[number];
 
 const SORTS: [SortKey, string][] = [
@@ -53,7 +53,7 @@ export function FindingsTable({
   const [showFilters, setShowFilters] = useState(false);
   const dq = useDeferredValue(q.trim().toLowerCase());
 
-  const sets = useMemo(() => ({ p: parse(search.p), sev: parse(search.sev), exp: parse(search.exp), g: parse(search.g) }), [search.p, search.sev, search.exp, search.g]);
+  const sets = useMemo(() => ({ p: parse(search.p), sev: parse(search.sev), exp: parse(search.exp), g: parse(search.g), by: parse(search.by) }), [search.p, search.sev, search.exp, search.g, search.by]);
 
   // Filter the findings, then group: a flaw counts only the images that match.
   const filtered = useMemo(() => {
@@ -64,6 +64,7 @@ export function FindingsTable({
         ok(sets.sev, f.severity) &&
         ok(sets.exp, f.exposure) &&
         ok(sets.g, f.group) &&
+        ok(sets.by, f.scanners) &&
         (!search.image || f.image === search.image) &&
         (!dq ||
           f.vulnId.toLowerCase().includes(dq) ||
@@ -101,7 +102,7 @@ export function FindingsTable({
   const counts = useMemo(() => {
     const c = new Map<string, Set<string>>();
     for (const f of rows ?? [])
-      for (const k of [f.priority, f.severity, f.exposure, f.group]) {
+      for (const k of [f.priority, f.severity, f.exposure, f.group, f.scanners]) {
         const s = c.get(k);
         if (s) s.add(f.vulnId);
         else c.set(k, new Set([f.vulnId]));
@@ -157,6 +158,13 @@ export function FindingsTable({
             {chip("exp", "lan", "LAN")}
             {chip("exp", "internal", "Internal")}
           </ChipGroup>
+          {counts("grype") + counts("both") > 0 && (
+            <ChipGroup>
+              {chip("by", "both", "Both scanners")}
+              {chip("by", "trivy", "Trivy only")}
+              {chip("by", "grype", "Grype only")}
+            </ChipGroup>
+          )}
           <label className="flex items-center gap-2 text-xs text-muted md:hidden">
             Sort by
             <select
@@ -187,7 +195,7 @@ export function FindingsTable({
               className="ml-2 text-accent hover:underline"
               onClick={() => {
                 setQ("");
-                setSearch({ p: undefined, sev: undefined, exp: undefined, g: undefined, image: undefined, q: undefined });
+                setSearch({ p: undefined, sev: undefined, exp: undefined, g: undefined, by: undefined, image: undefined, q: undefined });
               }}
             >
               Reset

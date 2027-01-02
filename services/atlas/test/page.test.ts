@@ -13,6 +13,7 @@ const row = (o: Partial<FindingRow> = {}): FindingRow => ({
   pkgName: "openssl",
   image: "reg/a",
   fixedVersion: "",
+  scanners: "trivy",
   kev: false,
   epss: 0.001,
   exposure: "internal",

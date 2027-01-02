@@ -313,6 +313,7 @@ app.get("/api/security/findings", async (c) => {
       pkgName: f.pkgName,
       image: f.image,
       fixedVersion: f.fixedVersion,
+      scanners: f.scanners,
       kev: f.kev,
       epss: f.epss,
       exposure: f.exposure,

@@ -125,6 +125,20 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    # The daily Grype job hands in its result, and can do nothing else here
+    # (trivy-operator/cronjob-grype.yaml, services/atlas/src/collector/grype.ts).
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: trivy-system
+            app: grype-scan
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: PUT
+                path: '/grype'
 ---
 # The collector to the media apps, for the Media page (collector/media.ts).
 # Their keys can change anything, so this allows only the exact reads the page

@@ -42,6 +42,7 @@ const security = createRoute({
     p: typeof s.p === "string" ? s.p : undefined,
     sev: typeof s.sev === "string" ? s.sev : undefined,
     exp: typeof s.exp === "string" ? s.exp : undefined,
+    by: typeof s.by === "string" ? s.by : undefined,
     q: typeof s.q === "string" ? s.q : undefined,
     // ?fixable=true is how links to "can be fixed" looked before the groups.
     g: typeof s.g === "string" ? s.g : s.fixable === true || s.fixable === "true" ? CAN_FIX : undefined,

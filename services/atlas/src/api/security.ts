@@ -19,6 +19,8 @@ export interface OpenFinding {
   /** Trivy's link for the vulnerability (Aqua AVD), if any. */
   primaryLink: string | null;
   fixedVersion: string;
+  /** Which scanners report it: trivy, grype or both. */
+  scanners: string;
   firstSeenAt: string;
   fixAvailableAt: string | null;
   fixInControlAt: string | null;
@@ -49,7 +51,7 @@ export async function openFindings(pool: Pool, holds: Hold[] = [], now = new Dat
   const { rows } = await pool.query(`
     select f.id, f.vuln_id, f.severity, f.score, f.title, f.pkg_name, f.pkg_type,
            f.image_registry || '/' || f.image_repository as image,
-           f.fixed_version, f.primary_link, f.first_seen_at, f.fix_available_at, f.fix_in_control_at,
+           f.fixed_version, f.scanners, f.primary_link, f.first_seen_at, f.fix_available_at, f.fix_in_control_at,
            coalesce(vi.kev, false) as kev, vi.kev_added_at, coalesce(vi.kev_ransomware, false) as kev_ransomware,
            vi.epss, vi.epss_percentile,
            coalesce(max(case we.exposure when 'internet' then 2 when 'lan' then 1 end), 0) as exposure_rank,
@@ -79,6 +81,7 @@ export async function openFindings(pool: Pool, holds: Hold[] = [], now = new Dat
       image: r.image,
       primaryLink: r.primary_link,
       ...fix,
+      scanners: r.scanners,
       firstSeenAt: iso(r.first_seen_at)!,
       kev: r.kev,
       kevAddedAt: iso(r.kev_added_at),
@@ -199,11 +202,18 @@ export async function freshness(pool: Pool) {
            (select stats->'oldestScan' from collector_runs where ok and kind = 'collect' order by id desc limit 1) as oldest_scan,
            -- The last answer, even if a later run got none: the date stays true.
            (select stats->'trivyDb' from collector_runs
-             where kind = 'collect' and stats->'trivyDb'->>'updatedAt' is not null order by id desc limit 1) as trivy_db
+             where kind = 'collect' and stats->'trivyDb'->>'updatedAt' is not null order by id desc limit 1) as trivy_db,
+           (select jsonb_build_object('at', fetched_at, 'built', data->'databaseBuilt', 'running', data->'running', 'failed', data->'failed')
+             from source_snapshots where name = 'grype') as grype,
+           (select stats->'grype' from collector_runs where ok and kind = 'collect' order by id desc limit 1) as grype_stats
   `);
   const scan = rows[0].oldest_scan as { at: string; image: string } | null;
   const db = rows[0].trivy_db as { updatedAt: string; downloadedAt: string | null } | null;
+  const g = rows[0].grype as { at: string; built: string; running: number; failed: number } | null;
+  const merged = rows[0].grype_stats as { withoutFix: number; imagesNotChecked: number } | null;
   return {
+    /** The second scanner. Null until its first result. */
+    grype: g ? { at: iso(g.at)!, database: g.built, images: g.running, failed: g.failed, withoutFix: merged?.withoutFix ?? null, notChecked: merged?.imagesNotChecked ?? null } : null,
     oldestScan: scan?.at ?? null,
     oldestScanImage: scan?.image ?? null,
     database: db?.updatedAt ?? null,
