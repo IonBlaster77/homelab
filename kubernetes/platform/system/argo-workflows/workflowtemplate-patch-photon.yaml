@@ -72,6 +72,10 @@ spec:
       # prefix> (Harbor README, "Copy of patched images on GHCR").
       - name: target
         value: registry.jupitertech.net/homelab/patched/harbor-core:v2.16.0-patched.19700101
+      # Packages to update as well, comma-separated, for what Trivy doesn't
+      # report (nginx: Photon's has an epoch, its advisories don't).
+      - name: extraPackages
+        value: ""
       # "true" pushes after verify passes; anything else builds and verifies only.
       - name: push
         value: "false"
@@ -111,7 +115,8 @@ spec:
               mkdir -p /work/ctx
               trivy image -q --pkg-types os --scanners vuln --ignore-unfixed --platform linux/amd64 --timeout 20m \
                 -f template --template @/tpl/findings.tpl "$SOURCE" | grep . | cut -d'|' -f4 | sort -u > /work/ctx/pkgs.txt || true
-              echo "packages with fixable OS findings: $(grep -c . /work/ctx/pkgs.txt || true)"
+              echo "{{workflow.parameters.extraPackages}}" | tr ',' '\n' | { grep . || true; } | sort -u - /work/ctx/pkgs.txt > /work/pkgs; mv /work/pkgs /work/ctx/pkgs.txt
+              echo "packages to update (fixable OS findings, and extraPackages): $(grep -c . /work/ctx/pkgs.txt || true)"
               tr '\n' ' ' < /work/ctx/pkgs.txt; echo
               grep -q . /work/ctx/pkgs.txt || { echo "nothing to patch"; exit 1; }
           env:
