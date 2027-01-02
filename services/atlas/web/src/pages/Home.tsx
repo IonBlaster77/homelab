@@ -1,9 +1,10 @@
 // The start page: what needs a look, the apps, and the lab's health.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArchiveRestore, ChevronRight, CircleAlert, CircleCheck, CirclePause, Database, Ellipsis, ExternalLink, HardDrive, House, KeyRound, Network, PackageCheck, Search as SearchIcon, Server, ShieldCheck, TriangleExclamationPoint } from "lucide-react";
-import { useState, type ComponentType, type ReactNode } from "react";
+import { ArchiveRestore, CircleAlert, CircleCheck, CirclePause, Database, Ellipsis, ExternalLink, GitPullRequest, HardDrive, House, KeyRound, Network, PackageCheck, Search as SearchIcon, Server, ShieldCheck, TriangleExclamationPoint } from "lucide-react";
+import { useState } from "react";
 import { AppIcon } from "../components/AppIcon";
+import { Row, Section, type Icon } from "../components/Rows";
 import { Sheet, SheetHeader } from "../components/Sheet";
 import { useOpenSearch } from "../components/Shell";
 import { api, type HealthLine, type Home, type HomeApp } from "../lib/api";
@@ -11,47 +12,7 @@ import { CAN_FIX } from "../lib/findings";
 import { favourites, headline, logsUrl, timeOf } from "../lib/home";
 import { Card, cn, fmt } from "../lib/ui";
 
-type Icon = ComponentType<{ className?: string }>;
-const TONE = { ok: "text-ok", warn: "text-p3", bad: "text-p1", unknown: "text-faint", off: "text-faint" };
 const HEALTH_ICON: Record<HealthLine["key"], Icon> = { nodes: Server, volumes: HardDrive, databases: Database, backups: ArchiveRestore, network: Network };
-
-const ROW = "flex w-full items-start gap-3 border-line px-3.5 py-3 text-left not-first:border-t";
-
-/** One line in a card. `to` is a page in Atlas with its search, or an outside link. */
-function Row({ icon: I, tone, title, text, to, onClick }: { icon: Icon; tone: keyof typeof TONE; title: string; text: string; to?: string | null; onClick?: () => void }) {
-  const body = (
-    <>
-      <I className={cn("mt-0.5 size-[18px] shrink-0", TONE[tone])} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium break-words">{title}</span>
-        <span className="block text-xs break-words text-muted">{text}</span>
-      </span>
-      {to?.startsWith("https://") ? <ExternalLink className="mt-1 size-4 shrink-0 text-faint" /> : (to || onClick) && <ChevronRight className="mt-0.5 size-[18px] shrink-0 text-faint" />}
-    </>
-  );
-  const hover = cn(ROW, "hover:bg-panel-2");
-  if (onClick) return <button type="button" onClick={onClick} className={hover}>{body}</button>;
-  if (to?.startsWith("https://")) return <a href={to} target="_blank" rel="noreferrer" className={hover}>{body}</a>;
-  if (to) {
-    const u = new URL(to, location.origin);
-    return <Link to={u.pathname} search={Object.fromEntries(u.searchParams) as never} className={hover}>{body}</Link>;
-  }
-  return <div className={ROW}>{body}</div>;
-}
-
-function Section({ title, note, children }: { title?: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="mb-6 md:mb-7">
-      {title && (
-        <div className="mb-2.5 flex items-baseline gap-2.5">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {note && <span className="text-xs text-muted">{note}</span>}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
 
 const phone = () => matchMedia("(max-width: 767px)").matches;
 
@@ -226,10 +187,11 @@ function Nodes({ nodes }: { nodes: Home["nodes"] }) {
 function SecurityCard({ home }: { home: Home }) {
   const s = home.security;
   const r = home.renewal;
-  if (!s && !r) return null;
+  const u = home.updates;
+  if (!s && !r && !u) return null;
   const fixes = s && [s.update && `${s.update} with a newer image`, s.rebuild && `${s.rebuild} we can rebuild`, s.waiting && `${s.waiting} waiting upstream`].filter(Boolean).join(", ");
   return (
-    <Section title="Security and renewals">
+    <Section title="Security and updates">
       <Card className="overflow-hidden">
         {s && (
           <Row
@@ -241,7 +203,16 @@ function SecurityCard({ home }: { home: Home }) {
           />
         )}
         {s && <Row icon={PackageCheck} tone="off" title={`${fmt.format(s.fix)} findings have a fix`} text={fixes || "Nothing to do"} to={s.update + s.rebuild > 0 ? `/security?g=${CAN_FIX}` : "/security"} />}
-        {r && <Row icon={KeyRound} tone={r.days < 30 ? "warn" : "off"} title={`Next renewal by hand in ${r.days} days`} text={r.item} />}
+        {u && (
+          <Row
+            icon={GitPullRequest}
+            tone={u.stale ? "warn" : u.ready ? "ok" : "off"}
+            title={u.ready ? `${fmt.format(u.ready)} ${u.ready === 1 ? "update" : "updates"} ready to merge` : "No updates ready to merge"}
+            text={u.stale ? "GitHub has not been read for a while, so this may be old." : [u.work && `${u.work} need work first`, u.checking && `${u.checking} still being checked`, u.waiting && `${u.waiting} waiting upstream`].filter(Boolean).join(", ") || "Nothing else is open"}
+            to="/updates"
+          />
+        )}
+        {r && <Row icon={KeyRound} tone={r.days < 30 ? "warn" : "off"} title={`Next renewal by hand in ${r.days} days`} text={r.name} to="/updates" />}
       </Card>
     </Section>
   );

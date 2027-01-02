@@ -8,6 +8,7 @@
 import type { Sample } from "../collector/prom.ts";
 import type { OpenFinding } from "./security.ts";
 import type { AppEntry, StartPage } from "./start-page.ts";
+import { renewalName, type Group } from "./updates.ts";
 
 const KSM = "kube_deployment_spec_replicas kube_deployment_status_replicas_ready kube_statefulset_replicas kube_statefulset_status_replicas_ready kube_daemonset_status_desired_number_scheduled kube_daemonset_status_number_ready".split(" ");
 
@@ -56,6 +57,8 @@ export interface Inputs {
   exposure: Map<string, string>;
   trivyDatabase: string | null;
   collector: string | null;
+  /** Counts for the Updates line; null when they could not be read. */
+  updates?: { counts: Record<Group, number>; github: string } | null;
 }
 
 export type Status = "ok" | "down" | "parked" | "unknown";
@@ -319,7 +322,8 @@ export function buildHome(inp: Inputs, now = new Date()) {
     security: inp.findings
       ? { kev, p2: count((f) => f.priority === "P2"), overdue, fix: count((f) => f.group !== "none"), update: count((f) => f.group === "update"), rebuild: count((f) => f.group === "rebuild"), waiting: count((f) => f.group === "waiting") }
       : null,
-    renewal: renewals[0] ?? null,
+    renewal: renewals[0] ? { ...renewals[0], name: renewalName(renewals[0].item) } : null,
+    updates: inp.updates ? { ...inp.updates.counts, stale: now.getTime() - Date.parse(inp.updates.github) > 3 * HOUR } : null,
   };
 }
 export type Home = ReturnType<typeof buildHome>;

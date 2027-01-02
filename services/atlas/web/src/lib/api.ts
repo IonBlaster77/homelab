@@ -143,7 +143,48 @@ export interface Home {
   health: HealthLine[];
   nodes: { name: string; ready: boolean; controlPlane: boolean; cpu: number | null; memory: number | null; disk: number | null; temperature: number | null }[];
   security: { kev: number; p2: number; overdue: number; fix: number; update: number; rebuild: number; waiting: number } | null;
-  renewal: { item: string; days: number } | null;
+  renewal: { item: string; name: string; days: number } | null;
+  updates: { ready: number; work: number; checking: number; waiting: number; stale: boolean } | null;
+}
+
+/** The Updates page (src/api/updates.ts). */
+export type UpdateGroup = "ready" | "work" | "checking" | "waiting";
+export type Tone = "ok" | "warn" | "bad" | "off";
+export interface UpdateFact {
+  tone: Tone;
+  kind: "check" | "restart" | "rebuild" | "flaws" | "wait" | "hand" | "undo" | "related";
+  text: string;
+}
+export interface Update {
+  number: number;
+  name: string;
+  about: string | null;
+  icon: string | null;
+  from: string | null;
+  to: string | null;
+  group: UpdateGroup;
+  why: string;
+  facts: UpdateFact[];
+  openDays: number;
+  url: string;
+}
+export interface Renewal {
+  name: string;
+  days: number;
+  on: string;
+}
+export interface Updates {
+  at: string;
+  github: string | null;
+  databaseDown: boolean;
+  missing: string[];
+  updates: Update[];
+  counts: Record<UpdateGroup, number>;
+  merged: { number: number; name: string; to: string | null; at: string; url: string }[];
+  skipped: { number: number | null; name: string; to: string | null; url: string | null }[];
+  lines: { key: string; name: string; icon: string | null; version: string | null; text: string; tone: Tone }[];
+  nodes: { name: string; talos: string; kernel: string; kubernetes: string; containerd: string }[];
+  renewals: { manual: Renewal[]; auto: number; stuck: Renewal[]; next: Renewal | null; domains: Renewal[] } | null;
 }
 
 async function get<T>(path: string): Promise<T> {
@@ -154,6 +195,7 @@ async function get<T>(path: string): Promise<T> {
 
 export const api = {
   home: () => get<Home>("/api/home"),
+  updates: () => get<Updates>("/api/updates"),
   summary: () => get<Summary>("/api/security/summary"),
   findings: () => get<FindingRow[]>("/api/security/findings"),
   trend: (days: number) => get<{ points: TrendPoint[]; liveSince: string | null }>(`/api/security/trend?days=${days}`),

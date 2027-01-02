@@ -37,6 +37,7 @@ import { loadHolds } from "./groups.ts";
 import { buildHome, QUERIES, type Home, type PromAlert, type Results } from "./home.ts";
 import { exposureByWorkload, findingDetail, freshness, liveSince, openFindings, policySummary, topFindings, trend, type OpenFinding } from "./security.ts";
 import { loadStartPage } from "./start-page.ts";
+import { buildUpdates, savedUpdates, UPDATE_QUERIES, type UpdateResults, type Updates } from "./updates.ts";
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
 const url = new URL(process.env.DATABASE_URL);
@@ -100,11 +101,12 @@ async function readHome(): Promise<Home> {
   const { page, error: pageError } = loadStartPage(process.env.START_PAGE_FILE);
   const prom: Results = {};
   const checks = new Map<string, Sample[]>();
-  const [alertTexts, findings, exposure, fresh] = await Promise.all([
+  const [alertTexts, findings, exposure, fresh, saved] = await Promise.all([
     attempt("alert texts", activeAlerts<PromAlert>(8000)),
     attempt("findings", cachedFindings()),
     attempt("exposure", exposureByWorkload(pool)),
     attempt("freshness", freshness(pool)),
+    attempt("updates", savedUpdates(pool)),
     ...(Object.keys(QUERIES) as (keyof typeof QUERIES)[]).map(async (q) => {
       const rows = await attempt(q, query(QUERIES[q], 8000));
       if (rows) prom[q] = rows;
@@ -117,7 +119,36 @@ async function readHome(): Promise<Home> {
   if (failed.length || pageError) log("start page incomplete", { failed, pageError });
   const ms = Date.now() - started;
   if (ms > 3000) log("start page slow", { ms });
-  return buildHome({ page, pageError, prom, alertTexts, checks, findings, exposure: exposure ?? new Map(), trivyDatabase: fresh?.database ?? null, collector: fresh?.collector ?? null });
+  const updates = saved ? { counts: buildUpdates({ saved, prom: {}, apps: page.apps }).counts, github: saved.fetchedAt } : null;
+  return buildHome({ updates, page, pageError, prom, alertTexts, checks, findings, exposure: exposure ?? new Map(), trivyDatabase: fresh?.database ?? null, collector: fresh?.collector ?? null });
+}
+
+// The Updates page, shared and cached the same way.
+let updatesPage: { at: number; value: Promise<Updates> } | undefined;
+function cachedUpdates(): Promise<Updates> {
+  if (updatesPage && Date.now() - updatesPage.at < 30_000) return updatesPage.value;
+  const entry = { at: Date.now(), value: readUpdatesPage() };
+  updatesPage = entry;
+  entry.value.catch(() => updatesPage === entry && (updatesPage = undefined));
+  return entry.value;
+}
+
+async function readUpdatesPage(): Promise<Updates> {
+  const failed: string[] = [];
+  const prom: UpdateResults = {};
+  const { page } = loadStartPage(process.env.START_PAGE_FILE);
+  const [saved] = await Promise.all([
+    savedUpdates(pool).catch((e) => void failed.push(`saved copy: ${String(e).slice(0, 200)}`)),
+    ...(Object.keys(UPDATE_QUERIES) as (keyof typeof UPDATE_QUERIES)[]).map(async (q) => {
+      try {
+        prom[q] = await query(UPDATE_QUERIES[q], 8000);
+      } catch (e) {
+        failed.push(`${q}: ${String(e).slice(0, 200)}`);
+      }
+    }),
+  ]);
+  if (failed.length) log("updates page incomplete", { failed });
+  return buildUpdates({ saved: saved as Awaited<ReturnType<typeof savedUpdates>> | undefined, prom, apps: page.apps });
 }
 
 const host = process.env.HOST ?? "127.0.0.1";
@@ -181,6 +212,11 @@ app.get("/api/me", (c) => c.json({ email: c.get("identity")?.email ?? null }));
 app.get("/api/home", async (c) => {
   c.header("Cache-Control", "no-store");
   return c.json(await cachedHome());
+});
+
+app.get("/api/updates", async (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json(await cachedUpdates());
 });
 
 // The table's columns only (titles, sightings etc. come from the detail

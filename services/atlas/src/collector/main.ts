@@ -18,6 +18,9 @@
 // And the age of Trivy's flaw database (trivy-db.ts, every run, on its own),
 // from TRIVY_SERVER (unset = not asked).
 //
+// And our updates on GitHub, for the Updates page (github.ts, every run, on
+// its own; GITHUB_UPDATES=false turns it off).
+//
 // HTTP: /healthz (503 once three intervals pass without a good run) and
 // /metrics (Prometheus).
 import { createServer } from "node:http";
@@ -27,6 +30,7 @@ import { collectorRuns, findings, policyViolations } from "../db/schema.ts";
 import { applySnapshot, type DB } from "./apply.ts";
 import { backfillFromPrometheus } from "./backfill.ts";
 import { applyExposure, buildExposure, hostnamesOf, parseTunnelIngress, publicHostnames } from "./exposure.ts";
+import { collectUpdates } from "./github.ts";
 import { lastIntelAt, refreshIntel } from "./intel.ts";
 import {
   getTunnelConfig,
@@ -81,6 +85,7 @@ const metrics = {
   exposure: { lastSuccess: 0, runsOk: 0, runsFailed: 0, workloads: { internet: 0, lan: 0 } },
   intel: { lastSuccess: 0, runsOk: 0, runsFailed: 0, kevMatched: 0, epssMatched: 0, kevOk: false, epssOk: false },
   priority: [] as PriorityCount[],
+  updates: { lastSuccess: 0 },
 };
 
 /** The exposure part of a run. Throws on failure; the caller records it. */
@@ -279,12 +284,25 @@ async function runOnce(db: DB) {
     log("priority counts failed", { error: String(e) });
   }
 
+  // Updates on GitHub. Own try: GitHub being away keeps the last copy.
+  let updates: Record<string, unknown> | undefined;
+  if (process.env.GITHUB_UPDATES !== "false") {
+    try {
+      updates = await collectUpdates(db, started);
+      metrics.updates.lastSuccess = Date.now();
+      log((updates.errors as string[]).length ? "updates run partly ok" : "updates run ok", updates);
+    } catch (e) {
+      updates = { error: String(e) };
+      log("updates run failed", { error: String(e) });
+    }
+  }
+
   await db
     .update(collectorRuns)
     .set({
       finishedAt: new Date(),
       ok: vulnError === undefined,
-      stats: { ...vulnStats, ...(trivy ? { trivyDb: trivy } : {}), policy, exposure, ...(intel ? { intel } : {}) },
+      stats: { ...vulnStats, ...(trivy ? { trivyDb: trivy } : {}), policy, exposure, ...(intel ? { intel } : {}), ...(updates ? { updates } : {}) },
       ...(vulnError === undefined ? {} : { error: vulnError }),
     })
     .where(eq(collectorRuns.id, run!.id))
@@ -385,6 +403,9 @@ function serve() {
         "# TYPE atlas_intel_matched gauge",
         `atlas_intel_matched{feed="kev"} ${metrics.intel.kevMatched}`,
         `atlas_intel_matched{feed="epss"} ${metrics.intel.epssMatched}`,
+        "# HELP atlas_updates_last_success_timestamp_seconds Unix time our updates were last read from GitHub.",
+        "# TYPE atlas_updates_last_success_timestamp_seconds gauge",
+        `atlas_updates_last_success_timestamp_seconds ${Math.floor(metrics.updates.lastSuccess / 1000)}`,
       ];
       res.writeHead(200, { "Content-Type": "text/plain; version=0.0.4" }).end(lines.join("\n") + "\n");
       return;

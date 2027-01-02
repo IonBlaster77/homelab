@@ -279,6 +279,17 @@ export const workloadExposure = pgTable(
   ],
 );
 
+/**
+ * The latest copy of something read from outside the cluster, one row per
+ * source, replaced on every good read. Only "updates" so far (github.ts):
+ * GitHub keeps the history, so Atlas doesn't.
+ */
+export const sourceSnapshots = pgTable("source_snapshots", {
+  name: text("name").primaryKey(),
+  data: jsonb("data").notNull(),
+  fetchedAt: ts("fetched_at").notNull(),
+});
+
 /** One row per collector run, for health checks and debugging. */
 export const collectorRuns = pgTable("collector_runs", {
   id: bigserial("id", { mode: "number" }).primaryKey(),

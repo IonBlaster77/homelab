@@ -12,7 +12,7 @@ collector's metrics also feed the Homepage Patch Ops → Compliance cards. Code:
 | **Namespace** | `atlas` (PSA `restricted`) |
 | **Database** | CNPG `atlas-db` (2 instances), point-in-time recovery to RustFS `s3://cnpg/atlas-db/` |
 | **Reads** | Trivy `VulnerabilityReports`, `ReplicaSets`, Kyverno `PolicyReports`/`ClusterPolicyReports`, Pod and Job metadata, Services, `HTTPRoutes` (cluster-wide, read-only), the `cloudflared-config` ConfigMap, Prometheus |
-| **Internet egress** | HTTPS to `www.cisa.gov`, `epss.empiricalsecurity.com`, `cloudflare-dns.com` only (`toFQDNs`, policy `atlas-collector-internet-feeds`) |
+| **Internet egress** | HTTPS to `www.cisa.gov`, `epss.empiricalsecurity.com`, `cloudflare-dns.com`, `api.github.com` only (`toFQDNs`, policy `atlas-collector-internet-feeds`) |
 
 ## What the collector does
 
@@ -100,6 +100,13 @@ finding goes back from `update` to `rebuild` (event `fix_out_of_control`).
 
 Inputs, each refreshed on its own (a failure never stops the rest of the run):
 
+- **source_snapshots** (every run): the latest copy of our updates on GitHub,
+  for the Updates page. Read without a token: GitHub allows 60 requests an hour
+  for the whole home connection, so a run looks closely only at pull requests
+  that changed and stops at 20 left. If GitHub is away the last copy stays and
+  the page shows its age (`atlas_updates_last_success_timestamp_seconds`).
+  Only Renovate's own pull requests count, and review facts only from
+  `github-actions[bot]`. `GITHUB_UPDATES=false` turns it off.
 - **vuln_intel** (every 6 h): CISA KEV (dates, ransomware use) and FIRST EPSS
   (score and percentile) for every CVE Atlas has. GHSA-only IDs never match.
   A failed download keeps the previous values (`atlas_intel_feed_ok`). A CVE
