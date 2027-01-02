@@ -1,7 +1,7 @@
 # Secrets: ESO and OpenBao
 
-**Status:** researched 2026-12-29, not started. Task **#73** in the homelab
-task list. Certificates are separate: [central-ca](central-ca.md).
+**Status:** researched 2026-12-29. Step 1 (ESO) prepared 2027-01-02. Task **#73**
+in the homelab task list. Certificates are separate: [central-ca](central-ca.md).
 
 ## Goals
 
@@ -101,6 +101,11 @@ Tested on a temporary local OpenBao 2.7.4 (no TLS, one node, no ESO):
 - 3 replicas on workers, one per node. With single-replica Longhorn volumes
   two copies can land on one node (another lab hit this), so choose storage
   deliberately.
+- Three copies survive losing one worker, not two: it needs two to agree.
+- Stored secrets keep working while OpenBao is down, because apps use the
+  Kubernetes copy. Secrets it **mints** (short-lived database logins) don't:
+  they expire. So store first; mint only once OpenBao has proven itself, with
+  lifetimes longer than a repair would take.
 - TLS from `homelab-internal`, full `.svc` names, `tls_auto_reload = true`.
 - `seal "static"`: the key sits in the cluster, so cluster-admin can open the
   vault. That is the price of coming back alone after a power cut. Keep a
@@ -108,6 +113,11 @@ Tested on a temporary local OpenBao 2.7.4 (no TLS, one node, no ESO):
 - Two audit devices: OpenBao stops answering if none can write.
 - Snapshots to the NAS on a schedule, next to the etcd backup, and a tested
   restore.
+- **Image:** upstream's `openbao-distroless` (no shell or package manager, not
+  root), pinned by digest. Scanned 2027-01-02, 2.7.4: 0 findings in the base,
+  3 in the program with no fix yet; the Alpine image has 12 more.
+  The Helm chart starts and probes OpenBao through `/bin/sh`, which this image
+  doesn't have, so that needs patching or our own StatefulSet.
 - **Pin minor versions.** 2.7 dropped the built-in cloud key services and
   broke labs on an open version range.
 
@@ -116,7 +126,7 @@ Tested on a temporary local OpenBao 2.7.4 (no TLS, one node, no ESO):
 | # | Step | Done when |
 |---|---|---|
 | 0 | [Central CA](central-ca.md) steps 1 and 2 | OpenBao can get a trusted certificate |
-| 1 | ESO, restricted as above | Running, nothing uses it |
+| 1 | [ESO](../../kubernetes/platform/security/external-secrets/README.md), limited to its own namespace | Running, nothing uses it |
 | 2 | ESO rotates one unimportant database's password | App reconnects after a rotation |
 | 3 | OpenBao, nothing using it | Restart unlocks alone; restore from the NAS works |
 | 4 | One unimportant app's secret from OpenBao | Survives OpenBao being down |
@@ -126,6 +136,9 @@ Tested on a temporary local OpenBao 2.7.4 (no TLS, one node, no ESO):
 
 ## Open questions
 
+- ESO can be limited to one namespace, or see every Secret; nothing in between
+  (3.0). One operator per namespace, or one cluster-wide? Needed before the
+  second namespace.
 - An encrypted off-site copy of the snapshots, for fire or theft: wanted, and
   where? Optional, and it doesn't hold up any step: OpenBao runs in the cluster,
   unlocks itself after a restart, and a rebuild uses the NAS snapshot plus the
