@@ -1,6 +1,6 @@
 # Our patched copy of this third-party image: upstream's image with SUSE's
-# security updates (suse-updates/). Longhorn's own programs are unchanged, and so
-# is their one finding (golang.org/x/net): fixing that needs a rebuild.
+# security updates (suse-updates/) and the current release of the health-check
+# tool (health-probe/). Longhorn's own programs are unchanged.
 # How it works and the rules: docs/projects/image-patching.md.
 # Not a Kubernetes manifest (not listed in kustomization.yaml).
 # Not in use yet. Changing it restarts every longhorn-manager and starts a second
@@ -9,10 +9,11 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: longhornio/longhorn-instance-manager:v1.13.1
 source: registry.jupitertech.net/dockerhub/longhornio/longhorn-instance-manager:v1.13.1@sha256:3525ad5b64c8de32d8d2f72a0660884140c4ea21adc0a6913f910cb7ae0475ce
-patched: registry.jupitertech.net/homelab/patched/longhorn-instance-manager:v1.13.1-patched.20270102@sha256:785d0b3350b60c7afa6d9e88b38671b023f9827b453873a46b8783a857f72c27
+patched: registry.jupitertech.net/homelab/patched/longhorn-instance-manager:v1.13.1-patched.20270102b
 patchedOn: "2027-01-02"
 patcher: "patch-go.sh github"
 build: {context: suse-updates}
+finish: {context: health-probe}
 results:
   # Fixable findings of any severity, Trivy 0.77.0, upstream's image against ours. No new findings.
   before: {fixable: 41}
