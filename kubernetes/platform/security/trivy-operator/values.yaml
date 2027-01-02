@@ -247,6 +247,11 @@ trivy:
         paths:
           - "/root/.npm/**"
           - "root/.npm/**"
+      - id: stripe-secret-token
+        statement: "Example key in a code comment of the Apprise library (ClawdCall plug-in) in the NZBGet image; the file is identical to Apprise 2.5.0 on PyPI (checked 2027-01-02)"
+        paths:
+          - "/lsiopy/lib/python*/site-packages/apprise/plugins/clawdcall.py"
+          - "lsiopy/lib/python*/site-packages/apprise/plugins/clawdcall.py"
   # Severity source order, passed to every scan job as a Trivy config file
   # (--config). Works around an operator bug (aquasecurity/trivy-operator
   # #3022 and #3147, still in 0.37.0): reports take the severity from
