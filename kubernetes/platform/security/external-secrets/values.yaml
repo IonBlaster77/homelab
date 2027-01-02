@@ -17,6 +17,18 @@ global:
           - matchExpressions:
               - key: node-role.kubernetes.io/control-plane
                 operator: DoesNotExist
+  # One copy per node.
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+
+# Two copies; one works, the other takes over in about 20 seconds.
+replicaCount: 2
+leaderElect: true
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
 
 # One namespace only, with a Role instead of a ClusterRole. Its own for now, so it
 # can't read or write any app's Secrets.
@@ -67,6 +79,10 @@ serviceMonitor:
 # Checks ExternalSecrets and SecretStores when they are created or changed. If it's
 # down, those changes are refused; nothing else is affected.
 webhook:
+  replicaCount: 2
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
   image: *image
   revisionHistoryLimit: 3
   resources: *resources

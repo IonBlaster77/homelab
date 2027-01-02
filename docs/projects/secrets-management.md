@@ -101,6 +101,11 @@ Tested on a temporary local OpenBao 2.7.4 (no TLS, one node, no ESO):
 - 3 replicas on workers, one per node. With single-replica Longhorn volumes
   two copies can land on one node (another lab hit this), so choose storage
   deliberately.
+- Three copies survive losing one worker, not two: it needs two to agree.
+- Stored secrets keep working while OpenBao is down, because apps use the
+  Kubernetes copy. Secrets it **mints** (short-lived database logins) don't:
+  they expire. So store first; mint only once OpenBao has proven itself, with
+  lifetimes longer than a repair would take.
 - TLS from `homelab-internal`, full `.svc` names, `tls_auto_reload = true`.
 - `seal "static"`: the key sits in the cluster, so cluster-admin can open the
   vault. That is the price of coming back alone after a power cut. Keep a

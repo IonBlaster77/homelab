@@ -8,7 +8,7 @@ reasons: [secrets-management](../../../../docs/projects/secrets-management.md).
 
 | | |
 |---|---|
-| **Runs** | The operator and its webhook, one pod each, workers only |
+| **Runs** | The operator and its webhook, two pods each on different workers. One operator works, the other takes over if it dies |
 | **If it's down** | Nothing breaks: Secrets it wrote stay, they just stop updating. ExternalSecrets and SecretStores can't be created or changed until the webhook is back |
 
 ## What it can reach
