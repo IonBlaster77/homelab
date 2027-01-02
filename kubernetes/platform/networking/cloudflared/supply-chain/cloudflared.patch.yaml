@@ -6,8 +6,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: docker.io/cloudflare/cloudflared:2026.12.2
 sourceProxy: registry.jupitertech.net/dockerhub
-patched: registry.jupitertech.net/homelab/patched/cloudflared:2026.12.2-patched.20261231@sha256:809d80364dc3637c3157e3c6ac566086f098e6ffe7826d50db8b2474c9613c56
-patchedOn: "2026-12-31"
+patched: registry.jupitertech.net/homelab/patched/cloudflared:2026.12.2-patched.20270102b
+patchedOn: "2027-01-02"
 patcher: "patch-go: /usr/local/bin/cloudflared (Trivy 0.77.0)"
 goRebuild:
   base: registry.jupitertech.net/dockerhub/cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
@@ -31,7 +31,7 @@ goRebuild:
     go build -mod=readonly -ldflags='-X "main.Version=2026.12.2" -X "main.BuildTime=2026-12-17-17:31 UTC" -X "github.com/cloudflare/cloudflared/metrics.Runtime=virtual" ' -o /tmp/cloudflared github.com/cloudflare/cloudflared/cmd/cloudflared
   output: /tmp/cloudflared
   cgo: "0"
-  fixes: go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0
+  fixes: github.com/gobwas/ws@v1.6.1 go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0
   test: go test -short -timeout 15m ./...
   sourceDateEpoch: "1797528779"
   results:

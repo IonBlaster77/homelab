@@ -6,8 +6,8 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: longhornio/longhorn-share-manager:v1.13.1
 source: registry.jupitertech.net/dockerhub/longhornio/longhorn-share-manager:v1.13.1@sha256:54a09fa3b02e19e6307ac2aaf7f6f03bd6b7ed0924efd45b8b2c7be72290ecba
-patched: registry.jupitertech.net/homelab/patched/longhorn-share-manager:v1.13.1-patched.20261231@sha256:498f56c5bc0888f3f10f8f3cdf60277097c2e82ae241bfee0415b360f4cee71f
-patchedOn: "2026-12-31"
+patched: registry.jupitertech.net/homelab/patched/longhorn-share-manager:v1.13.1-patched.20270102b
+patchedOn: "2027-01-02"
 patcher: "patch-go.sh github"
 build: {context: suse-updates}
 results:

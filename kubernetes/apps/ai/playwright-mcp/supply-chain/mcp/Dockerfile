@@ -5,6 +5,9 @@
 ARG BASE=registry.jupitertech.net/mcr/playwright:v1.66.1-jammy@sha256:5998689d6e9096a1dcf8340e960a35fe4369b933bc0746d0e1ec83348e084673
 FROM ${BASE}
 USER root
+# Ubuntu's libtirpc update (USN-9941-1), which Trivy doesn't report yet
+RUN set -eu; apt-get update -qq; apt-get install -y -qq --only-upgrade --no-install-recommends --no-remove libtirpc3 libtirpc-common; \
+    dpkg-query -W libtirpc3 libtirpc-common; rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log
 RUN set -eu; export PLAYWRIGHT_BROWSERS_PATH=/opt/pw-cache; \
     npm install -g --no-audit --no-fund --prefix /opt/pw-mcp @playwright/mcp@0.0.88; \
     npm ls -g --prefix /opt/pw-mcp --all; \

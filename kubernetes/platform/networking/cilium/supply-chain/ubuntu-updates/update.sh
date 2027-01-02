@@ -4,7 +4,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C
 want="dpkg libc-bin libc-gconv-modules-extra libc6 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0
-login login.defs passwd perl-base rust-coreutils"
+login login.defs passwd perl-base rust-coreutils libtirpc3t64 libtirpc-common"
 t=$(mktemp -d)
 
 state() { # <before|after>
