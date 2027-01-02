@@ -329,6 +329,26 @@ export interface Compliance extends LabPage {
   quantum: { ready: string[]; waiting: string[] } | null;
 }
 
+export interface Site {
+  name: string;
+  on: boolean;
+  kind: string;
+  use: { searches: number; failed: number; downloads: number; ms: number } | null;
+  /** Fails more than a fifth of its searches. */
+  often: boolean;
+}
+/** The Media page (src/api/media.ts). */
+export interface Media extends LabPage {
+  playing: { answers: boolean; list: { title: string; text: string; note: string; percent: number | null; value: string; tone: Tone }[] } | null;
+  now: { key: string; icon: string | null; title: string; text: string; value: string; tone: Tone; open: string | null }[];
+  stuck: { title: string; text: string; app: string }[];
+  queued: { key: string; title: string; total: number; names: string[] }[];
+  library: { title: string; value: string; text: string }[];
+  space: { used: number; total: number } | null;
+  sites: Site[] | null;
+  apps: { name: string; about: string; icon: string | null; url: string }[];
+}
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
@@ -341,6 +361,7 @@ export const api = {
   hardware: () => get<Hardware>("/api/hardware"),
   network: () => get<Network>("/api/network"),
   data: () => get<Data>("/api/data"),
+  media: () => get<Media>("/api/media"),
   compliance: () => get<Compliance>("/api/compliance"),
   summary: () => get<Summary>("/api/security/summary"),
   findings: () => get<FindingRow[]>("/api/security/findings"),

@@ -33,6 +33,7 @@ import { secureHeaders } from "hono/secure-headers";
 import pg from "pg";
 import { activeAlerts, query, type Sample } from "../collector/prom.ts";
 import { AccessVerifier, tokenFrom, type AccessIdentity } from "./access.ts";
+import { buildMedia, MEDIA_QUERIES, savedMedia, type Media } from "./media.ts";
 import { buildCompliance, COMPLIANCE_QUERIES, openViolations, savedRules, type Compliance } from "./compliance.ts";
 import { buildData, DATA_QUERIES, type Data } from "./data.ts";
 import { loadHolds } from "./groups.ts";
@@ -156,7 +157,7 @@ async function readUpdatesPage(): Promise<Updates> {
   return buildUpdates({ saved: saved as Awaited<ReturnType<typeof savedUpdates>> | undefined, prom, apps: page.apps });
 }
 
-// Hardware, Network, Data and Compliance: shared and cached the same way.
+// Hardware, Network, Data, Media and Compliance: shared and cached the same way.
 function cached<T>(read: () => Promise<T>): () => Promise<T> {
   let held: { at: number; value: Promise<T> } | undefined;
   return () => {
@@ -206,6 +207,11 @@ const network = cached(async (): Promise<Network> => {
 });
 
 const data = cached(async (): Promise<Data> => buildData({ rows: await readLive("data", DATA_QUERIES), apps: loadStartPage(process.env.START_PAGE_FILE).page.apps }));
+
+const media = cached(async (): Promise<Media> => {
+  const [rows, saved] = await Promise.all([readLive("media", MEDIA_QUERIES), orSkip("media copy", savedMedia(pool))]);
+  return buildMedia({ rows, saved, apps: loadStartPage(process.env.START_PAGE_FILE).page.apps });
+});
 
 const compliance = cached(async (): Promise<Compliance> => {
   const { page } = loadStartPage(process.env.START_PAGE_FILE);
@@ -287,7 +293,7 @@ app.get("/api/updates", async (c) => {
   return c.json(await cachedUpdates());
 });
 
-for (const [path, read] of [["/api/hardware", hardware], ["/api/network", network], ["/api/data", data], ["/api/compliance", compliance]] as const)
+for (const [path, read] of [["/api/hardware", hardware], ["/api/network", network], ["/api/data", data], ["/api/media", media], ["/api/compliance", compliance]] as const)
   app.get(path, async (c) => {
     c.header("Cache-Control", "no-store");
     return c.json(await read());

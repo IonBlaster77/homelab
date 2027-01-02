@@ -1,4 +1,4 @@
-// Pieces the detail sheets and the Hardware, Network, Data and Compliance pages share.
+// Pieces the detail sheets and the Hardware, Network, Data, Media and Compliance pages share.
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Boxes, ExternalLink, House } from "lucide-react";
@@ -185,7 +185,7 @@ export function LabFrame<T extends LabPage>({ q, what, children }: { q: UseQuery
 export const COLUMNS = "lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-7";
 
 /** The open sheet lives in the address (?o=), so search can link to it and Back closes it. */
-export function useOpen(to: "/hardware" | "/network" | "/data" | "/compliance", open: string | undefined) {
+export function useOpen(to: "/hardware" | "/network" | "/data" | "/media" | "/compliance", open: string | undefined) {
   const navigate = useNavigate();
   return {
     show: (o: string) => () => void navigate({ to, search: { o } }),

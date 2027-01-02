@@ -283,7 +283,8 @@ export const workloadExposure = pgTable(
  * The latest copy of something read from outside the cluster, one row per
  * source, replaced on every good read. "updates" is GitHub
  * (github.ts) and "history" is Prometheus (history.ts): they keep the past,
- * so Atlas doesn't. "rules" is Kyverno's rules and exceptions (rules.ts).
+ * so Atlas doesn't. "rules" is Kyverno's rules and exceptions (rules.ts), and
+ * "media" what the media apps say (media.ts).
  */
 export const sourceSnapshots = pgTable("source_snapshots", {
   name: text("name").primaryKey(),

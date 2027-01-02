@@ -167,6 +167,9 @@ spec:
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: homepage
+        - matchLabels:
+            io.kubernetes.pod.namespace: atlas
+            app: atlas-collector
       toPorts:
         - ports:
             - port: "6767"
@@ -283,6 +286,9 @@ spec:
             io.kubernetes.pod.namespace: homepage
         - matchLabels:
             io.kubernetes.pod.namespace: streamystats
+        - matchLabels:
+            io.kubernetes.pod.namespace: atlas
+            app: atlas-collector
       toPorts:
         - ports:
             - port: "8096"
@@ -347,6 +353,9 @@ spec:
             app: sonarr
         - matchLabels:
             io.kubernetes.pod.namespace: homepage
+        - matchLabels:
+            io.kubernetes.pod.namespace: atlas
+            app: atlas-collector
       toPorts:
         - ports:
             - port: "6789"
@@ -400,6 +409,9 @@ spec:
             app: sonarr
         - matchLabels:
             io.kubernetes.pod.namespace: homepage
+        - matchLabels:
+            io.kubernetes.pod.namespace: atlas
+            app: atlas-collector
       toPorts:
         - ports:
             - port: "9696"
@@ -481,6 +493,9 @@ spec:
             app: sonarr
         - matchLabels:
             io.kubernetes.pod.namespace: homepage
+        - matchLabels:
+            io.kubernetes.pod.namespace: atlas
+            app: atlas-collector
       toPorts:
         - ports:
             - port: "8080"
@@ -552,6 +567,9 @@ spec:
             app: unpackerr
         - matchLabels:
             io.kubernetes.pod.namespace: homepage
+        - matchLabels:
+            io.kubernetes.pod.namespace: atlas
+            app: atlas-collector
       toPorts:
         - ports:
             - port: "7878"
@@ -797,6 +815,9 @@ spec:
             app: unpackerr
         - matchLabels:
             io.kubernetes.pod.namespace: homepage
+        - matchLabels:
+            io.kubernetes.pod.namespace: atlas
+            app: atlas-collector
       toPorts:
         - ports:
             - port: "8989"

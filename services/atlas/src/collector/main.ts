@@ -24,6 +24,9 @@
 // And the history the Hardware and Network pages draw (history.ts, every run,
 // on its own).
 //
+// And the media apps, for the Media page (media.ts, every 2 minutes, only when
+// it has their logins).
+//
 // HTTP: /healthz (503 once three intervals pass without a good run) and
 // /metrics (Prometheus).
 import { createServer } from "node:http";
@@ -50,6 +53,7 @@ import {
   type ReplicaSet,
 } from "./k8s.ts";
 import { applyPolicySnapshot } from "./policy-apply.ts";
+import { collectMedia, mediaWanted } from "./media.ts";
 import { collectRules } from "./rules.ts";
 import { buildPolicySnapshot, workloadResolver, type PolicyResultCount } from "./policy-snapshot.ts";
 import { openByPriority, type PriorityCount } from "./priority.ts";
@@ -61,6 +65,9 @@ import { awaitingScan, runningWorkloads } from "./waiting.ts";
 const INTERVAL = Number(process.env.INTERVAL_SECONDS ?? 600) * 1000;
 const PORT = Number(process.env.PORT ?? 8080);
 const INTEL_INTERVAL = Number(process.env.INTEL_HOURS ?? 6) * 3_600_000;
+
+/** The media apps: what moves every 2 minutes, all of it every INTERVAL. */
+const MEDIA_INTERVAL = Number(process.env.MEDIA_SECONDS ?? 120) * 1000;
 
 const TRIVY_SERVER = process.env.TRIVY_SERVER;
 
@@ -470,15 +477,37 @@ async function main() {
     await runOnce(db);
     if (!stopping) timer = setTimeout(loop, INTERVAL);
   };
+  // The media apps, on a timer of their own: a page about "now" can't wait for
+  // the long run, and a slow app must not hold that run up.
+  let mediaTimer: NodeJS.Timeout | undefined;
+  let mediaFull = 0;
+  let mediaErrors = "";
+  const mediaLoop = async () => {
+    const now = new Date();
+    const everything = now.getTime() - mediaFull >= INTERVAL;
+    try {
+      const r = await collectMedia(db, now, everything);
+      if (everything) mediaFull = now.getTime();
+      // Once per full read, and whenever what fails changes.
+      const errors = r.errors.toSorted().join("; ");
+      if (everything || errors !== mediaErrors) log(errors ? "media run partly ok" : "media run ok", r);
+      mediaErrors = errors;
+    } catch (e) {
+      log("media run failed", { error: String(e) });
+    }
+    if (!stopping) mediaTimer = setTimeout(mediaLoop, MEDIA_INTERVAL);
+  };
   const stop = async () => {
     stopping = true;
     clearTimeout(timer);
+    clearTimeout(mediaTimer);
     server.close();
     await pool.end();
     process.exit(0);
   };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
+  if (mediaWanted(process.env)) void mediaLoop();
   await loop();
 }
 

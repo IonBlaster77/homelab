@@ -1,4 +1,4 @@
-// What needs a look, at the top of the Hardware, Network, Data and Compliance pages.
+// What needs a look, at the top of the Hardware, Network, Data, Media and Compliance pages.
 import { ArchiveRestore, CircleAlert, KeyRound, Lock, Database, Disc3, HardDrive, Hourglass, Plug, Thermometer, TriangleExclamationPoint, Wifi } from "lucide-react";
 import type { Notice } from "../lib/api";
 import { Card } from "../lib/ui";

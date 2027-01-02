@@ -89,7 +89,7 @@ export function HardwarePage() {
                 )}
                 <Section title="Not watched yet">
                   <Card className="overflow-hidden">
-                    <Row icon={EyeOff} tone="off" title="The NAS's own disks" text="Their health and heat need a login for Atlas. That comes with the Media page." />
+                    <Row icon={EyeOff} tone="off" title="The NAS's own disks" text="Their health and heat need a NAS login for Atlas." />
                     <Row icon={EyeOff} tone="off" title="The UPS and the PC" text="Nothing reports on these yet." />
                   </Card>
                 </Section>

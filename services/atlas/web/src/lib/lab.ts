@@ -1,6 +1,6 @@
-// Wording for the Hardware, Network, Data and Compliance pages, and what search finds on
+// Wording for the Hardware, Network, Data, Media and Compliance pages, and what search finds on
 // them. No UI, so test/lab.test.ts can check it.
-import type { Compliance, Data, Disk, Hardware, Network, Rule, Server } from "./api.ts";
+import type { Compliance, Data, Disk, Hardware, Network, Rule, Server, Site } from "./api.ts";
 import { timeOf } from "./home.ts";
 
 const AT = { timeZone: "Australia/Adelaide" } as const;
@@ -19,6 +19,11 @@ export function when(iso: string, now = new Date()): string {
 export const dateText = (ymd: string) => new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${ymd}T00:00:00Z`));
 export const REACH: Record<string, string> = { internet: "The internet, through Cloudflare", lan: "The home network", cluster: "Only other apps" };
 export const ruleState = (r: Rule) => (r.fail ? `${r.fail} to fix` : r.error ? "Not checked" : r.pass ? `${r.pass.toLocaleString("en-AU")} pass` : "Nothing to check");
+
+export function siteText(s: Site): string {
+  const n = (v: number, one: string, many: string) => `${v.toLocaleString("en-AU")} ${v === 1 ? one : many}`;
+  return s.use?.searches ? `${s.kind}. ${n(s.use.searches, "search", "searches")}, ${s.use.failed ? `${s.use.failed.toLocaleString("en-AU")} failed` : "none failed"}, ${n(s.use.downloads, "download", "downloads")}` : `${s.kind}. No searches`;
+}
 
 export const terabytes = (b: number) => `${(b / 1e12).toFixed(1)} TB`;
 export const leftText = (months: number) => (months < 1 ? "Less than a month left" : months < 18 ? `About ${months} ${months === 1 ? "month" : "months"} left` : `About ${Math.round(months / 12)} years left`);
