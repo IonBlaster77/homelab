@@ -1,0 +1,184 @@
+# The second scanner: once a day Grype checks the package lists that
+# cronjob-package-lists.yaml keeps, and sends Atlas the result. It pulls no app
+# image and writes nothing to the cluster. Script: scripts/grype_scan.py.
+# Why and how: README.md, "Grype, the second scanner".
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grype-scan
+  namespace: trivy-system
+automountServiceAccountToken: false
+---
+# Which images run, and under which ignore rules. Read only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: grype-scan
+rules:
+  - apiGroups: ["aquasecurity.github.io"]
+    resources: ["vulnerabilityreports"]
+    verbs: ["list"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: grype-scan
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: grype-scan
+subjects:
+  - kind: ServiceAccount
+    name: grype-scan
+    namespace: trivy-system
+---
+# To Atlas's collector, and only to hand in the result. Atlas's own policy
+# (apps/ops/atlas) lets this job in. The database comes from
+# grype.anchore.io, which trivy-system-allow-egress-https covers.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: grype-scan-to-atlas
+  namespace: trivy-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app: grype-scan
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: atlas
+            app: atlas-collector
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: grype-scan
+  namespace: trivy-system
+spec:
+  # Between the package-list job (:42, normally done in a few minutes) and the
+  # hourly Longhorn backup (about :24 to :38): stopped after 20 minutes. They
+  # share a volume that only one node can hold at a time.
+  schedule: "2 5 * * *"
+  timeZone: "Australia/Adelaide"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1200
+      template:
+        metadata:
+          labels:
+            app: grype-scan
+        spec:
+          serviceAccountName: grype-scan
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          priorityClassName: homelab-batch
+          # Same as the package-list job: its database is ~4 GB on the node's
+          # disk, so not where etcd is, not talos4, and never beside a scan.
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: node-role.kubernetes.io/control-plane
+                        operator: DoesNotExist
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: [talos4]
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      vulnerabilityReport.scanner: Trivy
+                  topologyKey: kubernetes.io/hostname
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: scan
+              image: python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
+              command: ["python", "-I", "-u", "/script/grype_scan.py"]
+              env:
+                # Leave empty to only log what it finds.
+                - name: ATLAS_URL
+                  value: http://atlas-collector.atlas.svc:8080/grype
+                # Only read by recheck.py when it loads; not contacted here.
+                - name: TRIVY_SERVER
+                  value: http://trivy-service.trivy-system:4954
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: HOME
+                  value: /tmp
+              # Grype itself needs ~250 MB. The rest is the node's file cache for
+              # the database, which it gives back when needed.
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 512Mi
+                limits:
+                  cpu: "2"
+                  memory: 3Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+                - name: grype
+                  mountPath: /grype
+                  readOnly: true
+                - name: trivy
+                  mountPath: /trivy
+                  readOnly: true
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+                - name: data
+                  mountPath: /data
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: script
+              configMap:
+                name: trivy-package-lists
+            - name: grype
+              image:
+                # renovate: datasource=docker depName=ghcr.io/anchore/grype
+                reference: ghcr.io/anchore/grype:v0.124.0@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77
+                pullPolicy: IfNotPresent
+            # Applies our ignore rules to Grype's result. Filled in like the
+            # package-list job's (replacements in kustomization.yaml).
+            - name: trivy
+              image:
+                reference: set-by-kustomize
+                pullPolicy: IfNotPresent
+            - name: config
+              configMap:
+                name: trivy-operator-trivy-config
+            - name: data
+              persistentVolumeClaim:
+                claimName: trivy-package-lists
+                readOnly: true
+            - name: tmp
+              emptyDir:
+                sizeLimit: 10Gi

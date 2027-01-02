@@ -33,6 +33,17 @@ export interface CurrentFinding {
   /** registry/repository:tag of every running image this finding is in. */
   imageTags: Set<string>;
   sightings: Sighting[];
+  /** Which scanners report it (grype.ts). Undefined: not known this run, so what was known stays. */
+  scanners?: Scanners;
+}
+export type Scanners = "trivy" | "grype" | "both";
+
+/** A running container that has a report. */
+export interface Scanned extends Omit<Sighting, "installedVersion"> {
+  imageRegistry: string;
+  imageRepository: string;
+  /** The workload's name in the report: a ReplicaSet's for a Deployment. */
+  reportedName: string;
 }
 
 export interface RawReport {
@@ -49,6 +60,7 @@ export interface Snapshot {
   runningImages: Set<string>;
   /** containerKey of every container that has a report, vulnerable or not. */
   reported: Set<string>;
+  containers: Scanned[];
   /** The report that was made longest ago. */
   oldestScan: { at: string; image: string } | null;
   reportCount: number;
@@ -87,6 +99,7 @@ export function buildSnapshot(reports: VulnerabilityReport[], replicaSets: Repli
   const rawReports = new Map<string, RawReport>();
   const runningImages = new Set<string>();
   const reported = new Set<string>();
+  const containers: Scanned[] = [];
   let oldest: { at: Date; image: string } | undefined;
   let skipped = 0;
 
@@ -94,7 +107,8 @@ export function buildSnapshot(reports: VulnerabilityReport[], replicaSets: Repli
     const labels = vr.metadata.labels ?? {};
     const namespace = labels["trivy-operator.resource.namespace"] ?? vr.metadata.namespace ?? "";
     let workloadKind = labels["trivy-operator.resource.kind"] ?? "Unknown";
-    let workloadName = labels["trivy-operator.resource.name"] ?? vr.metadata.name;
+    const reportedName = labels["trivy-operator.resource.name"] ?? vr.metadata.name;
+    let workloadName = reportedName;
     const container = labels["trivy-operator.container.name"] ?? "";
 
     if (workloadKind === "ReplicaSet") {
@@ -117,6 +131,7 @@ export function buildSnapshot(reports: VulnerabilityReport[], replicaSets: Repli
     const image = `${registry}/${repository}`;
     runningImages.add(image);
     reported.add(containerKey({ namespace, workloadKind, workloadName, container }));
+    containers.push({ namespace, workloadKind, workloadName, container, imageTag: tag, imageDigest: digest, imageRegistry: registry, imageRepository: repository, reportedName });
     const scannedAt = dateOrNull(vr.report.updateTimestamp);
     if (scannedAt && (!oldest || scannedAt < oldest.at)) oldest = { at: scannedAt, image: tag ? `${image}:${tag}` : image };
 
@@ -191,6 +206,7 @@ export function buildSnapshot(reports: VulnerabilityReport[], replicaSets: Repli
     reports: [...rawReports.values()],
     runningImages,
     reported,
+    containers,
     oldestScan: oldest ? { at: oldest.at.toISOString(), image: oldest.image } : null,
     reportCount: reports.length - skipped,
     skippedReports: skipped,

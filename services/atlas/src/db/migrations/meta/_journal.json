@@ -29,6 +29,13 @@
       "when": 1798855863992,
       "tag": "0003_source-snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798893494437,
+      "tag": "0004_finding-scanners",
+      "breakpoints": true
     }
   ]
 }

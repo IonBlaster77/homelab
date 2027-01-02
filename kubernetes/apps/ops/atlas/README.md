@@ -118,6 +118,7 @@ Inputs, each refreshed on its own (a failure never stops the rest of the run):
   change both. `JELLYFIN_KEY` is Atlas's own; without it the page says that
   Now playing is not set up. The apps have no read-only keys, so `atlas-collector-media` in
   `networkpolicy.yaml` allows only the exact reads, plus qBittorrent's sign-in.
+  A fifth, `grype`, is the second scanner's last result (see "Two scanners").
 - **vuln_intel** (every 6 h): CISA KEV (dates, ransomware use) and FIRST EPSS
   (score and percentile) for every CVE Atlas has. GHSA-only IDs never match.
   A failed download keeps the previous values (`atlas_intel_feed_ok`). A CVE
@@ -137,6 +138,26 @@ Metrics: `atlas_findings_open_priority{priority,severity,exposure,kev}`,
 `atlas_workloads_exposed{exposure}`, `atlas_intel_matched{feed}`,
 `atlas_intel_feed_ok{feed}`; alerts `AtlasExposureStale`,
 `AtlasThreatIntelStale`, `AtlasThreatIntelFeedFailing`.
+
+### Two scanners
+
+Grype checks the same images once a day (`platform/security/trivy-operator`,
+"Grype, the second scanner") and sends its result to the collector
+(`PUT /grype`, the only thing that job may do here). Every run merges it with
+Trivy's reports (`services/atlas/src/collector/grype.ts`):
+
+| Grype has | Atlas shows |
+|---|---|
+| A flaw Trivy has too, under any of its names | One finding, "Trivy and Grype" |
+| A fix for a flaw Trivy has without one | Trivy's finding, with that fix |
+| An update Trivy doesn't have | A finding, "Grype only" |
+| Another flaw, in a package Trivy already wants updated | Nothing new: same update |
+| A flaw without a fix that Trivy doesn't have | Only a count |
+
+A "Grype only" finding closes when Grype has checked the image and no longer
+finds it. Until then (a newer image, a failed run, no result at all) it stays.
+The Security page shows the age of both databases. Grype's findings are in
+Atlas and its counts only: the Matrix alerts still come from Trivy alone.
 
 ## Start page
 

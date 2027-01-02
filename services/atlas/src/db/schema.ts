@@ -27,7 +27,7 @@ import {
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
-/** One vulnerability in one image repository's package, across all its tags. */
+/** One vulnerability in one image repository's package, across all its tags, whichever scanner found it. */
 export const findings = pgTable(
   "findings",
   {
@@ -48,6 +48,8 @@ export const findings = pgTable(
     links: jsonb("links").$type<string[]>(),
     /** Empty string = no fixed version published (yet). */
     fixedVersion: text("fixed_version").notNull().default(""),
+    /** Who reports it now: trivy, grype or both (collector/grype.ts). */
+    scanners: text("scanners").$type<"trivy" | "grype" | "both">().notNull().default("trivy"),
     publishedAt: ts("published_at"),
     // Lifecycle
     /** open | resolved */
@@ -284,7 +286,8 @@ export const workloadExposure = pgTable(
  * source, replaced on every good read. "updates" is GitHub
  * (github.ts) and "history" is Prometheus (history.ts): they keep the past,
  * so Atlas doesn't. "rules" is Kyverno's rules and exceptions (rules.ts), and
- * "media" what the media apps say (media.ts).
+ * "media" what the media apps say (media.ts). "grype" is the second scanner's
+ * last result (grype.ts).
  */
 export const sourceSnapshots = pgTable("source_snapshots", {
   name: text("name").primaryKey(),

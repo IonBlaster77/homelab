@@ -1,0 +1,1 @@
+ALTER TABLE "findings" ADD COLUMN "scanners" text DEFAULT 'trivy' NOT NULL;

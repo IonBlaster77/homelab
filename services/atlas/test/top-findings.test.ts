@@ -15,6 +15,7 @@ const finding = (o: Partial<OpenFinding>): OpenFinding => ({
   image: "ghcr.io/acme/web",
   primaryLink: null,
   fixedVersion: "",
+  scanners: "trivy",
   firstSeenAt: "2026-12-01T00:00:00.000Z",
   fixAvailableAt: null,
   fixInControlAt: null,

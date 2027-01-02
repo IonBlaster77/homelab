@@ -147,6 +147,8 @@ export function FindingDrawer({
                 <dd className="font-mono">{versions.length ? versions.join(", ") : "—"}</dd>
                 <dt className="text-muted">Fixed in</dt>
                 <dd className={cn("font-mono", f.fixed_version ? "text-ok" : "text-faint")}>{f.fixed_version || "no fixed version published yet"}</dd>
+                <dt className="text-muted">Found by</dt>
+                <dd>{f.scanners === "both" ? "Trivy and Grype" : f.scanners === "grype" ? "Grype only" : "Trivy only"}</dd>
                 <dt className="text-muted">Image</dt>
                 <dd className="truncate font-mono" title={`${f.image_registry}/${f.image_repository}`}>
                   {f.image_registry}/{f.image_repository}

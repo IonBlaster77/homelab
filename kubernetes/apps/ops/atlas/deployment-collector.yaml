@@ -89,3 +89,18 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+---
+# In-cluster only: the daily Grype job sends its result here (networkpolicy.yaml
+# lets in that one request, and Prometheus).
+apiVersion: v1
+kind: Service
+metadata:
+  name: atlas-collector
+  namespace: atlas
+spec:
+  selector:
+    app: atlas-collector
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

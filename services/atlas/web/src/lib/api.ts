@@ -13,6 +13,9 @@ export interface Hold {
   reviewBy: string;
 }
 
+/** Who reports a finding (src/collector/grype.ts). */
+export type Scanners = "trivy" | "grype" | "both";
+
 export interface FindingRow {
   id: number;
   vulnId: string;
@@ -21,6 +24,7 @@ export interface FindingRow {
   pkgName: string;
   image: string;
   fixedVersion: string;
+  scanners: Scanners;
   kev: boolean;
   epss: number | null;
   exposure: Exposure;
@@ -54,6 +58,8 @@ export interface Summary {
     /** When Trivy built its flaw database, and when our server fetched it. */
     database: string | null;
     databaseFetched: string | null;
+    /** The second scanner; null until its first result. */
+    grype: { at: string; database: string; images: number; failed: number; withoutFix: number | null; notChecked: number | null } | null;
     intel: string | null;
     exposure: string | null;
   };

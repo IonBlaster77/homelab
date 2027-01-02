@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { Clock, Database, Flame, Globe, Radar, ScanSearch, Timer } from "lucide-react";
+import { Clock, Database, DatabaseZap, Flame, Globe, Radar, ScanSearch, Timer } from "lucide-react";
 import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { EChart, cssVar, useColorScheme, type EChartsOption } from "../components/EChart";
 import { api, type ActionGroup, type FindingRow, type Priority, type Severity, type Summary } from "../lib/api";
@@ -17,6 +17,8 @@ export interface SecuritySearch {
   q?: string;
   /** Comma-separated groups, e.g. "update,rebuild". */
   g?: string;
+  /** Comma-separated scanners, e.g. "grype". */
+  by?: string;
   image?: string;
   /** Open finding (detail panel). */
   f?: number;
@@ -50,7 +52,7 @@ export function SecurityPage() {
         </div>
         {s && (
           <div className="flex flex-wrap gap-2 text-xs text-muted">
-            <Fresh icon={Radar} label="Results read" at={s.freshness.collector} staleHours={3} hint="When Atlas last read Trivy's results." />
+            <Fresh icon={Radar} label="Results read" at={s.freshness.collector} staleHours={3} hint="When Atlas last read the results." />
             <Fresh
               icon={ScanSearch}
               label="Oldest scan"
@@ -60,11 +62,12 @@ export function SecurityPage() {
             />
             <Fresh
               icon={Database}
-              label="Flaw database"
+              label="Trivy database"
               at={s.freshness.database}
               staleHours={30}
-              hint={`When Trivy built its list of known flaws. Newer flaws are missing everywhere.${s.freshness.databaseFetched ? ` Last fetched ${ago(s.freshness.databaseFetched)}.` : ""}`}
+              hint={`When Trivy built its list of known flaws. Trivy can't see newer ones.${s.freshness.databaseFetched ? ` Last fetched ${ago(s.freshness.databaseFetched)}.` : ""}`}
             />
+            <Fresh icon={DatabaseZap} label="Grype database" at={s.freshness.grype?.database ?? null} staleHours={48} hint={grypeHint(s.freshness.grype)} />
             <Fresh icon={Flame} label="KEV + EPSS" at={s.freshness.intel} staleHours={12} hint="When the lists of exploited and likely-exploited flaws were updated." />
             <Fresh icon={Globe} label="Exposure" at={s.freshness.exposure} staleHours={3} hint="When Atlas last checked what is reachable from outside." />
           </div>
@@ -110,6 +113,16 @@ export function SecurityPage() {
       <FindingDrawer id={search.f} rows={findings.data} onOpen={(f) => setSearch({ f })} onClose={() => setSearch({ f: undefined })} />
     </div>
   );
+}
+
+function grypeHint(g: Summary["freshness"]["grype"]) {
+  if (!g) return "The second scanner. It has not sent a result yet.";
+  const left = [
+    g.failed > 0 && `${g.failed} of ${g.images} images could not be checked.`,
+    !!g.notChecked && `${g.notChecked} newer images wait for the next run.`,
+    !!g.withoutFix && `It also lists ${fmt.format(g.withoutFix)} flaws without a fix, which are not shown here.`,
+  ].filter(Boolean);
+  return ["The second scanner: the age of the list of known flaws it last used.", `Last run ${ago(g.at)}.`, ...left].join(" ");
 }
 
 /** One "how old is this" chip: amber past `staleHours`, or when unknown. */
