@@ -8,7 +8,7 @@ libssh4 libssh-config shadow libsubid5 login_defs update-alternatives
 libtalloc2 libtevent0 libopenssl3 openssl-3 libopenssl-3-fips-provider libzstd1
 libpopt0 diffutils perl-base libgpg-error0 libselinux1 libsemanage2
 libsemanage-conf ca-certificates-mozilla libpython3_11-1_0 python311-base
-libavahi-client3 libavahi-common3"
+libavahi-client3 libavahi-common3 libsqlite3-0"
 t=$(mktemp -d)
 
 state() { # <before|after>
