@@ -7,14 +7,14 @@
 # Renovate tracks this line (customManager "Patched third-party images").
 upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.3-ls380
 source: registry.jupitertech.net/ghcr/linuxserver/bazarr:v1.6.3-ls380@sha256:8407a4208d7588b6dea994dec1e51268cf749c88d2931239d720fe01f0c44966
-patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.3-ls380-patched.20270102
+patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.3-ls380-patched.20270102@sha256:260ebe269c7dd63049e086dc7a15408726a17b9d8027e9a27dfce659e6c35885
 patchedOn: "2027-01-02"
 patcher: "patch-go.sh github: the folder below (the new base has no OS packages to patch)"
 build:
   context: python-libs
 results:
   # Critical/High, Trivy 0.77.0, upstream's image against ours. No new findings.
-  before: {fixable: 9}
+  before: {fixable: 7}
   after: {fixable: 1}
   remaining: "setuptools 70.3.0: false alarm (pip's own parts list, pip/_vendor/bom.cdx.json)"
 check: "Bazarr loads; Sonarr and Radarr connected; a subtitle search works"

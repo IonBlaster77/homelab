@@ -39,7 +39,7 @@ spec:
         # (subPath). Without it s6 tries to switch to user `abc` and loops.
         - name: make-run-dir
           # Patched copy: supply-chain/bazarr.patch.yaml
-          image: ghcr.io/ionblaster77/patched/bazarr:v1.6.3-ls379-patched.20270101@sha256:399be89b17938a446bd4fc4bb5c6026191851d3dd9b1950c0cac25ccb697008e
+          image: ghcr.io/ionblaster77/patched/bazarr:v1.6.3-ls380-patched.20270102@sha256:260ebe269c7dd63049e086dc7a15408726a17b9d8027e9a27dfce659e6c35885
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -59,7 +59,7 @@ spec:
       containers:
         - name: bazarr
           # Patched copy: supply-chain/bazarr.patch.yaml
-          image: ghcr.io/ionblaster77/patched/bazarr:v1.6.3-ls379-patched.20270101@sha256:399be89b17938a446bd4fc4bb5c6026191851d3dd9b1950c0cac25ccb697008e
+          image: ghcr.io/ionblaster77/patched/bazarr:v1.6.3-ls380-patched.20270102@sha256:260ebe269c7dd63049e086dc7a15408726a17b9d8027e9a27dfce659e6c35885
           ports:
             - containerPort: 6767
           env:
