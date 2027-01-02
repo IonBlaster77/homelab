@@ -1,0 +1,92 @@
+# External Secrets Operator. What it may touch is the point of most of this file;
+# README.md, "What it can reach".
+installCRDs: true
+crds:
+  createClusterExternalSecret: false
+  createClusterSecretStore: false
+  createClusterGenerator: false
+  createClusterPushSecret: false
+  createPushSecret: false
+
+# Workers only: pulling the image (109 MB) on a control plane can stall etcd.
+global:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+
+# One namespace only, with a Role instead of a ClusterRole. Its own for now, so it
+# can't read or write any app's Secrets.
+scopedNamespace: external-secrets
+scopedRBAC: true
+# No stores or secrets that reach across namespaces, and no copying of Secrets out
+# to a store.
+processClusterExternalSecret: false
+processClusterPushSecret: false
+processClusterStore: false
+processClusterGenerator: false
+processPushSecret: false
+openshiftFinalizers: false
+rbac:
+  # It would let ESO get a token for any service account it can see, and so act
+  # as it.
+  serviceAccountTokenCreate: false
+  servicebindings:
+    create: false
+  # Whoever can create an ExternalSecret can read what its store can.
+  aggregateToView: false
+  aggregateToEdit: false
+  aggregateToAdmin: false
+
+image: &image
+  repository: ghcr.io/external-secrets/external-secrets
+  tag: "v3.0.0@sha256:2400b8eb28f4e58ddfba772facbe46bb8cffd0dae3c8d66a75bfe8744d1c2069"
+revisionHistoryLimit: 3
+resources: &resources
+  requests:
+    cpu: 10m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+livenessProbe:
+  enabled: true
+readinessProbe:
+  enabled: true
+
+serviceMonitor:
+  enabled: true
+  # CI renders without the cluster's CRDs.
+  renderMode: alwaysRender
+  interval: 60s
+  additionalLabels:
+    release: monitoring
+
+# Checks ExternalSecrets and SecretStores when they are created or changed. If it's
+# down, those changes are refused; nothing else is affected.
+webhook:
+  image: *image
+  revisionHistoryLimit: 3
+  resources: *resources
+  livenessProbe:
+    enabled: true
+  certManager:
+    enabled: true
+    cert:
+      issuerRef:
+        group: cert-manager.io
+        kind: ClusterIssuer
+        name: homelab-internal
+      duration: 2160h
+      renewBefore: 720h
+      privateKey:
+        algorithm: ECDSA
+        size: 384
+        rotationPolicy: Always
+
+# Makes the webhook's certificate when cert-manager doesn't. It would need to read
+# every Secret and edit webhooks.
+certController:
+  create: false

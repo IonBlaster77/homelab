@@ -1,0 +1,42 @@
+# Renders the external-secrets chart (helmCharts, needs the plugin's --enable-helm)
+# plus this folder's own manifests. app.yaml is deliberately NOT listed: it is
+# picked up by the root app.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: external-secrets
+    repo: https://charts.external-secrets.io
+    version: 3.0.0
+    releaseName: external-secrets
+    namespace: external-secrets
+    valuesFile: values.yaml
+    includeCRDs: true
+resources:
+  - networkpolicy.yaml
+patches:
+  # MS-28: the chart also asks for short names and a commonName.
+  - target:
+      kind: Certificate
+      name: external-secrets-webhook
+    patch: |-
+      - op: remove
+        path: /spec/commonName
+      - op: replace
+        path: /spec/dnsNames
+        value:
+          - external-secrets-webhook.external-secrets.svc
+          - external-secrets-webhook.external-secrets.svc.cluster.local
+      - op: add
+        path: /spec/usages
+        value:
+          - server auth
+  # Deleting a CRD deletes every object of that kind, and the Secrets they own.
+  - target:
+      kind: CustomResourceDefinition
+    patch: |-
+      apiVersion: apiextensions.k8s.io/v1
+      kind: CustomResourceDefinition
+      metadata:
+        name: any
+        annotations:
+          argocd.argoproj.io/sync-options: Prune=false,Delete=false
