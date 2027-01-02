@@ -11,7 +11,7 @@ import { headline, logsUrl, searchAll, timeOf } from "../web/src/lib/home.ts";
 const now = new Date("2027-01-01T15:10:00Z");
 const s = (value: number, metric: Record<string, string> = {}): Sample => ({ metric, value: [0, String(value)] });
 const app = (o: Partial<AppEntry> = {}): AppEntry => ({ name: "Radarr", about: "Films", group: "Media", icon: "radarr.png", url: "https://radarr.example", workload: "media/Deployment/radarr", ...o });
-const page = (apps: AppEntry[], o: Partial<StartPage> = {}): StartPage => ({ favourites: [], groups: ["Media"], apps, alerts: {}, names: {}, ...o });
+const page = (apps: AppEntry[], o: Partial<StartPage> = {}): StartPage => ({ favourites: [], groups: ["Media"], apps, alerts: {}, names: {}, rules: {}, ...o });
 const deploy = (namespace: string, deployment: string, want: number, ready: number) => [
   s(want, { __name__: "kube_deployment_spec_replicas", namespace, deployment }),
   s(ready, { __name__: "kube_deployment_status_replicas_ready", namespace, deployment }),

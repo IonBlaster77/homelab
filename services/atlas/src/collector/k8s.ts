@@ -145,6 +145,18 @@ export const listPolicyReports = () => list<PolicyReport>("/apis/wgpolicyk8s.io/
 export const listClusterPolicyReports = () =>
   list<PolicyReport>("/apis/wgpolicyk8s.io/v1alpha2/clusterpolicyreports", 200);
 
+// The rules themselves (rules.ts): Kyverno's own settings, no secrets.
+export interface ValidatingPolicy {
+  metadata: ObjectMeta & { annotations?: Record<string, string> };
+  spec?: { validationActions?: string[] };
+}
+export interface PolicyException {
+  metadata: ObjectMeta & { annotations?: Record<string, string> };
+  spec?: { policyRefs?: { name: string }[] };
+}
+export const listValidatingPolicies = () => list<ValidatingPolicy>("/apis/policies.kyverno.io/v1/validatingpolicies", 200);
+export const listPolicyExceptions = () => list<PolicyException>("/apis/policies.kyverno.io/v1/policyexceptions", 200);
+
 // Exposure (exposure.ts). Services carry no secrets (type and selector are
 // all that's used); HTTPRoutes are routing rules.
 export const listServices = () => list<Service>("/api/v1/services", 500);

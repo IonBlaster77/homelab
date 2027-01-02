@@ -190,7 +190,7 @@ export interface Updates {
 export type Point = [number, number];
 export interface Notice {
   tone: Tone;
-  kind: "disk" | "power" | "heat" | "wifi" | "down" | "missing" | "restore" | "spread" | "backup" | "full" | "volume" | "database";
+  kind: "disk" | "power" | "heat" | "wifi" | "down" | "missing" | "restore" | "spread" | "backup" | "full" | "volume" | "database" | "secret" | "rule" | "waiting" | "key";
   title: string;
   text: string;
   open: string | null;
@@ -304,6 +304,31 @@ export interface Data extends LabPage {
   stores: { redis: { up: number; of: number } | null; harbor: { size: string; images: number | null } | null; rustfs: number | null };
 }
 
+export interface Rule {
+  id: string;
+  code: string | null;
+  name: string;
+  area: string;
+  about: string;
+  blocks: boolean | null;
+  pass: number;
+  fail: number;
+  error: number;
+  failing: { name: string; text: string; since: string }[];
+}
+/** The Compliance page (src/api/compliance.ts). */
+export interface Compliance extends LabPage {
+  score: number | null;
+  history: Point[];
+  fixed: number | null;
+  areas: { name: string; pass: number; fail: number }[];
+  rules: Rule[];
+  exceptions: { name: string; reason: string; expires: string | null; late: boolean; rules: string[] }[] | null;
+  secrets: { id: string; app: string; icon: string | null; image: string; severity: string; count: number; reach: string | null }[];
+  certificates: { total: number; weak: { name: string; text: string; key: string }[]; servers: string[] } | null;
+  quantum: { ready: string[]; waiting: string[] } | null;
+}
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
@@ -316,6 +341,7 @@ export const api = {
   hardware: () => get<Hardware>("/api/hardware"),
   network: () => get<Network>("/api/network"),
   data: () => get<Data>("/api/data"),
+  compliance: () => get<Compliance>("/api/compliance"),
   summary: () => get<Summary>("/api/security/summary"),
   findings: () => get<FindingRow[]>("/api/security/findings"),
   trend: (days: number) => get<{ points: TrendPoint[]; liveSince: string | null }>(`/api/security/trend?days=${days}`),

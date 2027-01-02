@@ -14,6 +14,9 @@
 # alerts      Plain words for a Prometheus alert. {nodes} = the nodes it is
 #             about. Other alerts show their own summary.
 # names       Plain names for access points and workloads on the Network page.
+# rules       Plain words for a failing rule on the Compliance page. {n} = how
+#             many fail. waiting: true = nothing to do until someone else
+#             ships a fix.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -63,5 +66,9 @@ data:
       "alerts": {
         "etcdDatabaseHighFragmentationRatio": {"title": "etcd needs a tidy-up on {nodes}", "text": "Its database file holds a lot of empty space. Not urgent."}
       },
-      "names": {"U6 Lite": "Garage", "atlas-web": "Atlas", "matrix-haproxy": "Matrix server", "matrix-matrix-authentication-service": "Matrix sign-in"}
+      "names": {"U6 Lite": "Garage", "atlas-web": "Atlas", "matrix-haproxy": "Matrix server", "matrix-matrix-authentication-service": "Matrix sign-in"},
+      "rules": {
+        "ms-15-no-default-sa": {"title": "{n} workloads use the shared account", "text": "Each should have its own. Short-lived helper pods often forget."},
+        "ms-26-gateway-pq-kex": {"title": "Web gateway encryption waits for Cilium", "text": "It can't offer the newest key exchange yet.", "waiting": true}
+      }
     }

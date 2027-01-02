@@ -107,9 +107,11 @@ Inputs, each refreshed on its own (a failure never stops the rest of the run):
   the page shows its age (`atlas_updates_last_success_timestamp_seconds`).
   Only Renovate's own pull requests count, and review facts only from
   `github-actions[bot]`. `GITHUB_UPDATES=false` turns it off.
-  A second row, `history`, holds the lines the Hardware and Network pages draw
+  A second row, `history`, holds the lines the Hardware, Network and Compliance pages draw
   (the last day, and two months of disk wear), read from Prometheus. The web
   pods may only ask Prometheus for current values, so the collector does it.
+  A third, `rules`, is the list of Kyverno rules and approved exceptions: what
+  each is about, and whether it blocks a change or only reports.
 - **vuln_intel** (every 6 h): CISA KEV (dates, ransomware use) and FIRST EPSS
   (score and percentile) for every CVE Atlas has. GHSA-only IDs never match.
   A failed download keeps the previous values (`atlas_intel_feed_ok`). A CVE

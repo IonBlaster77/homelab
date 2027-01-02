@@ -1,7 +1,7 @@
-// What the Hardware, Network and Data pages share: reading a set of queries,
+// What the Hardware, Network, Data and Compliance pages share: reading a set of queries,
 // the saved history, and plain wording for numbers.
 //
-// Rule for all three: a query that failed is absent, and the page says which
+// Rule for all of them: a query that failed is absent, and the page says which
 // part is missing. Nothing missing is ever shown as healthy.
 import type { Pool } from "pg";
 import { HISTORY, type History } from "../collector/history.ts";
@@ -14,7 +14,7 @@ export type Rows<Q> = { [K in keyof Q]?: Sample[] };
 /** One line at the top of a page. `open` is the detail it leads to. */
 export interface Notice {
   tone: Tone;
-  kind: "disk" | "power" | "heat" | "wifi" | "down" | "missing" | "restore" | "spread" | "backup" | "full" | "volume" | "database";
+  kind: "disk" | "power" | "heat" | "wifi" | "down" | "missing" | "restore" | "spread" | "backup" | "full" | "volume" | "database" | "secret" | "rule" | "waiting" | "key";
   title: string;
   text: string;
   open: string | null;
