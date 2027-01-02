@@ -9,8 +9,7 @@ upstreamImage: ghcr.io/linuxserver/bazarr:v1.6.3-ls380
 source: registry.jupitertech.net/ghcr/linuxserver/bazarr:v1.6.3-ls380@sha256:8407a4208d7588b6dea994dec1e51268cf749c88d2931239d720fe01f0c44966
 patched: registry.jupitertech.net/homelab/patched/bazarr:v1.6.3-ls380-patched.20270102
 patchedOn: "2027-01-02"
-patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), then the folder below, on GitHub"
-osPatch: {}
+patcher: "patch-go.sh github: the folder below (the new base has no OS packages to patch)"
 build:
   context: python-libs
 results:
