@@ -31,10 +31,10 @@ spec:
           type: RuntimeDefault
       containers:
         - name: job-server
-          # Our Copacetic-patched copy of ghcr.io/fredrikburmester/streamystats-job-server:v2.24.0 (OS packages; fixable
+          # Our Copacetic-patched copy of ghcr.io/fredrikburmester/streamystats-job-server:v2.24.1 (OS packages; fixable
           # Critical/High 18 -> 0). Upstream, results, rollback:
           # supply-chain/streamystats-job-server.patch.yaml.
-          image: ghcr.io/ionblaster77/patched/streamystats-job-server:v2.24.0-patched.20270102@sha256:b654ba4e4feecc222bff6ef920cccbc53454463a8023f857bca626756803dac0
+          image: ghcr.io/ionblaster77/patched/streamystats-job-server:v2.24.1-patched.20270102@sha256:9cfcb499ec940776f18ad4be8c1358a9f7ab6435d6ff80b81f3ccedc0992f425
           volumeMounts:
             - name: tmp
               mountPath: /tmp
