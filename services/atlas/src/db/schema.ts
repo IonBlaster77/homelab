@@ -281,8 +281,9 @@ export const workloadExposure = pgTable(
 
 /**
  * The latest copy of something read from outside the cluster, one row per
- * source, replaced on every good read. Only "updates" so far (github.ts):
- * GitHub keeps the history, so Atlas doesn't.
+ * source, replaced on every good read. "updates" is GitHub
+ * (github.ts) and "history" is Prometheus (history.ts): they keep the past,
+ * so Atlas doesn't.
  */
 export const sourceSnapshots = pgTable("source_snapshots", {
   name: text("name").primaryKey(),

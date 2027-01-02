@@ -10,6 +10,17 @@ import { Sheet, SheetHeader } from "./Sheet";
 const OpenSearch = createContext<() => void>(() => {});
 export const useOpenSearch = () => useContext(OpenSearch);
 
+/** The search box at the top of a page on a computer; phones have it in the bar. */
+export function SearchBox() {
+  return (
+    <button type="button" onClick={useOpenSearch()} className="hidden w-80 shrink-0 items-center gap-2.5 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-muted hover:text-fg md:flex">
+      <SearchIcon className="size-4" />
+      Search Atlas
+      <kbd className="ml-auto font-mono text-[11px] text-faint">Ctrl K</kbd>
+    </button>
+  );
+}
+
 const [HOME, SECURITY] = NAV as [NavItem, NavItem];
 const TAB = "flex flex-col items-center gap-1 rounded-lg py-2 text-[11px] text-muted";
 

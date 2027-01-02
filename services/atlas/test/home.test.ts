@@ -11,7 +11,7 @@ import { headline, logsUrl, searchAll, timeOf } from "../web/src/lib/home.ts";
 const now = new Date("2027-01-01T15:10:00Z");
 const s = (value: number, metric: Record<string, string> = {}): Sample => ({ metric, value: [0, String(value)] });
 const app = (o: Partial<AppEntry> = {}): AppEntry => ({ name: "Radarr", about: "Films", group: "Media", icon: "radarr.png", url: "https://radarr.example", workload: "media/Deployment/radarr", ...o });
-const page = (apps: AppEntry[], o: Partial<StartPage> = {}): StartPage => ({ favourites: [], groups: ["Media"], apps, alerts: {}, ...o });
+const page = (apps: AppEntry[], o: Partial<StartPage> = {}): StartPage => ({ favourites: [], groups: ["Media"], apps, alerts: {}, names: {}, ...o });
 const deploy = (namespace: string, deployment: string, want: number, ready: number) => [
   s(want, { __name__: "kube_deployment_spec_replicas", namespace, deployment }),
   s(ready, { __name__: "kube_deployment_status_replicas_ready", namespace, deployment }),
@@ -165,7 +165,6 @@ test("search and links", () => {
   const h = buildHome(inputs({ page: page([app({ name: "SearXNG", about: "Web" }), app({ name: "Arr Dashboard" }), app({ name: "Radarr" })], { favourites: ["Radarr"] }) }), now);
   assert.deepEqual(searchAll("", h, []).apps.map((a) => a.name), ["Radarr"]);
   assert.deepEqual(searchAll("ar", h, [{ label: "Hardware" }]).apps.map((a) => a.name), ["Arr Dashboard", "SearXNG", "Radarr"]);
-  assert.deepEqual(searchAll("talos2", h, []).nodes.map((n) => n.name), ["talos2"]);
   assert.match(decodeURIComponent(logsUrl("media/Deployment/radarr")), /namespace=\\"media\\"/);
   assert.equal(timeOf("2027-01-01T15:11:00Z"), "1:41am");
 });

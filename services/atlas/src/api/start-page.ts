@@ -25,9 +25,11 @@ export interface StartPage {
   groups: string[];
   apps: AppEntry[];
   alerts: Record<string, { title: string; text: string }>;
+  /** Better names for access points and workloads than their own. */
+  names: Record<string, string>;
 }
 
-export const EMPTY: StartPage = { favourites: [], groups: [], apps: [], alerts: {} };
+export const EMPTY: StartPage = { favourites: [], groups: [], apps: [], alerts: {}, names: {} };
 
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 const KEYS = new Set(["name", "about", "group", "icon", "url", "workload", "container", "argo", "check", "parked"]);
@@ -55,7 +57,9 @@ export function parseStartPage(text: string): StartPage {
   for (const f of d.favourites) if (!names.has(f)) throw new Error(`favourite ${JSON.stringify(f)} is not in the app list`);
   const alerts = d.alerts ?? {};
   for (const [k, v] of Object.entries(alerts)) if (!isText(v?.title) || !isText(v?.text)) throw new Error(`alert ${k}: title and text are required`);
-  return { favourites: d.favourites, groups: d.groups, apps: d.apps, alerts };
+  const nicknames = d.names ?? {};
+  for (const [k, v] of Object.entries(nicknames)) if (!isText(v)) throw new Error(`name ${k}: must be text`);
+  return { favourites: d.favourites, groups: d.groups, apps: d.apps, alerts, names: nicknames };
 }
 
 /** Read on every refresh, so an edit applies without a restart. */

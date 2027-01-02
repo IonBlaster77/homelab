@@ -13,11 +13,10 @@ export function searchAll<P extends { label: string }>(word: string, h: Home | u
   const q = word.toLowerCase();
   const has = (s: string) => s.toLowerCase().includes(q);
   const apps = h?.apps ?? [];
-  if (!q) return { apps: favourites(apps), pages: [] as P[], nodes: [] as Home["nodes"] };
+  if (!q) return { apps: favourites(apps), pages: [] as P[] };
   return {
     apps: apps.filter((a) => has(a.name) || has(a.about)).sort((a, b) => starts(b.name, q) - starts(a.name, q)).slice(0, 8),
     pages: pages.filter((p) => has(p.label)),
-    nodes: (h?.nodes ?? []).filter((n) => has(n.name)),
   };
 }
 

@@ -16,6 +16,7 @@ src/collector/backfill.ts history import from Prometheus
 src/collector/policy-snapshot.ts  Kyverno PolicyReports -> violations per workload (pure, unit-tested)
 src/collector/policy-apply.ts     policy snapshot -> database changes + events
 src/collector/github.ts    our updates on GitHub -> source_snapshots (Updates page)
+src/collector/history.ts   lines for the charts, from Prometheus -> source_snapshots (Hardware, Network)
 src/collector/intel.ts     CISA KEV + FIRST EPSS -> vuln_intel, kev_listed events
 src/collector/exposure.ts  HTTPRoutes, tunnel rules, LoadBalancers + public DNS -> workload_exposure
 src/collector/priority.ts  P1-P4 rule and SLA days (pure), open-finding counts

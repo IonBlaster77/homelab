@@ -187,6 +187,123 @@ export interface Updates {
   renewals: { manual: Renewal[]; auto: number; stuck: Renewal[]; next: Renewal | null; domains: Renewal[] } | null;
 }
 
+export type Point = [number, number];
+export interface Notice {
+  tone: Tone;
+  kind: "disk" | "power" | "heat" | "wifi" | "down" | "missing" | "restore" | "spread" | "backup" | "full" | "volume" | "database";
+  title: string;
+  text: string;
+  open: string | null;
+}
+/** What every one of these pages starts with. */
+export interface LabPage {
+  at: string;
+  headline: string;
+  summary: string;
+  notices: Notice[];
+}
+export interface Server {
+  name: string;
+  ready: boolean;
+  controlPlane: boolean;
+  model: string | null;
+  cpu: number | null;
+  cores: number | null;
+  memory: number | null;
+  memoryGb: number | null;
+  storage: number | null;
+  temperature: number | null;
+  upDays: number | null;
+  volumes: number | null;
+  lines: { cpu: Point[]; memory: Point[]; temperature: Point[] };
+}
+export interface Disk {
+  id: string;
+  node: string;
+  kind: "Fast disk" | "Disk";
+  model: string;
+  full: number | null;
+  temperature: number | null;
+  years: number | null;
+  used: number | null;
+  perDay: number | null;
+  monthsLeft: number | null;
+  errors: number;
+  healthy: boolean;
+  line: Point[];
+}
+export interface Gear {
+  name: string;
+  about: string;
+  icon: string | null;
+  url: string;
+  tone: Tone;
+  text: string;
+  facts: [string, string][];
+  note: string | null;
+}
+/** The Hardware page (src/api/hardware.ts). */
+export interface Hardware extends LabPage {
+  servers: Server[];
+  totals: { cores: number; cpu: number | null; memoryGb: number; memory: number | null };
+  disks: Disk[];
+  nas: { about: string; icon: string | null; url: string; up: boolean | null; used: number | null; total: number | null } | null;
+  gear: Gear[];
+  historyAt: string | null;
+}
+export interface AccessPoint {
+  name: string;
+  online: boolean | null;
+  gone: string | null;
+  used: boolean | null;
+  clients: { name: string; signal: number }[];
+}
+/** The Network page (src/api/network.ts). */
+export interface Network extends LabPage {
+  internet: { up: boolean | null; week: number | null; down: string | null; upload: string | null; lines: { down: Point[]; up: Point[] } };
+  path: { name: string; icon: string | null; link: { out: number | null; back: number | null } | null }[];
+  nas: { out: number | null; back: number | null } | null;
+  services: { name: string; about: string; icon: string | null; tone: Tone; week: number | null }[];
+  bgp: { up: number; of: number } | null;
+  networks: { name: string; id: number; text: string; quiet: boolean }[];
+  wifi: AccessPoint[];
+  wifiUrl: string | null;
+  exposed: { name: string; icon: string | null; hosts: string[] }[] | null;
+  tunnel: { up: boolean; requests: number | null; errors: number | null } | null;
+  blocked: number | null;
+  historyAt: string | null;
+}
+export interface Database {
+  id: string;
+  name: string;
+  icon: string | null;
+  healthy: boolean;
+  version: string | null;
+  sizeText: string | null;
+  room: string | null;
+  copies: number;
+  lag: number | null;
+  node: string | null;
+  backup: string | null;
+  late: boolean;
+}
+export interface Volume {
+  name: string;
+  value: number;
+  text: string;
+}
+/** The Data page (src/api/data.ts). */
+export interface Data extends LabPage {
+  databases: Database[];
+  spread: { name: string; databases: string[] }[];
+  growth: Volume[];
+  full: Volume[];
+  volumes: { healthy: number; degraded: number; faulted: number; detached: number } | null;
+  storage: { name: string; full: number }[];
+  backups: { key: "databases" | "volumes" | "cluster"; name: string; text: string; tone: Tone; at: string | null }[];
+  stores: { redis: { up: number; of: number } | null; harbor: { size: string; images: number | null } | null; rustfs: number | null };
+}
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
@@ -196,6 +313,9 @@ async function get<T>(path: string): Promise<T> {
 export const api = {
   home: () => get<Home>("/api/home"),
   updates: () => get<Updates>("/api/updates"),
+  hardware: () => get<Hardware>("/api/hardware"),
+  network: () => get<Network>("/api/network"),
+  data: () => get<Data>("/api/data"),
   summary: () => get<Summary>("/api/security/summary"),
   findings: () => get<FindingRow[]>("/api/security/findings"),
   trend: (days: number) => get<{ points: TrendPoint[]; liveSince: string | null }>(`/api/security/trend?days=${days}`),
