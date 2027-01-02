@@ -1,24 +1,24 @@
 // The start page: what needs a look, the apps, and the lab's health.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArchiveRestore, CircleAlert, CircleCheck, CirclePause, Database, Ellipsis, ExternalLink, GitPullRequest, HardDrive, House, KeyRound, Network, PackageCheck, Search as SearchIcon, Server, ShieldCheck, TriangleExclamationPoint } from "lucide-react";
+import { ArchiveRestore, CircleAlert, CircleCheck, CirclePause, Database, Ellipsis, ExternalLink, GitPullRequest, HardDrive, House, KeyRound, Network, PackageCheck, Server, ShieldCheck, TriangleExclamationPoint } from "lucide-react";
 import { useState } from "react";
 import { AppIcon } from "../components/AppIcon";
 import { Row, Section, type Icon } from "../components/Rows";
 import { Sheet, SheetHeader } from "../components/Sheet";
-import { useOpenSearch } from "../components/Shell";
+import { SearchBox } from "../components/Shell";
 import { api, type HealthLine, type Home, type HomeApp } from "../lib/api";
 import { CAN_FIX } from "../lib/findings";
 import { favourites, headline, logsUrl, timeOf } from "../lib/home";
 import { Card, cn, fmt } from "../lib/ui";
 
 const HEALTH_ICON: Record<HealthLine["key"], Icon> = { nodes: Server, volumes: HardDrive, databases: Database, backups: ArchiveRestore, network: Network };
+const HEALTH_PAGE: Record<HealthLine["key"], string> = { nodes: "/hardware", volumes: "/data", databases: "/data", backups: "/data", network: "/network" };
 
 const phone = () => matchMedia("(max-width: 767px)").matches;
 
 export function HomePage() {
   const home = useQuery({ queryKey: ["home"], queryFn: api.home, staleTime: 30_000, refetchInterval: 60_000 });
-  const openSearch = useOpenSearch();
   const [sheet, setSheet] = useState<{ app: HomeApp } | "background" | null>(null);
   const h = home.data;
   if (!h)
@@ -39,11 +39,7 @@ export function HomePage() {
             {home.isError ? <span className="text-p3">Could not refresh. This is from {timeOf(h.at)}.</span> : `Checked ${timeOf(h.at)}`}
           </p>
         </div>
-        <button type="button" onClick={openSearch} className="hidden w-80 items-center gap-2.5 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-muted hover:text-fg md:flex">
-          <SearchIcon className="size-4" />
-          Search apps, flaws, nodes
-          <kbd className="ml-auto font-mono text-[11px] text-faint">Ctrl K</kbd>
-        </button>
+        <SearchBox />
       </header>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start lg:gap-7">
         <div>
@@ -78,7 +74,7 @@ export function HomePage() {
           <Section title="Lab health">
             <Card className="overflow-hidden">
               {h.health.map((x) => (
-                <Row key={x.key} icon={HEALTH_ICON[x.key]} tone={x.level} title={x.title} text={x.text} />
+                <Row key={x.key} icon={HEALTH_ICON[x.key]} tone={x.level} title={x.title} text={x.text} to={HEALTH_PAGE[x.key]} />
               ))}
             </Card>
           </Section>

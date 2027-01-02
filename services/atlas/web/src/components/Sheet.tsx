@@ -22,7 +22,7 @@ export function Sheet({ label, onClose, full, children }: { label: string; onClo
       onClick={(e) => e.target === ref.current && onClose()}
       className={cn(
         "m-0 w-full max-w-none overflow-y-auto bg-panel p-0 text-fg backdrop:bg-black/55",
-        "md:mx-auto md:mt-[10vh] md:mb-auto md:h-auto md:max-h-[78vh] md:max-w-xl md:rounded-2xl md:border md:border-line",
+        "md:mx-auto md:mt-[10vh] md:mb-auto md:h-fit md:max-h-[78vh] md:max-w-xl md:rounded-2xl md:border md:border-line",
         full ? "h-dvh max-h-none" : "mt-auto max-h-[86dvh] rounded-t-2xl border-t border-line",
       )}
     >

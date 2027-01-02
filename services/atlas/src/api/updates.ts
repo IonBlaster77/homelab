@@ -17,6 +17,7 @@ export const UPDATE_QUERIES = {
   wifi: "group by (name, version) (unpoller_device_info)",
   wifiPending: "max by (name) (unpoller_device_upgradable)",
   unifiPending: "max by (__name__) ({__name__=~\"unpoller_controller_update_available|unpoller_console_update_available\"})",
+  unifi: "group by (version, console_version) (unpoller_controller_info)",
   expiry: "expiry:days_left",
   renewsIn: "expiry:renews_in_days",
 } as const;
@@ -259,7 +260,8 @@ function versions(prom: UpdateResults, releases: UpdatesSnapshot["releases"]) {
   const flag = (n: string) => prom.unifiPending?.find((s) => s.metric.__name__ === n);
   for (const [key, name, metric] of [["unifi", "UniFi controller", "unpoller_controller_update_available"], ["unifi-os", "UniFi OS", "unpoller_console_update_available"]] as const) {
     const f = flag(metric);
-    line(key, name, "unifi.png", null, !f ? none : num(f) ? "An update is waiting" : "No update waiting. It does not share its version.", !f ? "off" : num(f) ? "warn" : "ok");
+    const version = prom.unifi?.[0]?.metric[key === "unifi" ? "version" : "console_version"] || null;
+    line(key, name, "unifi.png", version, !f ? (version ? "Could not check for a newer version" : none) : num(f) ? "An update is waiting" : "Up to date", !f ? "off" : num(f) ? "warn" : "ok");
   }
   return { lines, nodes };
 }

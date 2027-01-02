@@ -6,7 +6,10 @@ import { NAV } from "./components/nav";
 import { Placeholder, Shell } from "./components/Shell";
 import "./index.css";
 import { CAN_FIX } from "./lib/findings";
+import { DataPage } from "./pages/Data";
+import { HardwarePage } from "./pages/Hardware";
 import { HomePage } from "./pages/Home";
+import { NetworkPage } from "./pages/Network";
 import { UpdatesPage } from "./pages/Updates";
 import { SecurityPage, type SecuritySearch } from "./pages/Security";
 
@@ -21,6 +24,11 @@ const queryClient = new QueryClient({
 const root = createRootRoute({ component: Shell });
 const index = createRoute({ getParentRoute: () => root, path: "/", component: HomePage });
 const updates = createRoute({ getParentRoute: () => root, path: "/updates", component: UpdatesPage });
+// ?o= is the detail that is open.
+const openOne = (s: Record<string, unknown>): { o?: string } => (typeof s.o === "string" ? { o: s.o } : {});
+const hardware = createRoute({ getParentRoute: () => root, path: "/hardware", component: HardwarePage, validateSearch: openOne });
+const network = createRoute({ getParentRoute: () => root, path: "/network", component: NetworkPage, validateSearch: openOne });
+const data = createRoute({ getParentRoute: () => root, path: "/data", component: DataPage, validateSearch: openOne });
 const security = createRoute({
   getParentRoute: () => root,
   path: "/security",
@@ -41,7 +49,7 @@ const placeholders = NAV.filter((n) => !n.ready).map((n) =>
   createRoute({ getParentRoute: () => root, path: n.to, component: () => <Placeholder title={n.label} /> }),
 );
 
-const router = createRouter({ routeTree: root.addChildren([index, security, updates, ...placeholders]), defaultPreload: "intent" });
+const router = createRouter({ routeTree: root.addChildren([index, security, updates, hardware, network, data, ...placeholders]), defaultPreload: "intent" });
 
 declare module "@tanstack/react-router" {
   interface Register {

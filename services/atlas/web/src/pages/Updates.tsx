@@ -2,7 +2,8 @@
 // and what has to be renewed. Read-only: merging happens on GitHub.
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Boxes, ChevronRight, CircleAlert, CircleCheck, ExternalLink, GitMerge, GitPullRequest, Hammer, Hand, History, Hourglass, KeyRound, LoaderCircle, RefreshCw, Server, ShieldExclamationPoint, Undo2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { Line, ListSheet, Logo } from "../components/Details";
 import { Row, Section, TONE, type Icon } from "../components/Rows";
 import { Sheet, SheetHeader } from "../components/Sheet";
 import { api, type Update, type UpdateFact, type UpdateGroup, type Updates } from "../lib/api";
@@ -19,17 +20,6 @@ const GROUPS: [UpdateGroup, string, Icon, string][] = [
 const FACT_ICON: Record<UpdateFact["kind"], Icon> = { check: CircleCheck, restart: RefreshCw, rebuild: Hammer, flaws: ShieldExclamationPoint, wait: Hourglass, hand: Hand, undo: Undo2, related: GitPullRequest };
 
 type Open = { update: number } | "merged" | "skipped" | "nodes" | "renewals";
-
-function Logo({ icon, line: Line = Boxes, className = "size-[26px]" }: { icon: string | null; line?: Icon; className?: string }) {
-  if (!icon)
-    return (
-      <span className={cn("grid shrink-0 place-items-center text-faint", className)}>
-        <Line className="size-[18px]" />
-      </span>
-    );
-  // The MikroTik logo is dark grey: unreadable on the dark page without a plate.
-  return <img src={`/icons/${icon}`} alt="" className={cn("shrink-0 object-contain", icon === "mikrotik.png" && "rounded-md bg-white p-[3px]", className)} />;
-}
 
 const change = (u: { from: string | null; to: string | null }) => (u.from && u.to ? `${u.from} to ${u.to}` : (u.to ?? "New image build"));
 
@@ -171,29 +161,6 @@ export function UpdatesPage() {
 }
 
 const same = (u: Updates) => new Set(u.nodes.map(({ name: _, ...v }) => JSON.stringify(v))).size === 1;
-
-function ListSheet({ title, text, onClose, children }: { title: string; text: string; onClose: () => void; children: ReactNode }) {
-  return (
-    <Sheet label={title} onClose={onClose}>
-      <SheetHeader title={title} text={text} onClose={onClose} />
-      {children}
-    </Sheet>
-  );
-}
-
-function Line({ name, text, value, href, bad }: { name: string; text?: string; value: string; href?: string | null; bad?: boolean }) {
-  const body = (
-    <>
-      <span className="min-w-0 flex-1">
-        <span className="block break-words">{name}</span>
-        {text && <span className={cn("block text-xs text-muted", bad && "text-p1")}>{text}</span>}
-      </span>
-      <span className="tabular max-w-[55%] text-right break-words text-muted">{value}</span>
-    </>
-  );
-  const row = "flex items-start gap-3 py-2 text-sm";
-  return href ? <a href={href} target="_blank" rel="noreferrer" className={cn(row, "-mx-2 rounded-lg px-2 hover:bg-panel-2")}>{body}</a> : <div className={row}>{body}</div>;
-}
 
 function Details({ update: u, onClose }: { update: Update; onClose: () => void }) {
   const facts: [string, string][] = [];

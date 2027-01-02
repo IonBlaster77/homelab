@@ -1,14 +1,18 @@
-// Jump to an app, a page or a node, or look a word up in the flaws (Ctrl K).
+// Jump to an app, a page, a server, disk or database, look a word up in the
+// flaws, or search the web (Ctrl K).
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Search as SearchIcon, Server, ShieldExclamationPoint } from "lucide-react";
+import { Database, Globe, HardDrive, Router, Search as SearchIcon, Server, ShieldExclamationPoint, Wifi } from "lucide-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { api } from "../lib/api";
 import { searchAll } from "../lib/home";
+import { searchLab, type Found } from "../lib/lab";
 import { cn } from "../lib/ui";
 import { AppIcon } from "./AppIcon";
 import { NAV } from "./nav";
 import { Sheet } from "./Sheet";
+
+const LAB_ICON: Record<Found["type"], typeof Server> = { server: Server, disk: HardDrive, gear: Router, database: Database, wifi: Wifi };
 
 interface Hit {
   key: string;
@@ -20,11 +24,21 @@ interface Hit {
 
 export function Search({ onClose }: { onClose: () => void }) {
   const home = useQuery({ queryKey: ["home"], queryFn: api.home });
+  // Loaded when search opens, and shared with the pages themselves.
+  const hardware = useQuery({ queryKey: ["hardware"], queryFn: api.hardware });
+  const network = useQuery({ queryKey: ["network"], queryFn: api.network });
+  const data = useQuery({ queryKey: ["data"], queryFn: api.data });
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const word = q.trim();
   const found = searchAll(word, home.data, NAV.filter((n) => n.ready));
+  const lab = searchLab(word, { hardware: hardware.data, network: network.data, data: data.data });
+  const web = home.data?.apps.find((a) => a.name === "SearXNG");
+  const outside = (url: string) => () => {
+    window.open(url, "_blank", "noopener,noreferrer");
+    onClose();
+  };
   const go = (to: string, search?: Record<string, string>) => () => {
     onClose();
     void navigate({ to, search: search as never });
@@ -35,14 +49,15 @@ export function Search({ onClose }: { onClose: () => void }) {
       icon: <AppIcon app={a} dot={false} className="size-7" />,
       label: a.name,
       kind: word ? "App" : "Favourite",
-      open: () => {
-        window.open(a.url, "_blank", "noopener,noreferrer");
-        onClose();
-      },
+      open: outside(a.url),
     })),
     ...found.pages.map((n) => ({ key: `p:${n.to}`, icon: <n.icon className="m-1 size-5" />, label: n.label, kind: "Page", open: go(n.to) })),
-    ...found.nodes.map((n) => ({ key: `n:${n.name}`, icon: <Server className="m-1 size-5" />, label: n.name, kind: [n.cpu !== null && `CPU ${n.cpu}%`, n.memory !== null && `memory ${n.memory}%`].filter(Boolean).join(", ") || "Node", open: go("/") })),
+    ...lab.map((f) => {
+      const I = LAB_ICON[f.type];
+      return { key: f.key, icon: <I className="m-1 size-5" />, label: f.label, kind: f.kind, open: go(f.to, { o: f.open }) };
+    }),
     ...(word ? [{ key: "flaws", icon: <ShieldExclamationPoint className="m-1 size-5" />, label: `Find “${word}” in flaws, packages and images`, kind: "", open: go("/security", { q: word }) }] : []),
+    ...(word && web ? [{ key: "web", icon: <Globe className="m-1 size-5" />, label: `Search the web for “${word}”`, kind: web.name, open: outside(`${web.url}/search?${new URLSearchParams({ q: word })}`) }] : []),
   ];
   const active = Math.min(at, hits.length - 1);
   const onKey = (e: KeyboardEvent) => {
@@ -67,7 +82,7 @@ export function Search({ onClose }: { onClose: () => void }) {
             setAt(0);
           }}
           onKeyDown={onKey}
-          placeholder="Search apps, flaws, nodes"
+          placeholder="Search apps, servers, databases, flaws"
           aria-label="Search"
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-faint"

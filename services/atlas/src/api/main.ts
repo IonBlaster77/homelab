@@ -33,9 +33,13 @@ import { secureHeaders } from "hono/secure-headers";
 import pg from "pg";
 import { activeAlerts, query, type Sample } from "../collector/prom.ts";
 import { AccessVerifier, tokenFrom, type AccessIdentity } from "./access.ts";
+import { buildData, DATA_QUERIES, type Data } from "./data.ts";
 import { loadHolds } from "./groups.ts";
+import { buildHardware, HARDWARE_QUERIES, type Hardware } from "./hardware.ts";
 import { buildHome, QUERIES, type Home, type PromAlert, type Results } from "./home.ts";
-import { exposureByWorkload, findingDetail, freshness, liveSince, openFindings, policySummary, topFindings, trend, type OpenFinding } from "./security.ts";
+import { readQueries, savedHistory, type SavedHistory } from "./lab.ts";
+import { buildNetwork, NETWORK_QUERIES, type Network } from "./network.ts";
+import { exposedToInternet, exposureByWorkload, findingDetail, freshness, liveSince, openFindings, policySummary, topFindings, trend, type OpenFinding } from "./security.ts";
 import { loadStartPage } from "./start-page.ts";
 import { buildUpdates, savedUpdates, UPDATE_QUERIES, type UpdateResults, type Updates } from "./updates.ts";
 
@@ -151,6 +155,57 @@ async function readUpdatesPage(): Promise<Updates> {
   return buildUpdates({ saved: saved as Awaited<ReturnType<typeof savedUpdates>> | undefined, prom, apps: page.apps });
 }
 
+// Hardware, Network and Data: shared and cached the same way.
+function cached<T>(read: () => Promise<T>): () => Promise<T> {
+  let held: { at: number; value: Promise<T> } | undefined;
+  return () => {
+    if (held && Date.now() - held.at < 30_000) return held.value;
+    const entry = { at: Date.now(), value: read() };
+    held = entry;
+    entry.value.catch(() => held === entry && (held = undefined));
+    return entry.value;
+  };
+}
+
+/** Undefined when it failed; the page is built without it and the log says why. */
+async function orSkip<T>(what: string, p: Promise<T>): Promise<T | undefined> {
+  try {
+    return await p;
+  } catch (e) {
+    log("page incomplete", { what, error: String(e).slice(0, 200) });
+    return undefined;
+  }
+}
+
+const readLive = async <Q extends Record<string, string>>(what: string, queries: Q) => {
+  const { rows, failed } = await readQueries(queries, (q) => query(q, 8000));
+  if (failed.length) log("page incomplete", { what, failed });
+  return rows;
+};
+const readHistory = (): Promise<SavedHistory | null> => orSkip("history", savedHistory(pool)).then((h) => h ?? null);
+
+const hardware = cached(async (): Promise<Hardware> => {
+  const devices = loadStartPage(process.env.START_PAGE_FILE).page.apps.filter((a) => a.group === "Devices" && a.check);
+  const checks = new Map<string, Sample[]>();
+  const [rows, history] = await Promise.all([
+    readLive("hardware", HARDWARE_QUERIES),
+    readHistory(),
+    ...devices.map(async (d) => {
+      const r = await orSkip(`check ${d.name}`, query(d.check!, 8000));
+      if (r) checks.set(d.name, r);
+    }),
+  ]);
+  return buildHardware({ rows, history, devices, checks });
+});
+
+const network = cached(async (): Promise<Network> => {
+  const { page } = loadStartPage(process.env.START_PAGE_FILE);
+  const [rows, history, exposed] = await Promise.all([readLive("network", NETWORK_QUERIES), readHistory(), orSkip("exposure", exposedToInternet(pool))]);
+  return buildNetwork({ rows, history, exposed, apps: page.apps, names: page.names });
+});
+
+const data = cached(async (): Promise<Data> => buildData({ rows: await readLive("data", DATA_QUERIES), apps: loadStartPage(process.env.START_PAGE_FILE).page.apps }));
+
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 8081);
 const loopback = host === "127.0.0.1" || host === "::1" || host === "localhost";
@@ -218,6 +273,12 @@ app.get("/api/updates", async (c) => {
   c.header("Cache-Control", "no-store");
   return c.json(await cachedUpdates());
 });
+
+for (const [path, read] of [["/api/hardware", hardware], ["/api/network", network], ["/api/data", data]] as const)
+  app.get(path, async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await read());
+  });
 
 // The table's columns only (titles, sightings etc. come from the detail
 // endpoint): keeps 17k rows at a few MB before gzip.

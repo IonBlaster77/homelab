@@ -101,6 +101,12 @@ export async function exposureByWorkload(pool: Pool): Promise<Map<string, string
   return new Map(rows.map((r) => [`${r.namespace}/${r.workload_kind}/${r.workload_name}`, r.exposure as string]));
 }
 
+/** Workloads the internet can reach (through Cloudflare), with their addresses. */
+export async function exposedToInternet(pool: Pick<Pool, "query">): Promise<{ workload: string; hosts: string[] }[]> {
+  const { rows } = await pool.query("select namespace, workload_kind, workload_name, hosts from workload_exposure where active and exposure = 'internet'");
+  return rows.map((r) => ({ workload: `${r.namespace}/${r.workload_kind}/${r.workload_name}`, hosts: r.hosts as string[] }));
+}
+
 export interface TrendPoint {
   day: string;
   open: Record<string, number>;

@@ -116,6 +116,7 @@ describe("the page", () => {
     wifi: [s(1, { name: "a", version: "6.7.63.15909" })],
     wifiPending: [s(0, { name: "a" })],
     unifiPending: [s(0, { __name__: "unpoller_controller_update_available" })],
+    unifi: [s(1, { version: "11.1.69", console_version: "6.1.13" })],
     expiry: [s(58.4, { item: "github-pat-wsl-admin", renews: "manual" }), s(335, { item: "admin-kubeconfig", renews: "manual" }), s(334, { item: "admin-talosconfig", renews: "manual" }), s(61, { item: "wildcard", renews: "auto" }), s(5, { item: "late", renews: "auto" }), s(100, { item: "x.net", renews: "auto", kind: "domain" })],
     renewsIn: [s(56, { item: "b" }), s(31.2, { item: "wildcard" })],
   };
@@ -129,7 +130,8 @@ describe("the page", () => {
     assert.equal(t.router, "6.49.24 ok Up to date. Version 7 is a planned move.");
     assert.equal(t.switch, "7.24.8 warn 7.24.9 is out.");
     assert.equal(t.wifi, "6.7.63 ok Up to date");
-    assert.match(t["unifi-os"]!, /off No numbers/);
+    assert.match(t["unifi-os"]!, /off Could not check/);
+    assert.deepEqual(u.lines.filter((l) => l.key.startsWith("unifi")).map((l) => l.version), ["11.1.69", "6.1.13"]);
     const behind = buildUpdates({ saved: saved({ releases: { talos: "1.15.1", kubernetes: ["1.36.10", "1.36.9"] } }), prom, apps: [] }, now).lines;
     assert.deepEqual(behind.slice(0, 2).map((l) => [l.tone, l.text]), [["warn", "1.36.10 is out"], ["warn", "1.15.1 is out"]]);
     assert.ok(newer("1.36.10", "1.36.9") && !newer("1.36.9", "1.36.9"));

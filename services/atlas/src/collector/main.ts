@@ -21,6 +21,9 @@
 // And our updates on GitHub, for the Updates page (github.ts, every run, on
 // its own; GITHUB_UPDATES=false turns it off).
 //
+// And the history the Hardware and Network pages draw (history.ts, every run,
+// on its own).
+//
 // HTTP: /healthz (503 once three intervals pass without a good run) and
 // /metrics (Prometheus).
 import { createServer } from "node:http";
@@ -31,6 +34,7 @@ import { applySnapshot, type DB } from "./apply.ts";
 import { backfillFromPrometheus } from "./backfill.ts";
 import { applyExposure, buildExposure, hostnamesOf, parseTunnelIngress, publicHostnames } from "./exposure.ts";
 import { collectUpdates } from "./github.ts";
+import { collectHistory } from "./history.ts";
 import { lastIntelAt, refreshIntel } from "./intel.ts";
 import {
   getTunnelConfig,
@@ -297,12 +301,23 @@ async function runOnce(db: DB) {
     }
   }
 
+  // The lines the Hardware and Network pages draw. Own try: a Prometheus
+  // outage keeps the last copy.
+  let history: Record<string, unknown>;
+  try {
+    history = await collectHistory(db, started);
+    log((history.errors as string[]).length ? "history run partly ok" : "history run ok", history);
+  } catch (e) {
+    history = { error: String(e) };
+    log("history run failed", { error: String(e) });
+  }
+
   await db
     .update(collectorRuns)
     .set({
       finishedAt: new Date(),
       ok: vulnError === undefined,
-      stats: { ...vulnStats, ...(trivy ? { trivyDb: trivy } : {}), policy, exposure, ...(intel ? { intel } : {}), ...(updates ? { updates } : {}) },
+      stats: { ...vulnStats, ...(trivy ? { trivyDb: trivy } : {}), policy, exposure, ...(intel ? { intel } : {}), ...(updates ? { updates } : {}), history },
       ...(vulnError === undefined ? {} : { error: vulnError }),
     })
     .where(eq(collectorRuns.id, run!.id))
