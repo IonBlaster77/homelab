@@ -10,7 +10,7 @@ langfuse:
       # Our patched copy (supply-chain/langfuse.patch.yaml). Keep it on the
       # worker's version: an update needs a new patched copy, or upstream's image.
       repository: ghcr.io/ionblaster77/patched/langfuse
-      tag: "4.108.0-patched.20270101@sha256:ee9a3783518ad4b87ae78996f0786118d83208c3836d0dc0a9bd665555b8b5ac"
+      tag: "4.108.0-patched.20270102@sha256:8124c81d9cd81cb6bb77ed2f4815af900ce65ef1155a83fc33554fe912ab9d37"
     resources:
       requests:
         cpu: 150m
@@ -69,7 +69,7 @@ langfuse:
       # Our patched copy (supply-chain/langfuse-worker.patch.yaml). Same version
       # as web.
       repository: ghcr.io/ionblaster77/patched/langfuse-worker
-      tag: "4.108.0-patched.20270101@sha256:91ded3c6d9bc8cc377953fc499d82b94d2d3c3383b2f952abdc487a29ecbfc9d"
+      tag: "4.108.0-patched.20270102@sha256:bff2035d55d16b580a763a510ce3c52b4859d15c9b3c8a7a3bda35e6a4a2743d"
     # For the liveness probe, which restarts the worker when it hangs
     # (configmap-worker-health.yaml). Langfuse's default is 60.
     pod:
