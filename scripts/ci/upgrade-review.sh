@@ -95,6 +95,7 @@ if [ -n "$BASE_REF" ]; then
     if [ "$uptag" != "$ptag" ]; then
       echo "- ⚠️ \`$f\`: upstream is now \`$uptag\` but the image we run is still patched from \`$ptag\`. Merging deploys nothing until \`patch-image\` is re-run for \`$uptag\` and \`patched\` (plus the .txt files) is updated in this PR."
       echo "::warning title=upgrade-review patched image::$f: upstream $uptag, patched image still from $ptag (re-run patch-image)" >&2
+      printf '%s\t%s\t%s\n' "$f" "$ptag" "$uptag" >> "$WORK/stale.tsv"
     else
       echo "- ✅ \`$f\`: patched image matches upstream \`$uptag\`."
     fi
@@ -162,6 +163,17 @@ fi
     bash "$LIB/related-prs.sh" "$PR_NUMBER" "$BASE_REF" | tee "$WORK/related.md"
   fi
 } > "$REPORT"
+
+# The same facts for Atlas, as one hidden line at the top (data.jq).
+touch "$WORK/stale.tsv" "$WORK/related.md"
+# Code in services/<name>/ only runs once that image is rebuilt and its tag moved.
+{ [ -n "$BASE_REF" ] && git diff --name-only "$BASE_REF" HEAD | sed -nE 's|^services/([^/]+)/.*|\1|p' | sort -u; } > "$WORK/builds"
+if jq -rs --slurpfile scans "$WORK/scan.jsonl" --rawfile stale "$WORK/stale.tsv" --rawfile builds "$WORK/builds" \
+     --rawfile related "$WORK/related.md" -f "$LIB/data.jq" "$WORK/results.json" > "$WORK/data.md"; then
+  cat "$WORK/data.md" "$REPORT" > "$WORK/report" && cp "$WORK/report" "$REPORT"
+else
+  echo "::warning title=upgrade-review::could not write the data line for Atlas" >&2
+fi
 
 # Labels for the PR list (pr-labels.sh applies them).
 if [ -n "${LABELS_OUT:-}" ]; then
