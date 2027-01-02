@@ -8,9 +8,9 @@
 # Upstream release: scan it first; go back to upstream if it has the fixes. LTS
 # versions only (renovate.json, docs/runbooks/clickhouse-upgrade.md).
 # Renovate tracks this line (customManager "Patched third-party images").
-upstreamImage: docker.io/clickhouse/clickhouse-server:26.8.83.3
-source: registry.jupitertech.net/dockerhub/clickhouse/clickhouse-server:26.8.83.3@sha256:c8acfe4942d505a70659cbb79a7660fa270b85f8a540ec6409813e452e0cbe61
-patched: registry.jupitertech.net/homelab/patched/clickhouse-server:26.8.83.3-patched.20270102b
+upstreamImage: docker.io/clickhouse/clickhouse-server:26.8.84.2
+source: registry.jupitertech.net/dockerhub/clickhouse/clickhouse-server:26.8.84.2@sha256:43f5c150672ede135c329c460a32f8edf68d74a004c452f72cb0eebfd73971cc
+patched: registry.jupitertech.net/homelab/patched/clickhouse-server:26.8.84.2-patched.20270102b
 patchedOn: "2027-01-02"
 patcher: "patch-image (copa v0.15.0, Trivy 0.77.0), run on GitHub"
 osPatch: {}
