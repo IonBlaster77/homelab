@@ -25,3 +25,4 @@ kubeconfig*.yaml
 *.key
 *.private.yaml
 *.dec.yaml
+__pycache__/

@@ -27,6 +27,7 @@ name: manifest-checks
 #             Kubernetes/Talos versions (scripts/ci/client-skew.sh).
 #             ENFORCED, not advisory: a pin outside the supported skew
 #             fails this job whatever ENFORCE says.
+#   canary-rules  unit tests of scripts/ops/canary/canary.py. ENFORCED.
 #   sops-mac  SOPS files edited without sops, which then can't be opened
 #             (scripts/ci/sops-mac.sh). ENFORCED, like client-skew.
 #
@@ -317,6 +318,17 @@ jobs:
 
       - name: Client version skew (kubectl, talosctl)
         run: bash scripts/ci/client-skew.sh
+
+  # The rules that decide PASS or FAIL for a new Cilium or Longhorn image
+  # (docs/runbooks/canary-test.md), without a cluster.
+  canary-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Canary test rules
+        run: python3 scripts/ops/canary/test_canary.py
 
   # Not advisory either: a merged edit like this leaves a file nobody can
   # open until it's re-signed (#1210). Needs no key. See the script header.
