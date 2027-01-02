@@ -38,9 +38,7 @@ spec:
         # makes a 1032-owned directory that the main container mounts as /run
         # (subPath). Without it s6 tries to switch to user `abc` and loops.
         - name: make-run-dir
-          # Our patched copy (supply-chain/nzbget.patch.yaml). Rollback:
-          # ghcr.io/linuxserver/nzbget:v26.3-ls278@sha256:481dd915f49ab3f83cc3b139d3b5f9e2464fcac0f20f82fe947263b73b0e9c97
-          image: ghcr.io/ionblaster77/patched/nzbget:v26.3-ls278-patched.20270101@sha256:d1067d397092e0126d292ead6b85efe1c7d65fd9fcc0d6e09713b68a2d7e714d
+          image: ghcr.io/linuxserver/nzbget:v26.3-ls279@sha256:c8b1e95467193a585511cf9ab67be65d8afbea6e03da31958b235ba0049aad89
           command: ["/bin/mkdir", "-p", "/x/run"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -59,9 +57,7 @@ spec:
               memory: 32Mi
       containers:
         - name: nzbget
-          # Our patched copy (supply-chain/nzbget.patch.yaml). Rollback:
-          # ghcr.io/linuxserver/nzbget:v26.3-ls278@sha256:481dd915f49ab3f83cc3b139d3b5f9e2464fcac0f20f82fe947263b73b0e9c97
-          image: ghcr.io/ionblaster77/patched/nzbget:v26.3-ls278-patched.20270101@sha256:d1067d397092e0126d292ead6b85efe1c7d65fd9fcc0d6e09713b68a2d7e714d
+          image: ghcr.io/linuxserver/nzbget:v26.3-ls279@sha256:c8b1e95467193a585511cf9ab67be65d8afbea6e03da31958b235ba0049aad89
           ports:
             - containerPort: 6789
           env:
