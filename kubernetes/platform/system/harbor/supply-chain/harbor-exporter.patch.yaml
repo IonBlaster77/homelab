@@ -42,11 +42,16 @@ goRebuild:
     cd /harbor
     /tmp/bin/swagger generate server --template-dir=tools/swagger/templates --exclude-main --additional-initialism=CVE --additional-initialism=GC --additional-initialism=OIDC -f api/v2.0/swagger.yaml -A harbor --target src/server/v2.0
   build: |
+    if [ -f /res/go.mod.orig ]; then
+      # Harbor's go.mod swaps docker/distribution for this one, so "fixes" can't reach it
+      cd /harbor/src; go mod edit -replace=github.com/docker/distribution=github.com/distribution/distribution@v2.8.4-0.20260923142519-db037680f2ac+incompatible
+      go mod tidy
+    fi
     cd /harbor/src/cmd/exporter
     go build -ldflags "-w -s -X github.com/goharbor/harbor/src/pkg/version.ReleaseVersion=v2.16.0 -X github.com/goharbor/harbor/src/pkg/version.GitCommit=e69b1bfa" -o /out/harbor_exporter
   output: /out/harbor_exporter
   cgo: "0"
-  fixes: github.com/distribution/distribution@v2.8.4-0.20260923142519-db037680f2ac+incompatible golang.org/x/net@v0.64.0 google.golang.org/grpc@v1.83.2 github.com/grpc-ecosystem/grpc-gateway/v2@v2.29.0 helm.sh/helm/v3@v3.21.4 go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0
+  fixes: golang.org/x/net@v0.64.0 google.golang.org/grpc@v1.83.2 github.com/grpc-ecosystem/grpc-gateway/v2@v2.29.0 helm.sh/helm/v3@v3.21.4 go.opentelemetry.io/otel@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0
   test: go test -p 3 -timeout 4m ./pkg/exporter/... ./lib/...
   sourceDateEpoch: "1794303980"
   results:
