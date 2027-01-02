@@ -18,6 +18,8 @@ resources:
   - rbac-collector.yaml
   # Read by the collector only: the media apps' logins, for the Media page
   - secret-atlas-media.sops.yaml
+  # Also the collector only: the NAS login, for the Hardware page
+  - secret-atlas-nas.sops.yaml
   - deployment-collector.yaml
   - podmonitor-collector.yaml
   - prometheusrule-atlas.yaml

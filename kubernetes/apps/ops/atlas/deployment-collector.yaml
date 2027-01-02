@@ -44,12 +44,20 @@ spec:
                 name: atlas-media
                 # Without it the collector runs, and skips the media apps.
                 optional: true
+            # The NAS login, Homepage's too. Without it the NAS is skipped.
+            - secretRef:
+                name: atlas-nas
+                optional: true
           env:
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: atlas-db-app
                   key: uri
+            # Plain HTTP, as on Homepage: only then can networkpolicy.yaml allow
+            # just the reads.
+            - name: NAS_URL
+              value: http://10.77.10.20:5000
             - name: INTERVAL_SECONDS
               value: "600"
             # Only its /version page: how old Trivy's flaw database is.

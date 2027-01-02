@@ -37,6 +37,7 @@ import { buildMedia, MEDIA_QUERIES, savedMedia, type Media } from "./media.ts";
 import { buildCompliance, COMPLIANCE_QUERIES, openViolations, savedRules, type Compliance } from "./compliance.ts";
 import { buildData, DATA_QUERIES, type Data } from "./data.ts";
 import { loadHolds } from "./groups.ts";
+import { NAS, type NasCopy } from "../collector/nas.ts";
 import { buildHardware, HARDWARE_QUERIES, type Hardware } from "./hardware.ts";
 import { buildHome, QUERIES, type Home, type PromAlert, type Results } from "./home.ts";
 import { readQueries, savedHistory, type SavedHistory } from "./lab.ts";
@@ -189,15 +190,16 @@ const readHistory = (): Promise<SavedHistory | null> => orSkip("history", savedH
 const hardware = cached(async (): Promise<Hardware> => {
   const devices = loadStartPage(process.env.START_PAGE_FILE).page.apps.filter((a) => a.group === "Devices" && a.check);
   const checks = new Map<string, Sample[]>();
-  const [rows, history] = await Promise.all([
+  const [rows, history, nas] = await Promise.all([
     readLive("hardware", HARDWARE_QUERIES),
     readHistory(),
+    orSkip("nas", pool.query<{ data: NasCopy }>("select data from source_snapshots where name = $1", [NAS])),
     ...devices.map(async (d) => {
       const r = await orSkip(`check ${d.name}`, query(d.check!, 8000));
       if (r) checks.set(d.name, r);
     }),
   ]);
-  return buildHardware({ rows, history, devices, checks });
+  return buildHardware({ rows, history, devices, checks, nas: nas?.rows[0]?.data ?? null });
 });
 
 const network = cached(async (): Promise<Network> => {

@@ -6,8 +6,8 @@ import { COLUMNS, Facts, Group, LabFrame, Line, LineChart, ListSheet, Logo, Mete
 import { Notices } from "../components/Notices";
 import { Row, ROW, Section, TONE } from "../components/Rows";
 import { api, type Disk, type Gear, type Hardware, type Server } from "../lib/api";
-import { diskTitle, leftText, terabytes } from "../lib/lab";
-import { Card, cn } from "../lib/ui";
+import { diskTitle, leftText, nasDisksText, sizeText, terabytes } from "../lib/lab";
+import { ago, Card, cn } from "../lib/ui";
 
 const C = (n: number | null) => (n === null ? "No number" : `${n}°C`);
 
@@ -76,7 +76,19 @@ export function HardwarePage() {
                         </span>
                         <ChevronRight className="size-[18px] shrink-0 text-faint" />
                       </a>
-                      <div className={ROW}>{h.nas.used !== null && h.nas.total ? <Meter label="Space" value={Math.round((100 * h.nas.used) / h.nas.total)} text={`${terabytes(h.nas.total - h.nas.used)} free of ${terabytes(h.nas.total)}`} warn={80} bad={90} /> : <span className="text-xs text-muted">Its free space is not known right now</span>}</div>
+                      <div className={ROW}>{h.nas.used !== null && h.nas.total ? <Meter label="Everything" value={Math.round((100 * h.nas.used) / h.nas.total)} text={`${terabytes(h.nas.total - h.nas.used)} free of ${terabytes(h.nas.total)}`} warn={80} bad={90} /> : <span className="text-xs text-muted">Its free space is not known right now</span>}</div>
+                      {h.nas.shares?.map((s) => (
+                        <div key={s.name} className={ROW}>
+                          {s.full === null ? (
+                            <p className="flex w-full justify-between gap-3 text-xs"><span className="min-w-0 break-words text-fg">{s.name}</span><span className="tabular shrink-0 font-medium">{sizeText(s.used)}, no limit</span></p>
+                          ) : (
+                            <Meter strong label={s.name} value={s.full} text={`${s.full}% full, ${sizeText(s.free ?? 0)} free`} warn={80} bad={90} />
+                          )}
+                        </div>
+                      ))}
+                      <div className={cn(ROW, "text-xs text-muted")}>
+                        {h.nas.shares ? <span>{h.nas.disks?.length ? `${nasDisksText(h.nas.disks)}. ` : ""}A folder's percentage is of its own limit. Read {h.nas.at ? ago(h.nas.at) : "never"}.</span> : "Its folders have not been read yet."}
+                      </div>
                     </Card>
                   </Section>
                 )}
@@ -89,7 +101,6 @@ export function HardwarePage() {
                 )}
                 <Section title="Not watched yet">
                   <Card className="overflow-hidden">
-                    <Row icon={EyeOff} tone="off" title="The NAS's own disks" text="Their health and heat need a NAS login for Atlas." />
                     <Row icon={EyeOff} tone="off" title="The UPS and the PC" text="Nothing reports on these yet." />
                   </Card>
                 </Section>
